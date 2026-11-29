@@ -53,6 +53,7 @@ const (
 	RuleLicense       = "module.license"
 	RulePlainText     = "module.plain-text"
 	RuleFixedSet      = "module.fixed-set"
+	RuleExamples      = "module.examples"
 	RuleFormatVersion = "manifest.format-version"
 )
 

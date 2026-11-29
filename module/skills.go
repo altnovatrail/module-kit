@@ -184,3 +184,31 @@ func Tiers(g formatv0.SkillGraph) (formatv0.SkillTiers, error) {
 	}
 	return tiers, nil
 }
+
+// PrimarySkills gives the primary skills of a task's items — an item's own, or the task's for an
+// item that names none —, in the order of the items and of their lists, each once: the skills that
+// the page of a module shows on an example of it.
+func PrimarySkills(task formatv0.Task) []formatv0.SkillID {
+	var found []formatv0.SkillID
+	for i := range task.Items {
+		for _, skill := range itemSkills(task, i).skills.Primary {
+			if !slices.Contains(found, skill) {
+				found = append(found, skill)
+			}
+		}
+	}
+	return found
+}
+
+// SkillTaskCounts gives how many of tasks train each skill, by its local ID: a task counts once for
+// each of its PrimarySkills, and a template once, whatever the number of its instances. A skill that
+// no task trains has no key. The page of a module shows these counts beside the skills.
+func SkillTaskCounts(tasks map[formatv0.TaskID]formatv0.Task) map[formatv0.SkillID]int {
+	counts := map[formatv0.SkillID]int{}
+	for _, task := range tasks {
+		for _, skill := range PrimarySkills(task) {
+			counts[skill]++
+		}
+	}
+	return counts
+}

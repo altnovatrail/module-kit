@@ -105,9 +105,10 @@ func ownShown(task formatv0.Task, instance bool) []searchedText {
 // partsShown gives the texts of the module's other parts that task.no-leaks searches for a task: the
 // title and description of each technique it names, the title and description of each solving step,
 // which every task goes through, the trap_advice of each trap it names — in its traps and in the trap
-// values of its checks — and, when it has an item with a verdict, the manifest's rung templates. A
-// breach stands where the task names the technique or the trap, the first place for a trap named
-// twice, and at the task as a whole for a solving step and a rung template. A technique or
+// values of its checks —, the manifest's tagline and description, which the page of the module
+// shows, and, when it has an item with a verdict, the manifest's rung templates. A breach stands
+// where the task names the technique or the trap, the first place for a trap named twice, and at
+// the task as a whole for a solving step and a text of the manifest. A technique or
 // a trap that the module's catalog does not have breaks task.known-techniques or task.known-traps
 // instead.
 func partsShown(task formatv0.Task, p parts) []searchedText {
@@ -143,6 +144,12 @@ func partsShown(task formatv0.Task, p parts) []searchedText {
 				texts = append(texts, searchedText{text: string(*step.Description), place: at(), at: stepsPath + at("steps", strconv.Itoa(k), "description")})
 			}
 		}
+	}
+	if p.manifest.Tagline != nil {
+		texts = append(texts, searchedText{text: string(*p.manifest.Tagline), place: at(), at: manifestPath + at("tagline")})
+	}
+	for k, paragraph := range p.manifest.Description {
+		texts = append(texts, searchedText{text: string(paragraph), place: at(), at: manifestPath + at("description", strconv.Itoa(k))})
 	}
 	if hasVerdict(task) {
 		for k, template := range p.manifest.RungTemplates {

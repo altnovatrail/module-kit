@@ -342,3 +342,84 @@ func TestSelfAndCycle(t *testing.T) {
 		t.Errorf("the report reads\n%s\nwant\n%s", report, strings.Join(want, "\n"))
 	}
 }
+
+// module.examples refuses an example that names no task of the module, a template and a task with
+// age categories of its own, each at its place and saying why, and refuses nothing of a module
+// whose examples are tasks for every viewer, nor of one that names none.
+func TestExamples(t *testing.T) {
+	withTasks := example("with-tasks")
+	own := string(withTasks[manifestPath].Data)
+	const named = "examples: [count-the-dots, tables-page]\n"
+	if !strings.Contains(own, named) {
+		t.Fatal("the manifest of with-tasks names other examples")
+	}
+	examples := func(list string, more fstest.MapFS) fstest.MapFS {
+		return with(withTasks, with(fstest.MapFS{manifestPath: file(strings.Replace(own, named, list, 1))}, more))
+	}
+	aged := file(string(withTasks["tasks/tables-page.yaml"].Data) + "age_categories: [under_13]\n")
+	for _, c := range []struct {
+		name    string
+		fsys    fstest.MapFS
+		refused []string
+	}{
+		{"tasks for every viewer", withTasks, nil},
+		{"no examples", examples("", nil), nil},
+		{"no task, a template and a task with age categories of its own", examples("examples: [count-the-dots, gone, dots-in-rows, tables-page]\n",
+			fstest.MapFS{"tasks/tables-page.yaml": aged}), []string{
+			"manifest.yaml #/examples/1 module.examples",
+			"tasks/dots-in-rows.yaml #/template module.examples",
+			"tasks/tables-page.yaml #/age_categories module.examples",
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			report, err := Check(context.Background(), c.fsys)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := shortReport(report); !slices.Equal(got, c.refused) {
+				t.Errorf("refused by\n%s\nwant\n%s\nreport:\n%s", strings.Join(got, "\n"), strings.Join(c.refused, "\n"), report)
+			}
+			if len(c.refused) == 0 {
+				return
+			}
+			want := []string{
+				"manifest.yaml #/examples/1: module.examples: the example gone is no task of the module: it has no file tasks/gone.yaml",
+				"tasks/dots-in-rows.yaml #/template: module.examples: is a template, and the manifest names it as an example: " +
+					"the page of a module shows every viewer the same example, which no seed picks",
+				"tasks/tables-page.yaml #/age_categories: module.examples: names age categories of its own, and the manifest names it as an example: " +
+					"the page of a module shows every viewer the same examples",
+			}
+			if got := strings.Split(report.String(), "\n"); !slices.Equal(got, want) {
+				t.Errorf("the report reads\n%s\nwant\n%s", report, strings.Join(want, "\n"))
+			}
+		})
+	}
+}
+
+// The primary skills of a task are those of its items, an item's own or else the task's, in order
+// and each once; a task counts once for each of them, a template too.
+func TestPrimarySkills(t *testing.T) {
+	task := formatv0.Task{
+		Skills: formatv0.Skills{Primary: []formatv0.SkillID{"b", "a"}, Supporting: []string{"c"}},
+		Items: []formatv0.Item{
+			{},
+			{Skills: &formatv0.Skills{Primary: []formatv0.SkillID{"c", "a", "d"}}},
+			{Skills: &formatv0.Skills{Primary: []formatv0.SkillID{"d"}, Supporting: []string{"e"}}},
+		},
+	}
+	if got, want := PrimarySkills(task), []formatv0.SkillID{"b", "a", "c", "d"}; !slices.Equal(got, want) {
+		t.Errorf("PrimarySkills gives %v, want %v", got, want)
+	}
+	if got := PrimarySkills(formatv0.Task{Skills: task.Skills}); got != nil {
+		t.Errorf("a task with no items has the primary skills %v", got)
+	}
+	own := formatv0.Task{Items: []formatv0.Item{{Skills: &formatv0.Skills{Primary: []formatv0.SkillID{"d", "d"}}}}}
+	template := formatv0.Task{Template: &formatv0.Template{}, Skills: formatv0.Skills{Primary: []formatv0.SkillID{"a"}}, Items: []formatv0.Item{{}, {}}}
+	got := SkillTaskCounts(map[formatv0.TaskID]formatv0.Task{"first": task, "second": own, "third": template})
+	if want := map[formatv0.SkillID]int{"a": 2, "b": 1, "c": 1, "d": 2}; !maps.Equal(got, want) {
+		t.Errorf("SkillTaskCounts gives %v, want %v", got, want)
+	}
+	if got := SkillTaskCounts(nil); len(got) != 0 {
+		t.Errorf("no tasks count %v", got)
+	}
+}

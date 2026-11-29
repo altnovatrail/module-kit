@@ -144,6 +144,7 @@ func (c *checker) withinPart(p parts) {
 // the manifest is then among them.
 func (c *checker) betweenParts(p parts) {
 	c.fixedSet(p)
+	c.examples(p)
 	c.dependencies(p)
 	c.rungTemplates(p)
 	c.trapSkills(p)
@@ -311,6 +312,28 @@ func (c *checker) fixedSet(p parts) {
 		if p.tasks[path].Template != nil {
 			c.add(RuleFixedSet, path, 0, 0, at("template"),
 				"is a template, and the manifest names the selection fixed: a fixed set gives every learner the same tasks, which no seed picks")
+		}
+	}
+}
+
+// examples checks module.examples: each example that the manifest names is a task of the module
+// that is no template, whose instance a seed would pick, and that names no age categories of its
+// own, since the page of a module shows every viewer the same examples. The schema holds the
+// examples to be unique, so each task is told of once.
+func (c *checker) examples(p parts) {
+	for k, id := range p.manifest.Examples {
+		path := taskPath(string(id))
+		task, ok := p.tasks[path]
+		switch {
+		case !ok:
+			c.add(RuleExamples, manifestPath, 0, 0, at("examples", strconv.Itoa(k)),
+				fmt.Sprintf("the example %s is no task of the module: it has no file %s", id, path))
+		case task.Template != nil:
+			c.add(RuleExamples, path, 0, 0, at("template"),
+				"is a template, and the manifest names it as an example: the page of a module shows every viewer the same example, which no seed picks")
+		case len(task.AgeCategories) > 0:
+			c.add(RuleExamples, path, 0, 0, at("age_categories"),
+				"names age categories of its own, and the manifest names it as an example: the page of a module shows every viewer the same examples")
 		}
 	}
 }

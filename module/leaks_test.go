@@ -61,6 +61,10 @@ var leakCases = []struct {
 	{"a rung template, for each task with an item with a verdict that it gives away", module(fstest.MapFS{
 		manifestPath: edit(manifestPath, firstRung, "Which step of your work gave you 9?"),
 	}), []string{campDays + " # task.no-leaks"}},
+	{"the tagline and the description of the manifest, for every task that they give away", module(fstest.MapFS{
+		manifestPath: edit(manifestPath, "title: A module with lessons\n",
+			"title: A module with lessons\ntagline: Camps of 9 days\ndescription:\n  - Ladders and fences.\n  - Ladders of seven rungs.\n"),
+	}), []string{campDays + " # task.no-leaks", gapsLadder + " # task.no-leaks"}},
 	{"a number that no key of the task has", module(fstest.MapFS{
 		gapsLadder:     edit(gapsLadder, gapsGiven, "There are 6 gaps."),
 		techniquesPath: edit(techniquesPath, "title: Draw it", "title: Draw all 9"),
@@ -130,6 +134,8 @@ func TestLeakRuleMessages(t *testing.T) {
 		`task.no-leaks: the text at techniques.yaml#/techniques/small-numbers/description holds the leak phrase "seven rungs" at #/leak_phrases/0, and the learner can see it before the task is solved`,
 		`task.no-leaks: the text at traps.yaml#/traps/off-by-one/trap_advice holds the key "7" of the answer slot at #/items/0/answer_slots/0, and the learner can see it before the task is solved`,
 		`task.no-leaks: the text at manifest.yaml#/rung_templates/0 holds the key "9" of the answer slot at #/items/0/answer_slots/0, and the learner can see it before the task is solved`,
+		`task.no-leaks: the text at manifest.yaml#/tagline holds the key "9" of the answer slot at #/items/0/answer_slots/0, and the learner can see it before the task is solved`,
+		`task.no-leaks: the text at manifest.yaml#/description/1 holds the leak phrase "seven rungs" at #/leak_phrases/0, and the learner can see it before the task is solved`,
 		`lesson.no-leaks: the text holds the leak phrase "nine days" at tasks/camp-days-1.yaml#/leak_phrases/0, of the task that #/segments/1/task names, and the learner sees the whole lesson before the task is solved`,
 		`lesson.no-leaks: the text holds the key "7" of the answer slot at tasks/gaps-ladder-1.yaml#/items/0/answer_slots/0, of the task that #/segments/2/task names, and the learner sees the whole lesson before the task is solved`,
 	} {

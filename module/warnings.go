@@ -13,10 +13,10 @@ import (
 )
 
 // A Warning is what a text of the module asks of its author, though the format refuses nothing for
-// it: a text of the whole module that holds a number — a rung template, a trap's advice, a
-// technique, a solving step. A warning is no rule: it has no ID and no test vectors, and
-// changes no report's verdict. Path is the file from the module's folder, with / between
-// names, and Pointer the place of the text in it.
+// it: a text of the whole module that holds a number — the manifest's tagline or a paragraph of
+// its description, a rung template, a trap's advice, a technique, a solving step. A warning is no
+// rule: it has no ID and no test vectors, and changes no report's verdict. Path is the file from
+// the module's folder, with / between names, and Pointer the place of the text in it.
 type Warning struct {
 	Path    string
 	Pointer string
@@ -27,12 +27,13 @@ func (w Warning) String() string {
 	return strings.TrimSpace(w.Path+" "+w.Pointer) + ": warning: " + w.Message
 }
 
-// warn gives the warnings of the texts of the whole module: a rung template of the manifest, the
-// advice of a trap, the title and description of a technique, and the title and description of a
-// solving step, each that holds a number as the leak check reads it. task.no-leaks searches such a
-// text for the keys of every task that can show it, so it SHOULD hold no number: the rule finds one
-// only once it is the key of such a task, and the warning before. It reads each part whose file
-// passed its schema, whatever else the module breaks, in the order of their places.
+// warn gives the warnings of the texts of the whole module: the tagline, each paragraph of the
+// description and each rung template of the manifest, the advice of a trap, the title and
+// description of a technique, and the title and description of a solving step, each that holds a
+// number as the leak check reads it. task.no-leaks searches such a text for the keys of every task
+// that can show it, so it SHOULD hold no number: the rule finds one only once it is the key of such
+// a task, and the warning before. It reads each part whose file passed its schema, whatever else
+// the module breaks, in the order of their places.
 func (p parts) warn() []Warning {
 	var warnings []Warning
 	add := func(text, path string, tokens ...string) {
@@ -41,6 +42,12 @@ func (p parts) warn() []Warning {
 		}
 	}
 	if p.manifest != nil {
+		if p.manifest.Tagline != nil {
+			add(string(*p.manifest.Tagline), manifestPath, "tagline")
+		}
+		for k, paragraph := range p.manifest.Description {
+			add(string(paragraph), manifestPath, "description", strconv.Itoa(k))
+		}
 		for k, template := range p.manifest.RungTemplates {
 			add(string(template), manifestPath, "rung_templates", strconv.Itoa(k))
 		}
