@@ -143,6 +143,8 @@ func (c *checker) withinPart(p parts) {
 // format-check of spec has it, so that a file that its schema refuses breaks that and nothing more;
 // the manifest is then among them.
 func (c *checker) betweenParts(p parts) {
+	c.fixedSet(p)
+	c.examples(p)
 	c.dependencies(p)
 	c.rungTemplates(p)
 	c.trapSkills(p)
@@ -283,6 +285,57 @@ func hasVerdict(task formatv0.Task) bool {
 		}
 	}
 	return false
+}
+
+// SelectionOf gives how the platform gives the tasks of the module whose manifest is m: the
+// selection it names, or adaptive when it names none.
+func SelectionOf(m formatv0.Manifest) formatv0.ManifestSelection {
+	if m.Selection == nil {
+		return formatv0.ManifestSelectionAdaptive
+	}
+	return *m.Selection
+}
+
+// fixedSet checks module.fixed-set: a module whose selection is fixed holds at least one task, and
+// none of them is a template, since a seed picks the instance of a template and a fixed set gives
+// every learner the same tasks.
+func (c *checker) fixedSet(p parts) {
+	if SelectionOf(*p.manifest) != formatv0.ManifestSelectionFixed {
+		return
+	}
+	if len(p.tasks) == 0 {
+		c.add(RuleFixedSet, manifestPath, 0, 0, at("selection"),
+			"the manifest names the selection fixed, and the module has no task: a fixed set holds at least one")
+		return
+	}
+	for _, path := range slices.Sorted(maps.Keys(p.tasks)) {
+		if p.tasks[path].Template != nil {
+			c.add(RuleFixedSet, path, 0, 0, at("template"),
+				"is a template, and the manifest names the selection fixed: a fixed set gives every learner the same tasks, which no seed picks")
+		}
+	}
+}
+
+// examples checks module.examples: each example that the manifest names is a task of the module
+// that is no template, whose instance a seed would pick, and that names no age categories of its
+// own, since the page of a module shows every viewer the same examples. The schema holds the
+// examples to be unique, so each task is told of once.
+func (c *checker) examples(p parts) {
+	for k, id := range p.manifest.Examples {
+		path := taskPath(string(id))
+		task, ok := p.tasks[path]
+		switch {
+		case !ok:
+			c.add(RuleExamples, manifestPath, 0, 0, at("examples", strconv.Itoa(k)),
+				fmt.Sprintf("the example %s is no task of the module: it has no file %s", id, path))
+		case task.Template != nil:
+			c.add(RuleExamples, path, 0, 0, at("template"),
+				"is a template, and the manifest names it as an example: the page of a module shows every viewer the same example, which no seed picks")
+		case len(task.AgeCategories) > 0:
+			c.add(RuleExamples, path, 0, 0, at("age_categories"),
+				"names age categories of its own, and the manifest names it as an example: the page of a module shows every viewer the same examples")
+		}
+	}
 }
 
 // rungTemplates checks manifest.rung-templates: a module with an item with a verdict has rung

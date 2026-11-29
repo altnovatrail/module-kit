@@ -10,6 +10,7 @@ import (
 
 	"github.com/altnovatrail/spec/types/formatv0"
 
+	"github.com/altnovatrail/module-kit/course"
 	"github.com/altnovatrail/module-kit/internal/canonical"
 	"github.com/altnovatrail/module-kit/internal/schema"
 	"github.com/altnovatrail/module-kit/internal/semver"
@@ -26,10 +27,15 @@ const (
 	RuleOnePackage       = "module-index.one-package"
 	RuleKnownWithdrawals = "module-index.known-withdrawals"
 	RuleVersionAbove     = "module-index.version-above"
+	RuleOneCourse        = "module-index.one-course"
+	RuleCourseVersion    = "module-index.course-version-above"
+	RuleCourseModules    = "module-index.course-modules"
+	RuleCourseID         = "module-index.course-id"
 )
 
 // Rules lists the rules of the module index, in the order the format lists them.
-var Rules = []string{RuleEntriesKept, RuleOnePackage, RuleKnownWithdrawals, RuleVersionAbove}
+var Rules = []string{RuleEntriesKept, RuleOnePackage, RuleKnownWithdrawals, RuleVersionAbove, RuleOneCourse, RuleCourseVersion,
+	RuleCourseModules, RuleCourseID}
 
 // The reasons Build builds no index other than the rules of the index, which its error wraps.
 var (
@@ -41,12 +47,13 @@ var (
 	ErrPrevious = errors.New("the previous index cannot be read")
 	// ErrRelease is a release of which no index can be built: a tag that is not one of a release of
 	// modules, withdrawals not in the form of $defs/withdrawals, a package that package
-	// modulepackage did not build or read, or no version at all to name.
+	// modulepackage did not build or read, a course that package course does not accept, or no
+	// version at all to name.
 	ErrRelease = errors.New("not a release whose index can be built")
 )
 
 // A Release is what a release of modules gives the build of its index: the index of the release
-// before it, its own packages, its tag and its withdrawals.
+// before it, its own packages and course files, its tag and its withdrawals.
 type Release struct {
 	// Previous is the index of the release before, module-index.json as that release holds it,
 	// byte for byte. The first release of modules has none, and says so by First: an empty
@@ -63,10 +70,15 @@ type Release struct {
 	// version, each with its reason, as $defs/withdrawals of module-index.schema.json gives them.
 	// A release that withdraws none has nil.
 	Withdrawals formatv0.Withdrawals
+	// Courses are the course files of the release, each as package course reads it: the value of
+	// the file, with no default filled in. A release may hold the files of every course or only of
+	// those that changed: a course file of a version that the previous index names keeps its entry.
+	Courses []formatv0.Course
 }
 
 // A Breach is a rule of the module index that the build of a release breaks, at the version of a
-// module that breaks it, with what is wrong.
+// module or of a course that breaks it, with what is wrong: Module is then the ID of the module or
+// of the course.
 type Breach struct {
 	Rule    string
 	Module  formatv0.ModuleID
@@ -96,14 +108,15 @@ func (r *Refusal) Error() string {
 // FormatVersion of package module, and gives its file, module-index.json: the canonical text of the
 // index. Every entry of the previous index stands in the new one as it was; a
 // package of a version that the previous index names keeps that entry, its release among it; every
-// other package gets a new entry, which names the release's tag; and last, the release's
-// withdrawals are marked.
+// other package gets a new entry, which names the release's tag; the courses go the same way, every
+// course entry of the previous index kept and a course file of a version that it does not name given
+// a new entry; and last, the release's withdrawals are marked.
 //
 // A release that breaks a rule of the index gives a *Refusal, with every breach in the order of the
-// module, the version and the rule; the build is refused, rather than an index built without what
+// module or course, the version and the rule; the build is refused, rather than an index built without what
 // breaks the rule. Any other error wraps ErrPrevious or ErrRelease, and comes before a refusal: the
-// rules are read only on a release whose previous index, tag, withdrawals and packages are in their
-// forms.
+// rules are read only on a release whose previous index, tag, withdrawals, packages and courses are
+// in their forms.
 func Build(r Release) ([]byte, error) {
 	previous, err := readPrevious(r)
 	if err != nil {
@@ -118,6 +131,10 @@ func Build(r Release) ([]byte, error) {
 		}
 	}
 	packages, err := released(r.Packages, r.Tag)
+	if err != nil {
+		return nil, err
+	}
+	courses, err := releasedCourses(r.Courses)
 	if err != nil {
 		return nil, err
 	}
@@ -170,6 +187,12 @@ func Build(r Release) ([]byte, error) {
 		}
 		modules[id][version] = p.entry
 	}
+	courseEntries := previous.Courses
+	if courseEntries == nil {
+		courseEntries = map[formatv0.ModuleID]map[formatv0.ModuleVersion]formatv0.CourseEntry{}
+	}
+	breaches = append(breaches, addCourses(courseEntries, courses, r.Tag)...)
+	breaches = append(breaches, againstModules(courseEntries, modules)...)
 	breaches = append(breaches, withdraw(modules, r.Withdrawals)...)
 	if len(breaches) > 0 {
 		slices.SortFunc(breaches, func(a, b Breach) int {
@@ -181,7 +204,11 @@ func Build(r Release) ([]byte, error) {
 	if len(modules) == 0 {
 		return nil, fmt.Errorf("moduleindex: the release is the first and builds no package, and an index names at least one version: %w", ErrRelease)
 	}
-	text, err := canonical.Text(schema.ValueOf(formatv0.ModuleIndex{ModuleFormatVersion: module.FormatVersion, Modules: modules}))
+	index := formatv0.ModuleIndex{ModuleFormatVersion: module.FormatVersion, Modules: modules}
+	if len(courseEntries) > 0 {
+		index.Courses = courseEntries
+	}
+	text, err := canonical.Text(schema.ValueOf(index))
 	if err != nil {
 		// The index holds strings alone.
 		panic(fmt.Sprintf("moduleindex: the canonical text of an index: %v", err))
@@ -235,6 +262,14 @@ func readPrevious(r Release) (formatv0.ModuleIndex, error) {
 			}
 		}
 	}
+	for id, versions := range index.Courses {
+		for version, entry := range versions {
+			if c := entry.Course; c.ID != id || c.Version != version || c.ModuleFormatVersion != entry.ModuleFormatVersion {
+				return formatv0.ModuleIndex{}, fmt.Errorf("moduleindex: in the previous index, the entry of the course %s %s holds the course %s %s of the format %s, and names the format %s: %w",
+					id, version, c.ID, c.Version, c.ModuleFormatVersion, entry.ModuleFormatVersion, ErrPrevious)
+			}
+		}
+	}
 	return index, nil
 }
 
@@ -271,6 +306,116 @@ func released(packages []*modulepackage.Package, tag formatv0.Release) ([]releas
 			strings.Compare(string(a.entry.PackageDigest), string(b.entry.PackageDigest)))
 	})
 	return out, nil
+}
+
+// A releasedCourse is a course file of a release, with its version parsed and the canonical text of
+// its value, by which two files of one version are the same course.
+type releasedCourse struct {
+	course formatv0.Course
+	parsed semver.Version
+	text   []byte
+}
+
+// releasedCourses reads the course files of a release, each a course that package course accepts:
+// valid against its schema, of the format version module-kit reads, and breaking no rule of a
+// course. It gives them in the order of their IDs, versions and texts, so that the build and its
+// breaches do not depend on the order they come in.
+func releasedCourses(courses []formatv0.Course) ([]releasedCourse, error) {
+	out := make([]releasedCourse, 0, len(courses))
+	for _, c := range courses {
+		value := schema.ValueOf(c)
+		parsed, err := semver.Parse(string(c.Version))
+		if err != nil || len(schema.Validate("course.schema.json", value)) > 0 || !module.ReadsFormat(string(c.ModuleFormatVersion)) ||
+			len(course.Breaches(c)) > 0 {
+			return nil, fmt.Errorf("moduleindex: the course %s %s of the format %s is no course that package course accepts: %w",
+				c.ID, c.Version, c.ModuleFormatVersion, ErrRelease)
+		}
+		text, err := canonical.Text(value)
+		if err != nil {
+			// A course holds strings, integers and booleans alone.
+			panic(fmt.Sprintf("moduleindex: the canonical text of a course: %v", err))
+		}
+		out = append(out, releasedCourse{course: c, parsed: parsed, text: text})
+	}
+	slices.SortFunc(out, func(a, b releasedCourse) int {
+		return cmp.Or(strings.Compare(string(a.course.ID), string(b.course.ID)), a.parsed.Compare(b.parsed), bytes.Compare(a.text, b.text))
+	})
+	return out, nil
+}
+
+// addCourses puts the course files of a release into the course entries of the index, entries,
+// which holds those of the previous index, and gives the breaches: two files of one version that
+// differ, or a file that differs from the entry of its version (module-index.one-course), and a new
+// version below a published one (module-index.course-version-above). A file of a version that the
+// previous index names keeps that entry, its release among it; every other one gets a new entry,
+// which names the release's tag.
+func addCourses(entries map[formatv0.ModuleID]map[formatv0.ModuleVersion]formatv0.CourseEntry, courses []releasedCourse, tag formatv0.Release) []Breach {
+	// The versions of each course that the previous index names, which a new version stands above.
+	published := map[formatv0.ModuleID][]semver.Version{}
+	for id, versions := range entries {
+		for v := range versions {
+			published[id] = append(published[id], mustParse(v))
+		}
+	}
+	var breaches []Breach
+	// The text of each version that a course file of the release gives.
+	given := map[formatv0.ModuleID]map[formatv0.ModuleVersion][]byte{}
+	for _, rc := range courses {
+		c := rc.course
+		at := Breach{Module: c.ID, Version: c.Version}
+		if other, seen := given[c.ID][c.Version]; seen {
+			if !bytes.Equal(other, rc.text) {
+				breaches = append(breaches, at.breaks(RuleOneCourse, "the release has two course files of it, and they differ: a version of a course has one value"))
+			}
+			continue
+		}
+		if given[c.ID] == nil {
+			given[c.ID] = map[formatv0.ModuleVersion][]byte{}
+		}
+		given[c.ID][c.Version] = rc.text
+		if kept, ok := entries[c.ID][c.Version]; ok {
+			if text, _ := canonical.Text(schema.ValueOf(kept.Course)); !bytes.Equal(text, rc.text) {
+				breaches = append(breaches, at.breaks(RuleOneCourse, "the previous index names it, and the release's course file of it differs: a version of a course is published once"))
+			}
+			continue
+		}
+		var above []semver.Version
+		for _, v := range published[c.ID] {
+			if v.Compare(rc.parsed) > 0 {
+				above = append(above, v)
+			}
+		}
+		if len(above) > 0 {
+			slices.SortFunc(above, semver.Version.Compare)
+			breaches = append(breaches, at.breaks(RuleCourseVersion, "it is new in the release, and the previous index names %s above it: a new version of a course stands above every published one", joined(above)))
+		}
+		if entries[c.ID] == nil {
+			entries[c.ID] = map[formatv0.ModuleVersion]formatv0.CourseEntry{}
+		}
+		entries[c.ID][c.Version] = formatv0.CourseEntry{ModuleFormatVersion: c.ModuleFormatVersion, Release: tag, Course: c}
+	}
+	return breaches
+}
+
+// againstModules gives what the course entries of a new index break against its modules: a course
+// with the ID of a module (module-index.course-id), and a grade whose module the index does not name
+// at any version (module-index.course-modules).
+func againstModules(entries map[formatv0.ModuleID]map[formatv0.ModuleVersion]formatv0.CourseEntry, modules map[formatv0.ModuleID]map[formatv0.ModuleVersion]formatv0.Entry) []Breach {
+	var breaches []Breach
+	for id, versions := range entries {
+		for version, entry := range versions {
+			at := Breach{Module: id, Version: version}
+			if _, ok := modules[id]; ok {
+				breaches = append(breaches, at.breaks(RuleCourseID, "%s is the ID of a module that the index names too: a reader given an ID finds a module or a course, never both", id))
+			}
+			for _, g := range entry.Course.Grades {
+				if _, ok := modules[g.Module]; !ok {
+					breaches = append(breaches, at.breaks(RuleCourseModules, "grade %d names the module %s, which the index does not name", g.Grade, g.Module))
+				}
+			}
+		}
+	}
+	return breaches
 }
 
 func entryOf(pkg *modulepackage.Package, tag formatv0.Release) formatv0.Entry {

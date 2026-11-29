@@ -124,3 +124,14 @@ func TestExamplesWarnOfNoNumber(t *testing.T) {
 		t.Fatal("no example was read")
 	}
 }
+
+// A number in the tagline or in a paragraph of the description of the manifest gives a warning at
+// its place, as a number in another text of the whole module does.
+func TestWarningsOfThePageOfAModule(t *testing.T) {
+	page := module(fstest.MapFS{manifestPath: file(replaced(manifest, "title: A module with lessons\n",
+		"title: A module with lessons\ntagline: Camps of 1000 days\ndescription:\n  - Ladders and fences.\n  - Ladders of 30 rungs, 2 by 2.\n"))})
+	want := []string{`manifest.yaml #/description/1 the numbers "30" and "2"`, `manifest.yaml #/tagline the number "1000"`}
+	if report, err := Check(context.Background(), page); err != nil || len(report.Breaches) > 0 || !slices.Equal(warningsOf(report), want) {
+		t.Errorf("the module gives %v, %q and %v; want no breach and %q", shortReport(report), warningsOf(report), err, want)
+	}
+}

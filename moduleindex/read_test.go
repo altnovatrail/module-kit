@@ -136,11 +136,11 @@ func TestNewest(t *testing.T) {
 	entry := func(format formatv0.ModuleFormatVersion, withdrawn *formatv0.WithdrawalReason) formatv0.Entry {
 		return formatv0.Entry{ModuleFormatVersion: format, PackageDigest: smallest(t).Digest, Release: "v0.1.0", Withdrawn: withdrawn}
 	}
-	index := formatv0.ModuleIndex{ModuleFormatVersion: "0.4", Modules: map[formatv0.ModuleID]map[formatv0.ModuleVersion]formatv0.Entry{
-		"example/a": {"1.2.0": entry("0.4", nil), "1.9.0": entry("0.4", nil), "1.10.0": entry("0.4", nil), "1.11.0": entry("0.4", reason("wrong_key")),
-			"1.12.0": entry("0.4", reason("unsafe_widget")), "2.0.0": entry("0.5", nil), "1.13": entry("0.4", nil)},
-		"example/b": {"0.1.0": entry("0.3", nil), "0.2.0": entry("0.4", reason("answer_leak"))},
-		"example/c": {"0.1.0": entry("0.4", nil)},
+	index := formatv0.ModuleIndex{ModuleFormatVersion: "0.5", Modules: map[formatv0.ModuleID]map[formatv0.ModuleVersion]formatv0.Entry{
+		"example/a": {"1.2.0": entry("0.5", nil), "1.9.0": entry("0.5", nil), "1.10.0": entry("0.5", nil), "1.11.0": entry("0.5", reason("wrong_key")),
+			"1.12.0": entry("0.5", reason("unsafe_widget")), "2.0.0": entry("0.6", nil), "1.13": entry("0.5", nil)},
+		"example/b": {"0.1.0": entry("0.3", nil), "0.2.0": entry("0.5", reason("answer_leak"))},
+		"example/c": {"0.1.0": entry("0.5", nil)},
 	}}
 	for _, c := range []struct {
 		id   formatv0.ModuleID

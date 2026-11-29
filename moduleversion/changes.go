@@ -13,6 +13,7 @@ import (
 
 	"github.com/altnovatrail/module-kit/internal/normal"
 	"github.com/altnovatrail/module-kit/internal/schema"
+	"github.com/altnovatrail/module-kit/module"
 	"github.com/altnovatrail/module-kit/modulepackage"
 	"github.com/altnovatrail/module-kit/template"
 	"github.com/altnovatrail/module-kit/verdict"
@@ -189,6 +190,9 @@ func (c *comparer) manifests(b, a formatv0.Manifest) {
 	}
 	if b.License != a.License {
 		c.add(Major, []string{"manifest", "license"}, nil, "the license changes")
+	}
+	if x, y := module.SelectionOf(b), module.SelectionOf(a); x != y {
+		c.add(Major, []string{"manifest", "selection"}, nil, fmt.Sprintf("the selection changes from %s to %s", x, y))
 	}
 	c.suited([]string{"manifest", "audience", "age_categories"}, b.Audience.AgeCategories, a.Audience.AgeCategories)
 	if !sameSet(b.Audience.Grades, a.Audience.Grades) {

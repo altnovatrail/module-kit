@@ -49,9 +49,13 @@ const manifest = "manifest.yaml"
 // LayoutParts are the parts of a module's layout, whose open views have vectors.
 var LayoutParts = []string{"lesson", "manifest", "skill-graph", "solving-steps", "task", "techniques", "traps"}
 
+// CoursePart is the term of a course, which is no part of a module's layout: its examples and the
+// vectors of its rule are files of their own.
+const CoursePart = "course"
+
 // ExampleParts are the parts that have examples of their own, each with its schema: the parts of a
-// module's layout, the inventory of a package and the module index.
-var ExampleParts = slices.Concat(LayoutParts, []string{"inventory", "module-index"})
+// module's layout, a course, the inventory of a package and the module index.
+var ExampleParts = slices.Concat(LayoutParts, []string{CoursePart, "inventory", "module-index"})
 
 // VerdictKinds are the check kinds that give verdicts, by the names of their folders; rubric gives
 // none.
@@ -191,16 +195,17 @@ func Modules(fsys fs.FS) (map[string]string, error) {
 	return modules, nil
 }
 
-// A PartFile is a file of a part on its own: the term of its part, the rule it is a case of, or "",
-// and the kind of its case.
+// A PartFile is a file of a part of a module's layout on its own: the term of its part, the rule it
+// is a case of, or "", and the kind of its case.
 type PartFile struct {
 	Part, Rule, Kind string
 }
 
-// PartFiles gives the files of fsys, a tree laid out as spec.Format is, that are files of a part on
-// their own, by their paths: the examples of the parts of the layout, the cases in a file of a
-// part's rule, and the parts of the vectors of the open view. A case of a rule yaml.* is a file that
-// the YAML reader alone reads, of no part.
+// PartFiles gives the files of fsys, a tree laid out as spec.Format is, that are files of a part of a
+// module's layout on their own, by their paths: the examples of the parts of the layout, the cases in
+// a file of the rule of such a part, and the parts of the vectors of the open view. A case of a rule
+// yaml.* is a file that the YAML reader alone reads, of no part, and a case of a rule course.* is a
+// course, which is no part of a module.
 func PartFiles(fsys fs.FS) (map[string]PartFile, error) {
 	found, err := cases(fsys)
 	if err != nil {
@@ -215,8 +220,8 @@ func PartFiles(fsys fs.FS) (map[string]PartFile, error) {
 				files[casePath] = PartFile{parts[1], "", kind}
 			}
 		case KindRules:
-			if rule := parts[2]; strings.HasSuffix(casePath, ".yaml") && !slices.Contains(yaml.Rules, rule) {
-				part, _, _ := strings.Cut(rule, ".")
+			part, _, _ := strings.Cut(parts[2], ".")
+			if rule := parts[2]; strings.HasSuffix(casePath, ".yaml") && !slices.Contains(yaml.Rules, rule) && slices.Contains(LayoutParts, part) {
 				files[casePath] = PartFile{part, rule, kind}
 			}
 		case KindOpenView:
