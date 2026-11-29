@@ -143,6 +143,7 @@ func (c *checker) withinPart(p parts) {
 // format-check of spec has it, so that a file that its schema refuses breaks that and nothing more;
 // the manifest is then among them.
 func (c *checker) betweenParts(p parts) {
+	c.fixedSet(p)
 	c.dependencies(p)
 	c.rungTemplates(p)
 	c.trapSkills(p)
@@ -283,6 +284,35 @@ func hasVerdict(task formatv0.Task) bool {
 		}
 	}
 	return false
+}
+
+// SelectionOf gives how the platform gives the tasks of the module whose manifest is m: the
+// selection it names, or adaptive when it names none.
+func SelectionOf(m formatv0.Manifest) formatv0.ManifestSelection {
+	if m.Selection == nil {
+		return formatv0.ManifestSelectionAdaptive
+	}
+	return *m.Selection
+}
+
+// fixedSet checks module.fixed-set: a module whose selection is fixed holds at least one task, and
+// none of them is a template, since a seed picks the instance of a template and a fixed set gives
+// every learner the same tasks.
+func (c *checker) fixedSet(p parts) {
+	if SelectionOf(*p.manifest) != formatv0.ManifestSelectionFixed {
+		return
+	}
+	if len(p.tasks) == 0 {
+		c.add(RuleFixedSet, manifestPath, 0, 0, at("selection"),
+			"the manifest names the selection fixed, and the module has no task: a fixed set holds at least one")
+		return
+	}
+	for _, path := range slices.Sorted(maps.Keys(p.tasks)) {
+		if p.tasks[path].Template != nil {
+			c.add(RuleFixedSet, path, 0, 0, at("template"),
+				"is a template, and the manifest names the selection fixed: a fixed set gives every learner the same tasks, which no seed picks")
+		}
+	}
 }
 
 // rungTemplates checks manifest.rung-templates: a module with an item with a verdict has rung

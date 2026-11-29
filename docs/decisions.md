@@ -4,7 +4,7 @@
 >
 > **Rule:** do not propose again what was rejected without new facts. If a decision has to change, ask the author and rewrite its entry in its place, and every entry the change touches: an entry is its text in force — what was decided, why, what was rejected and what a change of it edits —, git keeps the old text, and the commit says why. An entry's number stands in its heading alone: an entry cites no other entry and no section, says in words what it rests on, and carries no date of who decided it and no amendment; a fact that no run of ours checks cites its one record of [sources.md](sources.md), and a measurement its record of [measurements.md](measurements.md).
 >
-> The repository was set up 2026-10-19 from the template of `spec` v0.1.0. How it comes to differ from the template — tools in the devcontainer, rules in RUN.md — is recorded here as a decision; a move to a tag of `spec` is its commit, not an entry. Next number — R71.
+> The repository was set up 2026-10-19 from the template of `spec` v0.1.0. How it comes to differ from the template — tools in the devcontainer, rules in RUN.md — is recorded here as a decision; a move to a tag of `spec` is its commit, not an entry. Next number — R72.
 >
 > Open questions that concern several repositories — О-, П-, Т- — are in the registers of `spec`, in `spec/docs/product.md`, `spec/docs/privacy.md` and `spec/docs/repositories.md`. What is still to decide in the component itself is in [architecture.md](architecture.md).
 
@@ -1185,12 +1185,12 @@
 
 ## The commands `index` and `diff`
 
-**R40. The CLI has the commands `index` and `diff` over the library. `index` builds the index of a release of `modules` from the previous index or an explicit `--first`, from the package folders, the tag and the withdrawals as a file or an explicit `--no-withdrawals`, and writes `--out`, which does not exist yet. `diff` compares a new version — a module's folder or a package — with each published version that `--index` names, by their packages from `--published`, or is told `--first` explicitly.**
+**R40. The CLI has the commands `index` and `diff` over the library. `index` builds the index of a release of `modules` from the previous index or an explicit `--first`, from the package folders, the tag, the withdrawals as a file or an explicit `--no-withdrawals`, and the course files as a folder or an explicit `--no-courses`, and writes `--out`, which does not exist yet. `diff` compares a new version — a module's folder or a package — with each published version that `--index` names, by their packages from `--published`, or is told `--first` explicitly.**
 
-- **The call of `index`** — `module-kit index (--previous <module-index.json> | --first) --tag vX.Y.Z (--withdrawals <withdrawals.yaml> | --no-withdrawals) --out <file> <package folder>...`. Exactly one flag of each pair. An empty `--previous`, a flag twice or neither of a pair — code 2: a recipe of `modules` to which the shared release did not give the previous index fails, and does not start a new one. The recipe `release-files VERSION PREVIOUS` of `modules` needs only `if [ -z "$PREVIOUS" ]` and a check of whether `withdrawals.yaml` exists.
-- **The inputs of `index`** — the package folders that `build` wrote: each is read by `modulepackage.Read` by the chain from the digest of the bytes of its `inventory.json`, with `device/`. The withdrawals — YAML by the rules of the YAML reader, then `$defs/withdrawals` of the index's schema. An empty file of withdrawals is not withdrawals, but a breach of form: "no withdrawals" is said by a flag.
-- **The output of `index`** — `--out`, which does not exist yet: the file is written to a temporary folder beside it and moved to its place, as a package by `build`. To stdout — a line with the tag and the number of packages.
-- **The codes of `index`** — 0: the index is written; 1: `*moduleindex.Refusal`, a line `<rule ID>: <module> <version>: <words>` per breach and a line of the summary; 2: `ErrPrevious` — including an index of a newer format version —, `ErrRelease`, withdrawals not in their form, a folder that is not a package, input or output.
+- **The call of `index`** — `module-kit index (--previous <module-index.json> | --first) --tag vX.Y.Z (--withdrawals <withdrawals.yaml> | --no-withdrawals) (--courses <folder> | --no-courses) --out <file> <package folder>...`. Exactly one flag of each pair. An empty `--previous`, a flag twice or neither of a pair — code 2: a recipe of `modules` to which the shared release did not give the previous index fails, and does not start a new one. The recipe `release-files VERSION PREVIOUS` of `modules` needs only `if [ -z "$PREVIOUS" ]` and a check of whether `withdrawals.yaml` and the folder of course files exist.
+- **The inputs of `index`** — the package folders that `build` wrote: each is read by `modulepackage.Read` by the chain from the digest of the bytes of its `inventory.json`, with `device/`. The withdrawals — YAML by the rules of the YAML reader, then `$defs/withdrawals` of the index's schema. An empty file of withdrawals is not withdrawals, but a breach of form: "no withdrawals" is said by a flag. The course files — every file of the folder, each `*.yaml`, by `course.Read`; another file in the folder is code 2, and an empty folder, a release with no course file.
+- **The output of `index`** — `--out`, which does not exist yet: the file is written to a temporary folder beside it and moved to its place, as a package by `build`. To stdout — a line with the tag and the numbers of packages and course files.
+- **The codes of `index`** — 0: the index is written; 1: `*moduleindex.Refusal`, a line `<rule ID>: <module or course> <version>: <words>` per breach and a line of the summary, or course files that the format refuses, the report of each as `check-course` writes it and a line that counts them; 2: `ErrPrevious` — including an index of a newer format version —, `ErrRelease`, withdrawals not in their form, a folder that is not a package, input or output.
 - **The call of `diff`** — `module-kit diff [--json] (--index <file> | --first) [--published <package folder>]... <module>`. A module that the index does not name is the first version, code 0. `--first` — when there is no index at all yet. The package of each version of the module from the index, withdrawn ones too, is looked for by the `package_digest` of the entry among `--published`; without it — code 2 with the version and the digest. Extra folders are skipped.
 - **The new version in `diff`** — a folder with `inventory.json` at the root is a package, `modulepackage.ReadParts` by its digest. With `manifest.yaml` — a module, `module.CheckModule` and `modulepackage.Build`, the solvers one per CPU. Neither — code 2. A module that the check rejected — the report as from `check` and code 1, without a comparison.
 - **The report of `diff`** — `Comparison.String()`: the lines `refused: <ID>: <words>`, as the library writes them, and the changes. With `--json` — `Comparison` through `encoding/json`, and for a module that the check rejected — `{"check": [breaches]}`, with the path from the folder of the command line.
@@ -1433,6 +1433,7 @@
 ## One version of the format, and a release line for each
 
 **R52. The library reads one version of the module format, the one `module.FormatVersion` names, and only it: `ReadsFormat` accepts no other, and a module of another version is refused by `manifest.format-version`. The code holds everything the version has and passes every vector of the tag without skips. A new version of the format is a new release line: `RELEASE_LINE` of `.github/workflows/release.yml` takes the next minor. The layout of a workbook page is the package `page`, with its own copy of `page.yaml` embedded and held byte for byte to `spec.Format` by a test.**
+- **What the code holds of version 0.5**, beside what it holds of 0.4, below: the field `selection` of a manifest, `module.SelectionOf`, `adaptive` when absent, and `module.fixed-set` among the rules between parts, by the manifest and the tasks; `manifest.selection` a major change in `moduleversion`; and the course, in the package `course` and in the module index.
 - **What the code holds of version 0.4:**
   - **`yaml.printable`** — a character outside the printable set of YAML 1.2.2, wherever it stands, in quotes too, is a refusal that names the rule;
   - **template expressions** begin with a token and are nested no deeper than 64 levels — a parenthesis, a unary `-` and `not`. This is a rule of the subset, in `typeOf`: the dialect parses every expression of the subset, and the check against go.starlark.net stays as a second line, so an expression of the subset that the dialect still does not parse is a breach, not a panic of `compiled`;
@@ -1453,7 +1454,7 @@
 - taking `page.yaml` from `spec.Format` at run time: the package `spec` embeds all the files of `format/`, and `api` would carry them;
 - a window of two versions at once: while the format is v0, the platform reads only the current version.
 
-— *Consequence:* `module/`; `page/`; `internal/normal/`; `internal/yaml/`; `verdict/`; `leak/`; `template/`; `moduleversion/`; `internal/schema/schemas/`; `internal/vectors/`; `.github/workflows/release.yml`; [architecture.md](architecture.md).
+— *Consequence:* `module/`; `course/`; `moduleindex/`; `page/`; `internal/normal/`; `internal/yaml/`; `verdict/`; `leak/`; `template/`; `moduleversion/`; `internal/schema/schemas/`; `internal/formattree/`; `internal/vectors/`; `.github/workflows/release.yml`; [architecture.md](architecture.md).
 
 ## A move to a tag that changes nothing the code reads
 
@@ -1699,3 +1700,24 @@
 - waiting for the next tag of `spec` to raise it: the move is the step that runs the check, and the next one may be far off.
 
 — *Consequence:* `.devcontainer/devcontainer.json`.
+
+## Courses
+
+**R71. A course is read and checked by a package of its own, `course`, with the report of `module`: `course.Check` and `course.Read` hold a course file to the YAML rules, the window of versions, `course.schema.json` and `course.grades`, and `Read` gives the course as its file has it, with no default filled in. A course that names a version outside the window breaks `manifest.format-version` alone, as a manifest does. The CLI checks a course by `check-course <course>` and gives the course files to `index` by `--courses <folder>` or an explicit `--no-courses`. `moduleindex.Build` takes them as `Release.Courses`, `Read` skips an entry of a course outside the window, and `NewestCourse` gives the current version of a course.**
+
+- **The package** — a course is no part of a module: it lies outside the module's folder, names no part, and the index holds its value. `module.CheckFile` takes the parts of a module's layout alone, and `internal/formattree` sorts the vectors of `course.*` apart from the files of a part. The report and the breach are `module.Report` and `module.Breach`, with no path: the CLI names the file, as it names the folder of a module.
+- **The window** — the format reads a course by the version it names, as it reads a module, and `format-check` of spec names `manifest.format-version` for a course of another version, since a course has no rule of its own for it; so does this library, with the same message as for a manifest.
+- **The build** — a course of `Release.Courses` that `course.Read` would refuse is `ErrRelease`, before any refusal, as a package not of its form is. One-course, course-version-above, course-modules and course-id are breaches of `*Refusal`, with the ID of the course in `Module`. The previous index is read as the build writes it: an entry of a course under another ID or version than its course's, or of another format version than its course, is `ErrPrevious`.
+- **Reading** — `Read` gives every entry of a module, of any format version, for the comparison of versions; an entry of a course of a version outside the window it skips, since the course is written by rules it does not know and nothing compares courses, and holds only its format version and release to their forms. `WithLatest` keeps the courses of the release, which are never withdrawn, and holds them to the newest index as it holds the modules.
+- **`--courses` or `--no-courses`** — one flag of the pair, as for the previous index and the withdrawals: a recipe of `modules` whose folder of course files was lost fails rather than publish no new course in silence.
+
+— *Why:* the format makes the course data of its own, beside the modules, and publishes it in the signed index; the check of a course and the build of the index are the format's semantics, which this library alone holds for every consumer.
+
+— *Rejected:*
+- a course as a part of `module.CheckFile`: it is no part of a module, and the layout's tests would take it for one;
+- `check` given a course file as well as a module's folder: one argument of two kinds, told apart by whether it is a folder, and a report whose last line would speak of a module;
+- `--courses` optional: a release whose folder was not handed over would publish no new course and say nothing;
+- an error of its own, with code 2, for a course of another format version: the format refuses it as it refuses a module, by `manifest.format-version`, with code 1;
+- `Read` keeping the entries of a course outside the window: their course has no type here, and no consumer reads a course it cannot read.
+
+— *Consequence:* `course/`; `moduleindex/`; `internal/formattree/`; `internal/vectors/`; `cmd/module-kit/`; `.github/binaries.sh`; [architecture.md](architecture.md).

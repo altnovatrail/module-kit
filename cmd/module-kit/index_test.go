@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"io/fs"
 	"os"
 	"path"
@@ -61,7 +62,8 @@ func writeTemp(t *testing.T, name string, data []byte) string {
 
 // Each test vector of the module index, run through the command as the release of modules runs it:
 // its modules built as packages, its previous index a file of its canonical text or --first, its
-// withdrawals a YAML file or --no-withdrawals. The index written is the canonical text of the
+// withdrawals a YAML file or --no-withdrawals, its course files a folder of YAML files or
+// --no-courses. The index written is the canonical text of the
 // vector's, byte for byte, and a refusal exits 1 with the vector's rule on every line.
 func TestIndexVectors(t *testing.T) {
 	cases, err := fs.ReadDir(spec.Format, "vectors/indexes")
@@ -92,6 +94,21 @@ func TestIndexVectors(t *testing.T) {
 				args = append(args, "--withdrawals", writeTemp(t, "withdrawals.yaml", data))
 			} else {
 				args = append(args, "--no-withdrawals")
+			}
+			if courses, ok := vector["courses"].([]any); ok {
+				folder := t.TempDir()
+				for n, c := range courses {
+					data, err := canonical.Text(c)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if err := os.WriteFile(filepath.Join(folder, fmt.Sprintf("course-%d.yaml", n)), data, 0o644); err != nil {
+						t.Fatal(err)
+					}
+				}
+				args = append(args, "--courses", folder)
+			} else {
+				args = append(args, "--no-courses")
 			}
 			out := filepath.Join(t.TempDir(), "module-index.json")
 			args = append(append(args, "--out", out), buildPackages(t, path.Join(root, "modules"))...)

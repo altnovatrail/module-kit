@@ -97,7 +97,7 @@ for module in "$samples/first-release/modules"/*/; do
     mkdir -p "$work/packages"
     run "build-$(basename "$module")" 0 build "$module" "$out" && packages+=("$out")
 done
-run index 0 index --first --tag v0.1.0 --no-withdrawals --out "$work/module-index.json" "${packages[@]}" || true
+run index 0 index --first --tag v0.1.0 --no-withdrawals --no-courses --out "$work/module-index.json" "${packages[@]}" || true
 
 # 6. diff: a module of that release against its index and packages, which has not changed.
 if [[ -f "$work/module-index.json" ]]; then
@@ -109,7 +109,7 @@ fi
 # 7. open: the open views of a release of those packages and the one with a solver, whose template
 #    gives an instance for each seed, and the files of their device parts.
 if [[ -d "$work/package" ]] && ((${#packages[@]} > 0)); then
-    if run open-index 0 index --first --tag v0.1.0 --no-withdrawals --out "$work/open-index.json" "${packages[@]}" "$work/package"; then
+    if run open-index 0 index --first --tag v0.1.0 --no-withdrawals --no-courses --out "$work/open-index.json" "${packages[@]}" "$work/package"; then
         run open 0 open --index "$work/open-index.json" --latest "$work/open-index.json" --seed 1 --seed 18446744073709551615 \
             --out "$work/open" "${packages[@]}" "$work/package" || true
     fi

@@ -1,6 +1,6 @@
 // Command module-kit is the authors' CLI of NovaTrail's module format: check checks a module, and
-// warns of a picture that is not opaque; build builds its package as files; index builds the module
-// index of a release of modules; diff compares a new version of a module with the published ones;
+// warns of a picture that is not opaque; check-course checks a course; build builds a module's
+// package as files; index builds the module index of a release of modules; diff compares a new version of a module with the published ones;
 // and open writes the open views of a release of modules for the page of samples of canvas, all by
 // the library of this module.
 //
@@ -40,9 +40,11 @@ const (
 )
 
 const usage = `usage: module-kit check <module>
+       module-kit check-course <course>
        module-kit build <module> <folder>
        module-kit index (--previous <module-index.json> | --first) --tag vX.Y.Z
-           (--withdrawals <withdrawals.yaml> | --no-withdrawals) --out <file> <package>...
+           (--withdrawals <withdrawals.yaml> | --no-withdrawals) (--courses <folder> | --no-courses)
+           --out <file> <package>...
        module-kit diff [--json] (--index <module-index.json> | --first) [--published <package>]... <module>
        module-kit open --index <module-index.json> --latest <module-index.json>
            --seed N [--seed N]... --out <folder> <package>...
@@ -97,6 +99,7 @@ type command struct {
 
 var commands = []command{
 	{"check", check},
+	{"check-course", checkCourse},
 	{"build", build},
 	{"index", index},
 	{"diff", diff},

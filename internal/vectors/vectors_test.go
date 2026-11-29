@@ -22,6 +22,7 @@ import (
 	"github.com/altnovatrail/spec/contracts"
 	"github.com/altnovatrail/spec/types/formatv0"
 
+	"github.com/altnovatrail/module-kit/course"
 	"github.com/altnovatrail/module-kit/internal/canonical"
 	"github.com/altnovatrail/module-kit/internal/formattree"
 	"github.com/altnovatrail/module-kit/internal/random"
@@ -55,8 +56,9 @@ const (
 
 // rule passes a case of a format rule: refused with the ID of the rule its folder names and with no
 // other, since a case breaks its rule and nothing else. The reader of YAML refuses a case of a rule
-// yaml.*. The check of a module refuses a case laid out as a module, and a case in a file is
-// a file of the part its rule is of, which it checks on its own.
+// yaml.*, and the check of a course one of a rule course.*. The check of a module refuses a case
+// laid out as a module, and a case in a file is a file of the part its rule is of, which it checks
+// on its own.
 func rule(v vector) error {
 	id := strings.Split(v.path, "/")[2]
 	rules, refusal, err := refuse(v, id)
@@ -94,7 +96,12 @@ func refuse(v vector, id string) (rules []string, refusal string, err error) {
 		return nil, "", err
 	}
 	part, _, _ := strings.Cut(id, ".")
-	if part != "yaml" {
+	switch part {
+	case formattree.CoursePart:
+		report, err := course.Check(data)
+		return reportRules(report), report.String(), err
+	case "yaml":
+	default:
 		report, err := module.CheckFile(part, data)
 		return reportRules(report), report.String(), err
 	}
@@ -124,10 +131,14 @@ type finding struct {
 }
 
 // checkPart checks a file of a part on its own: a part of the layout of a module by the check of a
-// module, and the inventory of a package and the module index, which are no parts of a
-// module, by the YAML rules and the roots of their schemas. A module index that its schema
-// accepts is held also to what the schema cannot say (indexForm).
+// module, a course by the check of a course, and the inventory of a package and the module index,
+// which are no parts of a module, by the YAML rules and the roots of their schemas. A module index
+// that its schema accepts is held also to what the schema cannot say (indexForm).
 func checkPart(part string, data []byte) ([]finding, error) {
+	if part == formattree.CoursePart {
+		report, err := course.Check(data)
+		return findings(report), err
+	}
 	if !slices.Contains(formattree.LayoutParts, part) {
 		value, found, err := readBySchema(data, part+".schema.json")
 		if err == nil && len(found) == 0 && part == "module-index" {
@@ -136,17 +147,22 @@ func checkPart(part string, data []byte) ([]finding, error) {
 		return found, err
 	}
 	report, err := module.CheckFile(part, data)
+	return findings(report), err
+}
+
+func findings(report module.Report) []finding {
 	var found []finding
 	for _, b := range report.Breaches {
 		found = append(found, finding{b.Rule, b.Keyword, b.Pointer, b.String()})
 	}
-	return found, err
+	return found
 }
 
 // indexForm gives what a module index that its schema accepts breaks, as indexFormProblems of
 // spec's format-check finds it: its root names another format version than FormatVersion, the one
-// in format/VERSION; or an entry lists teaches out of the order of the code units of their IDs,
-// which are ASCII.
+// in format/VERSION; an entry lists teaches out of the order of the code units of their IDs, which
+// are ASCII; or an entry of a course stands under another ID or version than its course's, or names
+// another format version than its course.
 func indexForm(value any) []finding {
 	index, err := schema.Decode[formatv0.ModuleIndex](value)
 	if err != nil {
@@ -162,6 +178,16 @@ func indexForm(value any) []finding {
 			if teaches := index.Modules[id][version].Teaches; !slices.IsSorted(teaches) {
 				found = append(found, finding{pointer: schema.Pointer([]string{"modules", string(id), string(version), "teaches"}),
 					text: fmt.Sprintf("the teaches of %s %s are not in the order of code units: %v", id, version, teaches)})
+			}
+		}
+	}
+	for _, id := range slices.Sorted(maps.Keys(index.Courses)) {
+		for _, version := range slices.Sorted(maps.Keys(index.Courses[id])) {
+			entry := index.Courses[id][version]
+			if c := entry.Course; c.ID != id || c.Version != version || c.ModuleFormatVersion != entry.ModuleFormatVersion {
+				found = append(found, finding{pointer: schema.Pointer([]string{"courses", string(id), string(version)}),
+					text: fmt.Sprintf("the entry of the course %s %s, of the format %s, holds %s %s of the format %s",
+						id, version, entry.ModuleFormatVersion, c.ID, c.Version, c.ModuleFormatVersion)})
 			}
 		}
 	}
@@ -597,18 +623,18 @@ func packages(v vector) error {
 }
 
 // indexes passes a case of the module index: the release that index.yaml gives — the previous
-// index, unless it is the first release, its tag and its withdrawals — with the package of each
-// module of modules/ builds the index that index.yaml gives, byte for byte as its canonical text, or
-// is refused by the rule it names and by no other. The previous index goes to the build as
-// its canonical text, as a release of modules holds it, and it reads back, as the index built does,
-// as the vector gives it.
+// index, unless it is the first release, its tag, its withdrawals and its course files — with the
+// package of each module of modules/ builds the index that index.yaml gives, byte for byte as its
+// canonical text, or is refused by the rule it names and by no other. The previous index goes to the
+// build as its canonical text, as a release of modules holds it, and it reads back, as the index
+// built does, as the vector gives it.
 func indexes(v vector) error {
 	var iv formatv0.IndexVector
 	value, err := readVector(v.fsys, path.Join(v.path, formattree.CaseIndex), "index-vector.schema.json", &iv)
 	if err != nil {
 		return err
 	}
-	release := moduleindex.Release{First: iv.Previous == nil, Tag: iv.Release, Withdrawals: iv.Withdrawals}
+	release := moduleindex.Release{First: iv.Previous == nil, Tag: iv.Release, Withdrawals: iv.Withdrawals, Courses: iv.Courses}
 	modules, err := fs.ReadDir(v.fsys, path.Join(v.path, formattree.CaseModules))
 	if err != nil {
 		return err

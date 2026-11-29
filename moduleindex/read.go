@@ -17,29 +17,35 @@ import (
 var ErrNotIndex = errors.New("no module index by the places every version of the format keeps")
 
 // The members that keep their places and meanings in every version of the format: at the root of
-// the index, and in an entry.
+// the index, in an entry of a module and in an entry of a course.
 var (
-	rootMembers  = []string{versionField, "modules"}
-	entryMembers = []string{versionField, "package_digest", "release", "teaches", withdrawnField}
+	rootMembers        = []string{versionField, "modules", coursesField}
+	entryMembers       = []string{versionField, "package_digest", "release", "teaches", withdrawnField}
+	courseEntryMembers = []string{versionField, "release", "course"}
 )
 
 const (
 	versionField   = "module_format_version"
 	withdrawnField = "withdrawn"
+	coursesField   = "courses"
 )
 
 // Read reads a module index of any version of the format by the places that every version keeps,
 // and not by the schema of its own version, which refuses what a later version adds:
-// module_format_version and modules at its root, and module_format_version, package_digest,
-// release, teaches and withdrawn in an entry. A member at another place, which a later version
-// may add, is not read. Those members keep their forms in every version too, so one that is not in
+// module_format_version, modules and courses at its root, module_format_version, package_digest,
+// release, teaches and withdrawn in an entry of a module, and module_format_version, release and
+// course in an entry of a course. A member at another place, which a later version may add, is not
+// read. Those members keep their forms in every version too, so one that is not in
 // its form is no index of any version, and Read gives ErrNotIndex. A version is withdrawn whatever
 // its reason: Withdrawn holds the reason as the index writes it, one that a later version adds
 // among them.
 //
-// Read gives every entry, of whatever format version, so that the comparison of versions sees
-// every published version of a module. A pick of a version, Newest, skips an entry whose
-// format version module-kit does not read, rather than refuse the index. Read checks no signature:
+// Read gives every entry of a module, of whatever format version, so that the comparison of
+// versions sees every published version of a module. A pick of a version, Newest, skips an entry
+// whose format version module-kit does not read, rather than refuse the index. An entry of a course
+// whose format version module-kit does not read Read skips itself, since its course is written by
+// rules module-kit does not know, and so does it with a course left with no entry: only the format
+// version and the release of such an entry are held to their forms. Read checks no signature:
 // the index was checked where it entered NovaTrail. Nor does it hold the text to the
 // canonical text, which a later version may change; a name that stands twice in one object, which
 // no build writes, counts by its last member.
@@ -83,6 +89,9 @@ func Read(data []byte) (formatv0.ModuleIndex, error) {
 			}
 		}
 	}
+	if err := readableCourses(kept); err != nil {
+		return formatv0.ModuleIndex{}, err
+	}
 	if errs := schema.Validate("module-index.schema.json", kept); len(errs) > 0 {
 		return formatv0.ModuleIndex{}, fmt.Errorf("moduleindex: %s: %w", errs[0], ErrNotIndex)
 	}
@@ -99,6 +108,72 @@ func Read(data []byte) (formatv0.ModuleIndex, error) {
 		}
 	}
 	return index, nil
+}
+
+// readableCourses keeps in the courses of root, the members of an index at their places, the
+// members of each course entry at their places, and of those only the entries whose format version
+// module-kit reads: an entry of another version, whose format version and release are in their
+// forms, is dropped, and so is a course or a member courses that the drops leave with none. A
+// courses, a course or an entry that is no object, or one empty as written, is left for the schema
+// to refuse. A kept entry holds the course of the ID and version it stands under, and names the
+// course's format version.
+func readableCourses(root map[string]any) error {
+	courses, ok := root[coursesField].(map[string]any)
+	if !ok || len(courses) == 0 {
+		return nil
+	}
+	for id, versions := range courses {
+		versions, ok := versions.(map[string]any)
+		if !ok || len(versions) == 0 {
+			continue
+		}
+		for version, entry := range versions {
+			entry, ok := entry.(map[string]any)
+			if !ok {
+				continue
+			}
+			e := members(entry, courseEntryMembers)
+			if format, ok := e[versionField].(string); ok && !module.ReadsFormat(format) {
+				if len(schema.Validate("common.schema.json#/$defs/module_format_version", format)) > 0 ||
+					len(schema.Validate("module-index.schema.json#/$defs/release", e["release"])) > 0 {
+					return fmt.Errorf("moduleindex: the entry of the course %s %s names no format version or release in its form: %w", id, version, ErrNotIndex)
+				}
+				delete(versions, version)
+				continue
+			}
+			if course, ok := e["course"].(map[string]any); ok &&
+				(course["id"] != id || course["version"] != version || course[versionField] != e[versionField]) {
+				return fmt.Errorf("moduleindex: the entry of the course %s %s holds the course %v %v of the format %v: %w",
+					id, version, course["id"], course["version"], course[versionField], ErrNotIndex)
+			}
+			versions[version] = e
+		}
+		if len(versions) == 0 {
+			delete(courses, id)
+		}
+	}
+	if len(courses) == 0 {
+		delete(root, coursesField)
+	}
+	return nil
+}
+
+// NewestCourse gives the current version of the course id: the newest by Semantic Versioning of the
+// versions that the index names whose format version module-kit reads, ReadsFormat of package
+// module. A course is not withdrawn. ok is false when the index names no such version, and a version
+// not in the form X.Y.Z, which no index that Read or Build gives names, is skipped.
+func NewestCourse(index formatv0.ModuleIndex, id formatv0.ModuleID) (version formatv0.ModuleVersion, ok bool) {
+	var newest semver.Version
+	for v, entry := range index.Courses[id] {
+		parsed, err := semver.Parse(string(v))
+		if err != nil || !module.ReadsFormat(string(entry.ModuleFormatVersion)) {
+			continue
+		}
+		if !ok || parsed.Compare(newest) > 0 {
+			version, newest, ok = v, parsed, true
+		}
+	}
+	return version, ok
 }
 
 func members(object map[string]any, places []string) map[string]any {

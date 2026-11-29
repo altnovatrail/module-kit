@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://altnovatrail.github.io/spec/format/0.5/course.schema.json",
+  "title": "Course",
+  "description": "A course: modules, one for each school grade, joined into one line of learning. The course alone names its modules and their order; a module does not know its course. It is published in the module index, which holds its value. Every field is open, since the learner's app shows them.",
+  "type": "object",
+  "properties": {
+    "module_format_version": {
+      "$ref": "common.schema.json#/$defs/module_format_version",
+      "description": "The version of the module format the course is written in: it is checked and read by it. It stands at the root of a course in every version of the format, as in a manifest.",
+      "x-open": true
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/module_id",
+      "description": "The course's ID, <publisher>/<name>, in the form of a module's ID: novatrail/olympiad-tasks. It is never the ID of a module.",
+      "x-open": true
+    },
+    "version": {
+      "$ref": "common.schema.json#/$defs/module_version",
+      "description": "The course's version, X.Y.Z.",
+      "x-open": true
+    },
+    "title": {
+      "$ref": "common.schema.json#/$defs/text",
+      "description": "What the course is called, in its explanation language.",
+      "x-open": true
+    },
+    "description": {
+      "$ref": "common.schema.json#/$defs/text",
+      "description": "What the course is, in one paragraph in its explanation language, as the catalog shows it.",
+      "x-open": true
+    },
+    "subject": {
+      "$ref": "common.schema.json#/$defs/subject",
+      "description": "What the course teaches.",
+      "x-open": true
+    },
+    "languages": {
+      "type": "object",
+      "properties": {
+        "explanation": {
+          "$ref": "common.schema.json#/$defs/language_tag",
+          "description": "The explanation language of the course: the language of its title and description.",
+          "x-open": true
+        }
+      },
+      "required": [
+        "explanation"
+      ],
+      "unevaluatedProperties": false,
+      "description": "The languages of the course.",
+      "x-open": true
+    },
+    "evolving": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the course evolves: its authors let AI write its tasks from the idea of each class of tasks, and improve the course between versions from how learners solve it. The learner's app marks such a course. Whether a solution is right is still decided by the platform's program. false unless given.",
+      "x-open": true
+    },
+    "grades": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "grade": {
+            "$ref": "common.schema.json#/$defs/grade",
+            "description": "A school grade of the course.",
+            "x-open": true
+          },
+          "module": {
+            "$ref": "common.schema.json#/$defs/module_id",
+            "description": "The ID of the module that the course gives for this grade.",
+            "x-open": true
+          }
+        },
+        "required": [
+          "grade",
+          "module"
+        ],
+        "unevaluatedProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 12,
+      "description": "The grades of the course in ascending order, each with its module: no grade twice, and no module at two grades.",
+      "x-open": true
+    }
+  },
+  "required": [
+    "module_format_version",
+    "id",
+    "version",
+    "title",
+    "description",
+    "subject",
+    "languages",
+    "grades"
+  ],
+  "unevaluatedProperties": false
+}

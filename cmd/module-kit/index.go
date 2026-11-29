@@ -1,31 +1,38 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
+	"strings"
 
 	"github.com/altnovatrail/spec/types/formatv0"
 
 	"github.com/altnovatrail/module-kit/internal/schema"
 	"github.com/altnovatrail/module-kit/internal/yaml"
+	"github.com/altnovatrail/module-kit/module"
 	"github.com/altnovatrail/module-kit/moduleindex"
 )
 
 // index builds the module index of a release of modules within the shared release:
 //
 //	module-kit index (--previous <module-index.json> | --first) --tag vX.Y.Z
-//	    (--withdrawals <withdrawals.yaml> | --no-withdrawals) --out <file> <package folder>...
+//	    (--withdrawals <withdrawals.yaml> | --no-withdrawals) (--courses <folder> | --no-courses)
+//	    --out <file> <package folder>...
 //
-// What there is not — a previous index, withdrawals — the command hears by a flag of its own, not by
-// a file it could not find: --previous with an empty path is no command line, so a release whose
-// previous index was not handed over fails rather than start a new index. Each package folder is a
-// package as files, as build writes it, read by the chain of digests from its inventory.json. The
-// index goes to out, which must not exist yet. A release that breaks a rule of the index exits 1
-// with every breach on stdout; one whose previous index, tag, withdrawals or packages cannot be read
-// exits 2.
+// What there is not — a previous index, withdrawals, course files — the command hears by a flag of
+// its own, not by a file it could not find: --previous with an empty path is no command line, so a
+// release whose previous index was not handed over fails rather than start a new index. Each package
+// folder is a package as files, as build writes it, read by the chain of digests from its
+// inventory.json. The folder of --courses holds the course files of the release, each a file whose
+// name ends in .yaml, and nothing else. The index goes to out, which must not exist yet. A release
+// that breaks a rule of the index, or has a course file that the format refuses, exits 1 with every
+// breach on stdout; one whose previous index, tag, withdrawals, packages or course files cannot be
+// read exits 2.
 func index(_ context.Context, args []string, stdout io.Writer) (int, error) {
 	f := newFlags()
 	var previous, withdrawals optional
@@ -34,11 +41,15 @@ func index(_ context.Context, args []string, stdout io.Writer) (int, error) {
 	tag := f.String("tag", "", "")
 	f.Var(&withdrawals, "withdrawals", "")
 	noWithdrawals := f.Bool("no-withdrawals", false, "")
+	var courses optional
+	f.Var(&courses, "courses", "")
+	noCourses := f.Bool("no-courses", false, "")
 	out := f.String("out", "", "")
 	if err := f.Parse(args); err != nil {
 		return statusFailed, usageOf(err)
 	}
-	if err := errors.Join(oneOf(&previous, *first), oneOf(&withdrawals, *noWithdrawals)); err != nil || *tag == "" || *out == "" || f.NArg() == 0 {
+	if err := errors.Join(oneOf(&previous, *first), oneOf(&withdrawals, *noWithdrawals), oneOf(&courses, *noCourses)); err != nil ||
+		*tag == "" || *out == "" || f.NArg() == 0 {
 		return statusFailed, usageOf(err)
 	}
 	release := moduleindex.Release{First: *first, Tag: formatv0.Release(*tag)}
@@ -63,6 +74,21 @@ func index(_ context.Context, args []string, stdout io.Writer) (int, error) {
 		}
 		release.Packages = append(release.Packages, pkg)
 	}
+	// The course files last, so that an input that cannot be read is code 2 before a refusal.
+	if courses.set {
+		var report bytes.Buffer
+		read, refused, err := readCourses(courses.value, &report)
+		if err != nil {
+			return statusFailed, err
+		}
+		if refused > 0 {
+			fmt.Fprint(stdout, report.String())
+			fmt.Fprintf(stdout, "the format %s refuses %d %s of %s, so it has no index\n", module.FormatVersion, refused,
+				plural(refused, "course file", "course files"), *tag)
+			return statusRefused, nil
+		}
+		release.Courses = read
+	}
 	text, err := moduleindex.Build(release)
 	var refusal *moduleindex.Refusal
 	if errors.As(err, &refusal) {
@@ -79,9 +105,43 @@ func index(_ context.Context, args []string, stdout io.Writer) (int, error) {
 	if err := writeNew(*out, text); err != nil {
 		return statusFailed, err
 	}
-	fmt.Fprintf(stdout, "the module index of %s, of %d %s, is in %s\n", *tag, len(release.Packages),
-		plural(len(release.Packages), "package", "packages"), *out)
+	fmt.Fprintf(stdout, "the module index of %s, of %d %s and %d %s, is in %s\n", *tag, len(release.Packages),
+		plural(len(release.Packages), "package", "packages"), len(release.Courses), plural(len(release.Courses), "course file", "course files"), *out)
 	return statusAccepted, nil
+}
+
+// readCourses reads the course files of a release, every file of the folder dir, whose names end
+// in .yaml, in the order of their names, and gives the courses. It writes the breaches of each file
+// that the format refuses to stdout, each with its path from dir, and gives how many files it
+// refused: then the courses are none. The error is a folder that cannot be read, one that holds
+// something else than course files, or a file that the reader of YAML cannot read.
+func readCourses(dir string, stdout io.Writer) ([]formatv0.Course, int, error) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, 0, fmt.Errorf("the course files: %w", err)
+	}
+	var courses []formatv0.Course
+	refused := 0
+	for _, e := range entries {
+		file := filepath.Join(dir, e.Name())
+		if !e.Type().IsRegular() || !strings.HasSuffix(e.Name(), ".yaml") {
+			return nil, 0, fmt.Errorf("the course files: %s is no file whose name ends in .yaml, and the folder holds course files alone", file)
+		}
+		c, report, err := readCourse(file)
+		if err != nil {
+			return nil, 0, err
+		}
+		if len(report.Breaches) > 0 {
+			writeBreaches(stdout, file, report)
+			refused++
+			continue
+		}
+		courses = append(courses, c)
+	}
+	if refused > 0 {
+		return nil, refused, nil
+	}
+	return courses, 0, nil
 }
 
 // readWithdrawals reads the withdrawals of a release, withdrawals.yaml of modules: YAML by the rules
