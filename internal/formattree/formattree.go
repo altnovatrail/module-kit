@@ -47,7 +47,7 @@ const (
 const manifest = "manifest.yaml"
 
 // LayoutParts are the parts of a module's layout, whose open views have vectors.
-var LayoutParts = []string{"lesson", "manifest", "skill-graph", "solving-steps", "task", "techniques", "traps"}
+var LayoutParts = []string{"lesson", "manifest", "reading-list", "skill-graph", "solving-steps", "task", "techniques", "traps"}
 
 // CoursePart is the term of a course, which is no part of a module's layout: its examples and the
 // vectors of its rule are files of their own.
@@ -91,13 +91,13 @@ func RuleFolder(name string) bool {
 }
 
 // Classify says where a file of spec.Format belongs: the path of its case within the folder and
-// the case's kind; no kind for a file of no case — the text, VERSION and the schemas —; and false
-// for a file of no kind it knows.
+// the case's kind; no kind for a file of no case — the text, VERSION, page.yaml, areas.yaml and
+// the schemas —; and false for a file of no kind it knows.
 func Classify(name string) (casePath, kind string, known bool) {
 	parts := strings.Split(name, "/")
 	isYAML := strings.HasSuffix(name, ".yaml")
 	switch {
-	case name == "README.md" || name == "VERSION" || name == "page.yaml":
+	case name == "README.md" || name == "VERSION" || name == "page.yaml" || name == "areas.yaml":
 		return "", "", true
 	case len(parts) == 2 && parts[0] == "schemas":
 		return "", "", strings.HasSuffix(parts[1], ".schema.json")

@@ -9,4 +9,8 @@
 // Check runs the solvers of a module's templates one on each CPU, with the caller's context, and
 // CheckModule gives the numbers of their instances to the build of a package, so that each solver
 // runs once.
+//
+// SkillAreas gives the area of each skill, its own or the fallback area of the module's subject, by
+// the package's copy of the format's areas.yaml, byte for byte that of spec.Format at the tag go.mod
+// requires: the build of a package writes them as skill_areas.
 package module

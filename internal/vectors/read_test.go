@@ -106,6 +106,7 @@ func partOf[P, O any](build func(P) (O, error)) partType {
 var partTypes = map[string]partType{
 	"lesson":        partOf(openview.Lesson),
 	"manifest":      partOf(openview.Manifest),
+	"reading-list":  partOf(openview.ReadingList),
 	"skill-graph":   partOf(openview.SkillGraph),
 	"solving-steps": partOf(openview.SolvingSteps),
 	"task":          partOf(openview.Task),

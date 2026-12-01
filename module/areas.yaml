@@ -1,0 +1,35 @@
+# The closed list of areas: each area's title in each language of the interface, and each
+# subject's fallback area. Its codes are the enum area of schemas/common.schema.json.
+areas:
+  logic:
+    title:
+      en: Logic and reasoning
+      ru: Логика и рассуждение
+  numbers:
+    title:
+      en: Numbers and counting
+      ru: Числа и счёт
+  space:
+    title:
+      en: Space and shapes
+      ru: Пространство и фигуры
+  language:
+    title:
+      en: Language and speech
+      ru: Язык и речь
+  strategy:
+    title:
+      en: Strategy
+      ru: Стратегия
+  creativity:
+    title:
+      en: Creativity
+      ru: Творчество
+  science:
+    title:
+      en: Nature and science
+      ru: Природа и наука
+subjects:
+  mathematics: numbers
+  physics: science
+  writing: language

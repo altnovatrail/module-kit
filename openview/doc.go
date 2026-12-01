@@ -3,9 +3,9 @@
 // the schemas of the format, and the digest of the open view of a task and of an instance.
 // api, tutor's eval runner and the CLI's open call it.
 //
-// Manifest, SkillGraph, Traps, Techniques, SolvingSteps, Lesson and Task take a part as the type of
-// formatv0 holds it and give its open view as the type of formatv0/open holds it. The
-// walk of the schemas is internal/schema's: a mark counts only where its subschema applies and
+// Manifest, SkillGraph, Traps, Techniques, SolvingSteps, ReadingList, Lesson and Task take a part
+// as the type of formatv0 holds it and give its open view as the type of formatv0/open holds it.
+// The walk of the schemas is internal/schema's: a mark counts only where its subschema applies and
 // passes, and no list of fields is kept here. The open view of an instance of a template
 // is the open view of a task: Task of what template.Instance gives. TaskDigest gives the
 // digest of the open view of a task or of an instance: sha256: of its canonical text, by

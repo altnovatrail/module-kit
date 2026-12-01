@@ -61,9 +61,9 @@ func TestCheckRefuses(t *testing.T) {
 		name, data string
 		want       []string
 	}{
-		{"another format version", strings.Replace(valid, `"0.5"`, `"0.4"`, 1) + "colour: red\n",
-			[]string{"#/module_format_version: manifest.format-version: names the format version 0.4, and module-kit reads 0.5 alone"}},
-		{"a version of no form", strings.Replace(valid, `"0.5"`, `"0.05"`, 1), []string{"#/module_format_version: schema pattern: "}},
+		{"another format version", strings.Replace(valid, `"0.6"`, `"0.4"`, 1) + "colour: red\n",
+			[]string{"#/module_format_version: manifest.format-version: names the format version 0.4, and module-kit reads 0.6 alone"}},
+		{"a version of no form", strings.Replace(valid, `"0.6"`, `"0.05"`, 1), []string{"#/module_format_version: schema pattern: "}},
 		{"a key twice", valid + "title: Again\n", []string{"yaml.unique-keys"}},
 		{"a grade below 1", strings.Replace(valid, "grade: 2", "grade: 0", 1), []string{"#/grades/1/grade: schema minimum: "}},
 		{"a grade twice", strings.Replace(valid, "grade: 3", "grade: 2", 1),
@@ -98,7 +98,7 @@ func TestBreachesAccepts(t *testing.T) {
 // The breaches of a course stand in the order of their places, the same on every run, though the
 // validator walks the members of an object in no order.
 func TestCheckOrder(t *testing.T) {
-	data := []byte("module_format_version: \"0.5\"\nid: 5\nversion: x\ntitle: 3\ndescription: 4\nsubject: 6\nlanguages: 7\ngrades: 8\n")
+	data := []byte("module_format_version: \"0.6\"\nid: 5\nversion: x\ntitle: 3\ndescription: 4\nsubject: 6\nlanguages: 7\ngrades: 8\n")
 	first, err := Check(data)
 	if err != nil || len(first.Breaches) < 5 {
 		t.Fatalf("Check = %v, %v", first, err)

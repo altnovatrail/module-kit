@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 env:
-  RELEASE_LINE: "0.4"
+  RELEASE_LINE: "0.5"
 
 jobs:
   release:
@@ -31,6 +31,7 @@ jobs:
         go.sum
         internal/schema/schemas/*.schema.json
         page/page.yaml
+        module/areas.yaml
         justfile
         LICENSE
         .devcontainer/Dockerfile

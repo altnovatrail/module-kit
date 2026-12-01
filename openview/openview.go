@@ -37,6 +37,12 @@ func SolvingSteps(part formatv0.SolvingSteps) (open.SolvingSteps, error) {
 	return of[open.SolvingSteps]("solving-steps", part)
 }
 
+// ReadingList gives the open view of a reading list, as Manifest does of a manifest: every field of
+// the list is open, so its open view is the list whole.
+func ReadingList(part formatv0.ReadingList) (open.ReadingList, error) {
+	return of[open.ReadingList]("reading-list", part)
+}
+
 // Lesson gives the open view of a lesson, as Manifest does of a manifest.
 func Lesson(part formatv0.Lesson) (open.Lesson, error) {
 	return of[open.Lesson]("lesson", part)

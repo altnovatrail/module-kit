@@ -16,8 +16,8 @@ import (
 // canonical view or in the listing of the device part, but the version in the manifest, is a patch
 // at each place where the two differ. The instances of a template compare as a whole, since
 // their places carry no meaning. A difference is not given at or within the place of a change that
-// another row gives, nor in skill_tiers when the skill graph differs, nor in the instances of a
-// template when its task differs: they follow those, and give no part of their own.
+// another row gives, nor in skill_tiers and skill_areas when the skill graph differs, nor in the
+// instances of a template when its task differs: they follow those, and give no part of their own.
 func (c *comparer) differences(before, after *modulepackage.Package) error {
 	var found []change
 	for _, file := range []string{modulepackage.ServerFile, modulepackage.DeviceFile} {
@@ -34,7 +34,7 @@ func (c *comparer) differences(before, after *modulepackage.Package) error {
 	rows := c.changes
 	for _, d := range found {
 		covered := slices.ContainsFunc(rows, func(r change) bool { return r.File == d.File && within(d.tokens, r.tokens) })
-		follows := d.File == modulepackage.ServerFile && len(d.tokens) > 0 && (d.tokens[0] == "skill_tiers" && differsWithin(found, rows, "skill_graph") ||
+		follows := d.File == modulepackage.ServerFile && len(d.tokens) > 0 && (slices.Contains(followsGraph, d.tokens[0]) && differsWithin(found, rows, "skill_graph") ||
 			d.tokens[0] == "instances" && len(d.tokens) > 1 && differsWithin(found, rows, "tasks", d.tokens[1]))
 		if !covered && !follows {
 			c.changes = append(c.changes, d)
@@ -114,3 +114,7 @@ func added(file string, at []string) []change {
 func removed(file string, at []string) []change {
 	return []change{{Change: Change{Part: Patch, File: file, Pointer: schema.Pointer(at), What: "is removed"}, tokens: at}}
 }
+
+// followsGraph are the members of the canonical view that the skill graph gives: a skill added or
+// removed is added to or removed from them too.
+var followsGraph = []string{"skill_tiers", "skill_areas"}

@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://altnovatrail.github.io/spec/format/0.6/reading-list.schema.json",
+  "title": "Reading list",
+  "description": "The reading list of a module, reading-list.yaml at the root of its folder: the books that its author recommends for its skills and for areas, each with what it helps with. A module with no books has no reading list. The portrait of the cognitive map picks books only from the reading lists of the learner's modules. Every field is open.",
+  "type": "object",
+  "properties": {
+    "books": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/book",
+        "unevaluatedProperties": false,
+        "description": "A book."
+      },
+      "minItems": 1,
+      "maxItems": 100,
+      "description": "The books of the reading list, in the order the author gives them. No two of them have the same title and author.",
+      "x-open": true
+    }
+  },
+  "required": [
+    "books"
+  ],
+  "unevaluatedProperties": false,
+  "$defs": {
+    "book": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "$ref": "#/$defs/book_line",
+          "description": "The title of the book, as its edition prints it, in one line of at most 200 characters.",
+          "x-open": true
+        },
+        "author": {
+          "$ref": "#/$defs/book_line",
+          "description": "Who wrote the book, as its edition prints them, in one line of at most 200 characters: several authors stand in this one line.",
+          "x-open": true
+        },
+        "helps": {
+          "$ref": "common.schema.json#/$defs/text",
+          "maxLength": 400,
+          "pattern": "^[^\n]*$",
+          "description": "What the book helps with, in one paragraph of plain text of at most 400 characters in the module's explanation language: why the portrait offers it.",
+          "x-open": true
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/skill_id"
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "The skills of the module that the book serves, each by its local ID.",
+          "x-open": true
+        },
+        "areas": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/area"
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "The areas that the book serves, each by its code.",
+          "x-open": true
+        }
+      },
+      "required": [
+        "title",
+        "author",
+        "helps"
+      ],
+      "anyOf": [
+        {
+          "required": [
+            "skills"
+          ]
+        },
+        {
+          "required": [
+            "areas"
+          ]
+        }
+      ],
+      "description": "A book: its title, its author, what it helps with, and the skills of the module or the areas that it serves, at least one of the two. It has no link and no price."
+    },
+    "book_line": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^ \n]+( [^ \n]+)*$",
+      "description": "A line of text as a book's edition prints it, at most 200 characters: words apart by single spaces, with none at its ends and no line break, so that one book is written one way."
+    }
+  }
+}

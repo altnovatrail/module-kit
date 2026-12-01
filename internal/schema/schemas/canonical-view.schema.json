@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.5/canonical-view.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.6/canonical-view.schema.json",
   "title": "Canonical view",
-  "description": "The canonical view of a module, the server part of its package: each part of the module as its file gives it, a part that a module has many of as an object by local ID, the tier of each skill, and the numbers of every instance of each template. module-kit builds it from the module's folder by the format version that the manifest names, and so does spec's CI for the vectors of packages; sim reads it by these types. No field of it is open: the learner's app gets the open view of a part from the server, never the canonical view.",
+  "description": "The canonical view of a module, the server part of its package: each part of the module as its file gives it, a part that a module has many of as an object by local ID, the tier and the area of each skill, and the numbers of every instance of each template. module-kit builds it from the module's folder by the format version that the manifest names, and so does spec's CI for the vectors of packages; sim reads it by these types. No field of it is open: the learner's app gets the open view of a part from the server, never the canonical view.",
   "type": "object",
   "properties": {
     "manifest": {
@@ -19,6 +19,10 @@
       "$ref": "#/$defs/skill_tiers",
       "description": "The tier of each skill of the skill graph, which the rules of the skill graph compute from its prerequisites: there when the module has a skill graph, and only then."
     },
+    "skill_areas": {
+      "$ref": "#/$defs/skill_areas",
+      "description": "The area of each skill of the skill graph: the area that the skill names, or else the fallback area of the manifest's subject that format/areas.yaml gives. It is there when the module has a skill graph, and only then."
+    },
     "traps": {
       "$ref": "traps.schema.json",
       "unevaluatedProperties": false,
@@ -33,6 +37,11 @@
       "$ref": "solving-steps.schema.json",
       "unevaluatedProperties": false,
       "description": "The solving steps, solving-steps.yaml, when the module has them."
+    },
+    "reading_list": {
+      "$ref": "reading-list.schema.json",
+      "unevaluatedProperties": false,
+      "description": "The reading list, reading-list.yaml, when the module has one."
     },
     "tasks": {
       "type": "object",
@@ -83,9 +92,13 @@
   ],
   "dependentRequired": {
     "skill_graph": [
-      "skill_tiers"
+      "skill_tiers",
+      "skill_areas"
     ],
     "skill_tiers": [
+      "skill_graph"
+    ],
+    "skill_areas": [
       "skill_graph"
     ]
   },
@@ -103,6 +116,17 @@
         "description": "The tier of the skill: 1 when it has no prerequisite among the module's skills, and otherwise one above the highest tier of those prerequisites."
       },
       "description": "The tier of every skill of a skill graph, by the skill's local ID, as the rules of the skill graph compute it."
+    },
+    "skill_areas": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/skill_id"
+      },
+      "additionalProperties": {
+        "$ref": "common.schema.json#/$defs/area",
+        "description": "The area of the skill."
+      },
+      "description": "The area of every skill of a skill graph, by the skill's local ID, its fallback filled in."
     },
     "numbers": {
       "type": "object",
