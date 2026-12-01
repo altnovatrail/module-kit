@@ -21,6 +21,7 @@ const (
 	manifestMember   = "manifest"
 	skillGraphMember = "skill_graph"
 	skillTiersMember = "skill_tiers"
+	skillAreasMember = "skill_areas"
 	tasksMember      = "tasks"
 	instancesMember  = "instances"
 )
@@ -34,14 +35,15 @@ var (
 		"traps.yaml":         "traps",
 		"techniques.yaml":    "techniques",
 		"solving-steps.yaml": "solving_steps",
+		"reading-list.yaml":  "reading_list",
 	}
 	manyParts = map[string]string{"tasks/": tasksMember, "lessons/": "lessons"}
 )
 
 // canonicalView builds the canonical view of a module that passed its check: each part under its
 // member, as the JSON value of its file is, with an integer that the reader of YAML gave as a
-// double as an integer; skill_tiers, when it has a skill graph; and instances, when a task is a
-// template, with the results of its solver, as the check of the module counted them.
+// double as an integer; skill_tiers and skill_areas, when it has a skill graph; and instances, when
+// a task is a template, with the results of its solver, as the check of the module counted them.
 func canonicalView(fsys fs.FS, files []string, instances map[string][]formatv0.Numbers) (map[string]any, error) {
 	view := map[string]any{}
 	for _, file := range files {
@@ -69,12 +71,20 @@ func canonicalView(fsys fs.FS, files []string, instances map[string][]formatv0.N
 		}
 		entries[id] = value
 	}
-	if graph, ok := view[skillGraphMember]; ok {
-		tiers, err := module.Tiers(decode[formatv0.SkillGraph](graph))
+	if value, ok := view[skillGraphMember]; ok {
+		graph := decode[formatv0.SkillGraph](value)
+		tiers, err := module.Tiers(graph)
 		if err != nil {
 			return nil, fmt.Errorf("modulepackage: the tiers of a skill graph that passed the check: %w", err)
 		}
 		view[skillTiersMember] = schema.ValueOf(tiers)
+		manifest, _ := view[manifestMember].(map[string]any)
+		subject, _ := manifest["subject"].(string)
+		areas, err := module.SkillAreas(graph, formatv0.Subject(subject))
+		if err != nil {
+			return nil, fmt.Errorf("modulepackage: the areas of a skill graph that passed the check: %w", err)
+		}
+		view[skillAreasMember] = schema.ValueOf(areas)
 	}
 	if len(instances) > 0 {
 		member := make(map[string]any, len(instances))

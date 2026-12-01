@@ -144,6 +144,12 @@ func TestChanges(t *testing.T) {
 		"media-added":        {"device.json #/media: patch: is added"},
 		"zone-moved":         {"server.json #/tasks/two-sums/items/1/answer_slots/0/zone/top: patch: changes"},
 		"prerequisite-added": {"server.json #/skill_graph/skills/subtracting/prerequisites: minor: the prerequisites of subtracting change"},
+		"area-changed": {
+			"server.json #/skill_areas/adding: minor: the area of adding changes from numbers to logic",
+			"server.json #/skill_graph/skills/adding/area: patch: is added",
+		},
+		"area-default-written": {"server.json #/skill_graph/skills/adding/area: patch: is added"},
+		"reading-list-added":   {"server.json #/reading_list: patch: is added"},
 		"constraint-added": {
 			"server.json #/instances/times: minor: on the instance a = 2, b = 2: the instance is no longer one",
 			"server.json #/instances/times: minor: on the instance a = 3, b = 3: the instance is no longer one",

@@ -41,15 +41,28 @@ func example(name string) fstest.MapFS {
 
 // base is a module that breaks no rule and holds a file at every path of a part: the example
 // with-lessons, with the catalogs, the solving steps and the task that names them from the example
-// with-hints, whose skill graph with-lessons holds. Its files name one another as the examples do,
-// so that the rules between parts hold on it too.
+// with-hints, whose skill graph with-lessons holds, and a reading list of its own. Its files name one
+// another as the examples do, so that the rules between parts hold on it too.
 var base = func() fstest.MapFS {
 	fsys, hints := example("with-lessons"), example("with-hints")
 	for _, name := range []string{"traps.yaml", "techniques.yaml", "solving-steps.yaml", "tasks/gaps-ladder-1.yaml"} {
 		fsys[name] = hints[name]
 	}
+	fsys[readingListPath] = file(readingList)
 	return fsys
 }()
+
+// The reading list of base: a book for a skill of its graph, and one for an area.
+const readingList = `books:
+  - title: "Posts and Gaps"
+    author: "A. Example"
+    helps: "Fences, trees and days to count, each with its gaps."
+    skills: [counting-gaps]
+  - title: "A Year of Days"
+    author: "B. Sample"
+    helps: "A calendar to read with a child, month by month."
+    areas: [numbers]
+`
 
 // A manifest that breaks no rule, of the version the library reads, and the number of its lines.
 var (
@@ -245,27 +258,27 @@ var checkCases = []struct {
 	{name: "a manifest that the YAML rules refuse, and the rest checked", fsys: module(fstest.MapFS{
 		manifestPath: file(manifest + "title: Another\n"), licensePath: nil, "notes.txt": file("x"),
 	}), refused: []string{". module.license", line(1, 1) + " yaml.unique-keys", "notes.txt module.layout"}},
-	{name: "a manifest of 0.6 that the YAML rules refuse names no version the check reads", fsys: module(fstest.MapFS{
-		manifestPath: file(strings.Replace(manifest, `"0.5"`, `"0.6"`, 1) + "subject: no\n"), "notes.txt": file("x"),
+	{name: "a manifest of 0.7 that the YAML rules refuse names no version the check reads", fsys: module(fstest.MapFS{
+		manifestPath: file(strings.Replace(manifest, `"0.6"`, `"0.7"`, 1) + "subject: no\n"), "notes.txt": file("x"),
 	}), refused: []string{line(1, 1) + " yaml.unique-keys", line(1, 10) + " yaml.plain-strings", "notes.txt module.layout"}},
 
 	// The format version.
 	{name: "a module of 0.3, refused for it alone", fsys: module(fstest.MapFS{
-		manifestPath: file(strings.Replace(manifest, `"0.5"`, `"0.3"`, 1) + "colour: red\n"), licensePath: nil,
+		manifestPath: file(strings.Replace(manifest, `"0.6"`, `"0.3"`, 1) + "colour: red\n"), licensePath: nil,
 		"notes.txt": file("x"), "link": {Data: []byte("x"), Mode: fs.ModeSymlink}, "tasks/a.yaml": file("id: b\n"),
 	}), refused: []string{"manifest.yaml #/module_format_version manifest.format-version"}},
-	{name: "a module of 0.6", fsys: module(fstest.MapFS{manifestPath: file(strings.Replace(manifest, `"0.5"`, `"0.6"`, 1))}),
+	{name: "a module of 0.7", fsys: module(fstest.MapFS{manifestPath: file(strings.Replace(manifest, `"0.6"`, `"0.7"`, 1))}),
 		refused: []string{"manifest.yaml #/module_format_version manifest.format-version"}},
-	{name: "a module of 1.0", fsys: module(fstest.MapFS{manifestPath: file(strings.Replace(manifest, `"0.5"`, `"1.0"`, 1))}),
+	{name: "a module of 1.0", fsys: module(fstest.MapFS{manifestPath: file(strings.Replace(manifest, `"0.6"`, `"1.0"`, 1))}),
 		refused: []string{"manifest.yaml #/module_format_version manifest.format-version"}},
 	{name: "a version that is no MAJOR.MINOR is the schema's", fsys: module(fstest.MapFS{
-		manifestPath: file(strings.Replace(manifest, `"0.5"`, `"0.04"`, 1)),
+		manifestPath: file(strings.Replace(manifest, `"0.6"`, `"0.04"`, 1)),
 	}), refused: []string{"manifest.yaml #/module_format_version schema pattern"}},
 	{name: "a version as a number is the schema's", fsys: module(fstest.MapFS{
-		manifestPath: file(strings.Replace(manifest, `"0.5"`, `0.3`, 1)),
+		manifestPath: file(strings.Replace(manifest, `"0.6"`, `0.3`, 1)),
 	}), refused: []string{"manifest.yaml #/module_format_version schema type"}},
 	{name: "a manifest with no version is the schema's", fsys: module(fstest.MapFS{
-		manifestPath: file(strings.Replace(manifest, `module_format_version: "0.5"`+"\n", "", 1)),
+		manifestPath: file(strings.Replace(manifest, `module_format_version: "0.6"`+"\n", "", 1)),
 	}), refused: []string{"manifest.yaml # schema required"}},
 	{name: "a manifest that is no object is the schema's", fsys: module(fstest.MapFS{manifestPath: file("- \"0.2\"\n")}),
 		refused: []string{"manifest.yaml # schema type"}},
@@ -386,11 +399,11 @@ func TestBreachString(t *testing.T) {
 			t.Errorf("%q, want %q", got, c.want)
 		}
 	}
-	report, err := Check(context.Background(), module(fstest.MapFS{manifestPath: file(strings.Replace(manifest, `"0.5"`, `"0.3"`, 1))}))
+	report, err := Check(context.Background(), module(fstest.MapFS{manifestPath: file(strings.Replace(manifest, `"0.6"`, `"0.3"`, 1))}))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "manifest.yaml #/module_format_version: manifest.format-version: names the format version 0.3, and module-kit reads 0.5 alone"; report.String() != want {
+	if want := "manifest.yaml #/module_format_version: manifest.format-version: names the format version 0.3, and module-kit reads 0.6 alone"; report.String() != want {
 		t.Errorf("%q, want %q", report, want)
 	}
 }
@@ -401,9 +414,9 @@ func TestCheckFile(t *testing.T) {
 		refused    []string
 	}{
 		{part: "manifest", data: manifest},
-		{part: "manifest", data: strings.Replace(manifest, `"0.5"`, `"0.3"`, 1), refused: []string{"#/module_format_version manifest.format-version"}},
+		{part: "manifest", data: strings.Replace(manifest, `"0.6"`, `"0.3"`, 1), refused: []string{"#/module_format_version manifest.format-version"}},
 		{part: "manifest", data: "module_format_version: 0.2\n", refused: []string{"# schema required", "#/module_format_version schema type"}},
-		{part: "manifest", data: "module_format_version: \"0.6\"\nid: 5\n", refused: []string{"#/module_format_version manifest.format-version"}},
+		{part: "manifest", data: "module_format_version: \"0.7\"\nid: 5\n", refused: []string{"#/module_format_version manifest.format-version"}},
 		{part: "manifest", data: "module_format_version: \"0.2\"\nmodule_format_version: \"0.2\"\n", refused: []string{"2:1 yaml.unique-keys"}},
 		{part: "task", data: string(task("a").Data)},
 		{part: "task", data: "id: a\n", refused: []string{"# schema required"}},
@@ -427,7 +440,7 @@ func TestCheckFile(t *testing.T) {
 }
 
 func TestReadsFormat(t *testing.T) {
-	for v, want := range map[string]bool{"0.5": true, "0.4": false, "0.6": false, "1.0": false, "0.5.0": false, "": false} {
+	for v, want := range map[string]bool{"0.6": true, "0.4": false, "0.7": false, "1.0": false, "0.6.0": false, "": false} {
 		if ReadsFormat(v) != want {
 			t.Errorf("ReadsFormat(%q) is %t", v, !want)
 		}
@@ -437,8 +450,8 @@ func TestReadsFormat(t *testing.T) {
 // A format version is newer than FormatVersion by the values of its numbers, and what is no version
 // MAJOR.MINOR is newer than none.
 func TestNewerFormat(t *testing.T) {
-	for v, want := range map[string]bool{"0.6": true, "0.10": true, "1.0": true, "10.0": true, "0.5": false, "0.4": false, "0.0": false,
-		"0.04": false, "0.6.0": false, "v0.6": false, "": false} {
+	for v, want := range map[string]bool{"0.7": true, "0.10": true, "1.0": true, "10.0": true, "0.6": false, "0.4": false, "0.0": false,
+		"0.04": false, "0.7.0": false, "v0.7": false, "": false} {
 		if NewerFormat(v) != want {
 			t.Errorf("NewerFormat(%q) is %t", v, !want)
 		}

@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://altnovatrail.github.io/spec/format/0.6/areas.schema.json",
+  "title": "Areas",
+  "description": "The closed list of areas, format/areas.yaml: the title of each area in each language of the interface, and the fallback area of each subject, the area of a skill that names none. Its codes are the area of common.schema.json, and the file names each of them, and each subject, once.",
+  "type": "object",
+  "properties": {
+    "areas": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/area"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/area_entry",
+        "unevaluatedProperties": false,
+        "description": "An area."
+      },
+      "description": "Each area by its code."
+    },
+    "subjects": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/subject"
+      },
+      "additionalProperties": {
+        "$ref": "common.schema.json#/$defs/area",
+        "description": "The fallback area of the subject: the area of each skill of a module of that subject that names no area of its own."
+      },
+      "description": "The fallback area of each subject, by the subject's code."
+    }
+  },
+  "required": [
+    "areas",
+    "subjects"
+  ],
+  "unevaluatedProperties": false,
+  "$defs": {
+    "area_entry": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "$ref": "#/$defs/area_titles",
+          "unevaluatedProperties": false,
+          "description": "What the area is called in each language of the interface: the words an interface shows for it, whatever the language of a module."
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "description": "An area of the closed list: its title in each language of the interface."
+    },
+    "area_titles": {
+      "type": "object",
+      "properties": {
+        "en": {
+          "$ref": "#/$defs/area_title",
+          "description": "The title in English."
+        },
+        "ru": {
+          "$ref": "#/$defs/area_title",
+          "description": "The title in Russian."
+        }
+      },
+      "required": [
+        "en",
+        "ru"
+      ],
+      "description": "The title of an area in each language of the interface, by the language's tag."
+    },
+    "area_title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "pattern": "^[^ ]+( [^ ]+)*$",
+      "description": "The title of an area in one language: short, as a card or a chip shows it, words apart by single spaces, with none at its ends."
+    }
+  }
+}

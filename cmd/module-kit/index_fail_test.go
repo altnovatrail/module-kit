@@ -100,7 +100,7 @@ func TestIndexRefusesCourses(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(folder, "descending.yaml"), descending, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	other := strings.Replace(string(descending), "\"0.5\"", "\"0.4\"", 1)
+	other := strings.Replace(string(descending), "\"0.6\"", "\"0.4\"", 1)
 	if err := os.WriteFile(filepath.Join(folder, "earlier.yaml"), []byte(other), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -109,10 +109,10 @@ func TestIndexRefusesCourses(t *testing.T) {
 	args := append([]string{"index", "--first", "--tag", "v0.1.0", "--no-withdrawals", "--courses", folder, "--out", out}, packages...)
 	status := run(context.Background(), args, &stdout, &stderr)
 	want := filepath.Join(folder, "descending.yaml") + " #/grades/1: course.grades: grade 1 stands after grade 2: the grades stand in ascending order, each once\n" +
-		filepath.Join(folder, "descending.yaml") + ": the format 0.5 refuses the course: 1 breach\n" +
-		filepath.Join(folder, "earlier.yaml") + " #/module_format_version: manifest.format-version: names the format version 0.4, and module-kit reads 0.5 alone\n" +
-		filepath.Join(folder, "earlier.yaml") + ": the format 0.5 refuses the course: 1 breach\n" +
-		"the format 0.5 refuses 2 course files of v0.1.0, so it has no index\n"
+		filepath.Join(folder, "descending.yaml") + ": the format 0.6 refuses the course: 1 breach\n" +
+		filepath.Join(folder, "earlier.yaml") + " #/module_format_version: manifest.format-version: names the format version 0.4, and module-kit reads 0.6 alone\n" +
+		filepath.Join(folder, "earlier.yaml") + ": the format 0.6 refuses the course: 1 breach\n" +
+		"the format 0.6 refuses 2 course files of v0.1.0, so it has no index\n"
 	if status != statusRefused || stdout.String() != want || stderr.Len() > 0 {
 		t.Errorf("status %d, stdout %q, stderr %q; want 1 and %q", status, stdout.String(), stderr.String(), want)
 	}

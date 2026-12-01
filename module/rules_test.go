@@ -97,6 +97,24 @@ func TestPartRules(t *testing.T) {
 			"skill-graph.yaml #/skills/b/prerequisites skill-graph.acyclic",
 			"skill-graph.yaml #/skills/c/prerequisites skill-graph.acyclic",
 		}},
+		{"a book twice, and books for skills that the skill graph does not have", module(fstest.MapFS{
+			readingListPath: file(readingList + `  - title: "Posts and Gaps"
+    author: "A. Example"
+    helps: "The same book again."
+    skills: [counting-gaps, calendars, time-calendar, weeks]
+`),
+		}), []string{
+			"reading-list.yaml #/books/2 reading-list.unique-books",
+			"reading-list.yaml #/books/2/skills/1 reading-list.known-skills",
+			"reading-list.yaml #/books/2/skills/3 reading-list.known-skills",
+		}},
+		{"a book for a skill in a module with no skill graph, and one by another author", smallest(fstest.MapFS{
+			readingListPath: file(readingList + `  - title: "Posts and Gaps"
+    author: "a. example"
+    helps: "The same title by another author, as its letters are written."
+    areas: [logic]
+`),
+		}), []string{"reading-list.yaml #/books/0/skills/0 reading-list.known-skills"}},
 		{"dependencies that leave one out and name one that no skill needs", module(fstest.MapFS{
 			"skill-graph.yaml": file(strings.Replace(string(base["skill-graph.yaml"].Data), "prerequisites: [counting-gaps]",
 				"prerequisites: [counting-gaps, core.multiplication-table, core.division-with-remainder]", 1)),

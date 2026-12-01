@@ -38,6 +38,7 @@ var partRules = []string{
 	RuleTaskFractionKey, RuleTaskTrapValues, RuleTaskPredicateExpression, RuleTaskNoLeaks, RuleLessonNoLeaks,
 	RuleTaskTemplateNames, RuleTaskTemplateExpressions, RuleTaskPlaceholders, RuleTaskTemplateInstances, RuleTaskTemplateSolver,
 	RuleTaskInstances,
+	RuleReadingListKnownSkills, RuleReadingListUniqueBooks,
 }
 
 // typed reads the value of a file of a part that passed its schema into the type of formatv0 that
@@ -61,16 +62,17 @@ func at(tokens ...string) string {
 // added; media holds the paths of the files in media/. file is true for the file of CheckFile, which
 // has no path.
 type parts struct {
-	file       bool
-	manifest   *formatv0.Manifest
-	skillGraph *formatv0.SkillGraph
-	traps      *formatv0.Traps
-	techniques *formatv0.Techniques
-	steps      *formatv0.SolvingSteps
-	tasks      map[string]formatv0.Task
-	templates  map[string]*expansion
-	lessons    map[string]formatv0.Lesson
-	media      map[string]bool
+	file        bool
+	manifest    *formatv0.Manifest
+	skillGraph  *formatv0.SkillGraph
+	traps       *formatv0.Traps
+	techniques  *formatv0.Techniques
+	steps       *formatv0.SolvingSteps
+	readingList *formatv0.ReadingList
+	tasks       map[string]formatv0.Task
+	templates   map[string]*expansion
+	lessons     map[string]formatv0.Lesson
+	media       map[string]bool
 	// The skills of the skill graph that teach each anchor skill, none when there is no graph.
 	teachers map[formatv0.SharedTaxonomy][]string
 }
@@ -95,6 +97,8 @@ func (p *parts) add(path, part string, value any) {
 		p.techniques = new(typed[formatv0.Techniques](value))
 	case partSteps:
 		p.steps = new(typed[formatv0.SolvingSteps](value))
+	case partReadingList:
+		p.readingList = new(typed[formatv0.ReadingList](value))
 	case partTask:
 		p.tasks[path] = typed[formatv0.Task](value)
 	case partLesson:
@@ -120,6 +124,9 @@ func (c *checker) withinPart(p parts) {
 	}
 	if p.skillGraph != nil {
 		c.skillGraph(p.pathOf(skillGraphPath), *p.skillGraph, p.teachers)
+	}
+	if p.readingList != nil {
+		c.uniqueBooks(p.pathOf(readingListPath), *p.readingList)
 	}
 	for path, task := range p.tasks {
 		c.skillRoles(path, task)
@@ -148,6 +155,7 @@ func (c *checker) betweenParts(p parts) {
 	c.dependencies(p)
 	c.rungTemplates(p)
 	c.trapSkills(p)
+	c.readingListSkills(p)
 	for path, task := range p.tasks {
 		c.knownTraps(path, task, p.traps)
 		c.knownTechniques(path, task, p.techniques)

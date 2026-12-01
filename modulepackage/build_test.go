@@ -12,6 +12,7 @@ import (
 	"testing/fstest"
 
 	"github.com/altnovatrail/spec"
+	"github.com/altnovatrail/spec/types/formatv0"
 )
 
 // vectorModule gives the module of a vector of packages, as a file system of its own that a test
@@ -137,5 +138,26 @@ func TestIntegers(t *testing.T) {
 		if got := integers(c.in); !reflect.DeepEqual(got, c.want) {
 			t.Errorf("integers(%v) = %#v; want %#v", c.in, got, c.want)
 		}
+	}
+}
+
+// The canonical view holds the area of every skill, its own or the fallback area of the subject,
+// beside the skill graph as written, and the reading list as written.
+func TestBuildAreasAndBooks(t *testing.T) {
+	pkg, err := Build(context.Background(), vectorModule(t, "with-areas-and-books"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := (formatv0.SkillAreas{"plot": formatv0.AreaLogic, "sentence": formatv0.AreaLanguage}); !maps.Equal(pkg.View.SkillAreas, want) {
+		t.Errorf("skill_areas is %v; want %v", pkg.View.SkillAreas, want)
+	}
+	if area := pkg.View.SkillGraph.Skills["sentence"].Area; area != nil {
+		t.Errorf("the skill graph holds the area %s that the author did not write", *area)
+	}
+	if pkg.View.ReadingList == nil || len(pkg.View.ReadingList.Books) == 0 {
+		t.Errorf("the reading list is %+v", pkg.View.ReadingList)
+	}
+	if pkg, err := Build(context.Background(), vectorModule(t, "smallest")); err != nil || pkg.View.SkillAreas != nil || pkg.View.ReadingList != nil {
+		t.Errorf("a module with no skill graph and no reading list gives %+v, %v", pkg, err)
 	}
 }

@@ -92,6 +92,7 @@ func Changes(before, after *modulepackage.Package) (Part, []Change, error) {
 	bv, av := before.View, after.View
 	c.manifests(bv.Manifest, av.Manifest)
 	c.skillGraphs(bv.SkillGraph, av.SkillGraph)
+	c.skillAreas(bv.SkillAreas, av.SkillAreas)
 	c.catalogs(bv, av)
 	c.solvingSteps(bv.SolvingSteps, av.SolvingSteps)
 	if err := c.tasks(bv, av); err != nil {
@@ -285,6 +286,18 @@ func (c *comparer) skillGraphs(b, a *formatv0.SkillGraph) {
 			c.add(Major, here, nil, fmt.Sprintf("%s is retired", id))
 		case !slices.Equal(sorted(was.ReplacedBy), sorted(is.ReplacedBy)):
 			c.add(Major, here, nil, fmt.Sprintf("what replaces %s changes", id))
+		}
+	}
+}
+
+// skillAreas compares the area of each skill that both versions have, as skill_areas gives it with
+// the fallback area of the subject filled in: a skill in another area is a minor change. An area
+// written out in the skill graph that skill_areas held already changes nothing here, and is a patch
+// by the row of anything else.
+func (c *comparer) skillAreas(b, a formatv0.SkillAreas) {
+	for _, id := range slices.Sorted(maps.Keys(b)) {
+		if is, ok := a[id]; ok && is != b[id] {
+			c.add(Minor, []string{"skill_areas", string(id)}, nil, fmt.Sprintf("the area of %s changes from %s to %s", id, b[id], is))
 		}
 	}
 }

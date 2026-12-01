@@ -54,6 +54,7 @@ func TestParts(t *testing.T) {
 	for part, f := range map[string]function{
 		"lesson":        functionOf(Lesson),
 		"manifest":      functionOf(Manifest),
+		"reading-list":  functionOf(ReadingList),
 		"skill-graph":   functionOf(SkillGraph),
 		"solving-steps": functionOf(SolvingSteps),
 		"task":          functionOf(Task),

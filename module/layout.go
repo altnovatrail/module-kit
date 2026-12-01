@@ -23,21 +23,23 @@ type row struct {
 
 // The parts of the layout and the files of the module's folder that the rules read by name.
 const (
-	partManifest   = "manifest"
-	partSkillGraph = "skill-graph"
-	partTraps      = "traps"
-	partTechniques = "techniques"
-	partSteps      = "solving-steps"
-	partTask       = "task"
-	partLesson     = "lesson"
-	manifestPath   = "manifest.yaml"
-	skillGraphPath = "skill-graph.yaml"
-	trapsPath      = "traps.yaml"
-	techniquesPath = "techniques.yaml"
-	stepsPath      = "solving-steps.yaml"
-	licensePath    = "LICENSE"
-	noticePath     = "NOTICE"
-	mediaFolder    = "media/"
+	partManifest    = "manifest"
+	partSkillGraph  = "skill-graph"
+	partTraps       = "traps"
+	partTechniques  = "techniques"
+	partSteps       = "solving-steps"
+	partReadingList = "reading-list"
+	partTask        = "task"
+	partLesson      = "lesson"
+	manifestPath    = "manifest.yaml"
+	skillGraphPath  = "skill-graph.yaml"
+	trapsPath       = "traps.yaml"
+	techniquesPath  = "techniques.yaml"
+	stepsPath       = "solving-steps.yaml"
+	readingListPath = "reading-list.yaml"
+	licensePath     = "LICENSE"
+	noticePath      = "NOTICE"
+	mediaFolder     = "media/"
 	// The path of the module's folder itself, as fs.FS names its root.
 	moduleFolder = "."
 )
@@ -50,6 +52,7 @@ var layout = []row{
 	{trapsPath, partTraps},
 	{techniquesPath, partTechniques},
 	{stepsPath, partSteps},
+	{readingListPath, partReadingList},
 	{"tasks/<id>.yaml", partTask},
 	{"lessons/<id>.yaml", partLesson},
 	{mediaFolder + "<path>", ""},
