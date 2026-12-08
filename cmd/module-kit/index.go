@@ -22,9 +22,9 @@ import (
 //
 //	module-kit index (--previous <module-index.json> | --first) --tag vX.Y.Z
 //	    (--withdrawals <withdrawals.yaml> | --no-withdrawals) (--courses <folder> | --no-courses)
-//	    --out <file> <package folder>...
+//	    (--withdrawn-bundles <withdrawn-bundles.json> | --no-withdrawn-bundles) --out <file> <package folder>...
 //
-// What there is not — a previous index, withdrawals, course files — the command hears by a flag of
+// What there is not — a previous index, withdrawals, course files, withdrawn bundles — the command hears by a flag of
 // its own, not by a file it could not find: --previous with an empty path is no command line, so a
 // release whose previous index was not handed over fails rather than start a new index. Each package
 // folder is a package as files, as build writes it, read by the chain of digests from its
@@ -32,7 +32,9 @@ import (
 // name ends in .yaml, and nothing else. The index goes to out, which must not exist yet. A release
 // that breaks a rule of the index, or has a course file that the format refuses, exits 1 with every
 // breach on stdout; one whose previous index, tag, withdrawals, packages or course files cannot be
-// read exits 2.
+// read exits 2. --withdrawn-bundles names withdrawn-bundles.json of the release of widgets that the
+// modules pin, which a release needs once a version of its index pins a widget bundle: with
+// --no-withdrawn-bundles, such a release exits 2.
 func index(_ context.Context, args []string, stdout io.Writer) (int, error) {
 	f := newFlags()
 	var previous, withdrawals optional
@@ -44,11 +46,15 @@ func index(_ context.Context, args []string, stdout io.Writer) (int, error) {
 	var courses optional
 	f.Var(&courses, "courses", "")
 	noCourses := f.Bool("no-courses", false, "")
+	var withdrawnBundles optional
+	f.Var(&withdrawnBundles, "withdrawn-bundles", "")
+	noWithdrawnBundles := f.Bool("no-withdrawn-bundles", false, "")
 	out := f.String("out", "", "")
 	if err := f.Parse(args); err != nil {
 		return statusFailed, usageOf(err)
 	}
-	if err := errors.Join(oneOf(&previous, *first), oneOf(&withdrawals, *noWithdrawals), oneOf(&courses, *noCourses)); err != nil ||
+	if err := errors.Join(oneOf(&previous, *first), oneOf(&withdrawals, *noWithdrawals), oneOf(&courses, *noCourses),
+		oneOf(&withdrawnBundles, *noWithdrawnBundles)); err != nil ||
 		*tag == "" || *out == "" || f.NArg() == 0 {
 		return statusFailed, usageOf(err)
 	}
@@ -66,6 +72,15 @@ func index(_ context.Context, args []string, stdout io.Writer) (int, error) {
 			return statusFailed, err
 		}
 		release.Withdrawals = w
+	}
+	if withdrawnBundles.set {
+		data, err := os.ReadFile(withdrawnBundles.value)
+		if err != nil {
+			return statusFailed, fmt.Errorf("the withdrawn bundles: %w", err)
+		}
+		if release.WithdrawnBundles, err = moduleindex.ReadWithdrawnBundles(data); err != nil {
+			return statusFailed, err
+		}
 	}
 	for _, dir := range f.Args() {
 		pkg, err := readPackage(dir, true)

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.6/canonical-view.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.7/canonical-view.schema.json",
   "title": "Canonical view",
   "description": "The canonical view of a module, the server part of its package: each part of the module as its file gives it, a part that a module has many of as an object by local ID, the tier and the area of each skill, and the numbers of every instance of each template. module-kit builds it from the module's folder by the format version that the manifest names, and so does spec's CI for the vectors of packages; sim reads it by these types. No field of it is open: the learner's app gets the open view of a part from the server, never the canonical view.",
   "type": "object",
@@ -33,6 +33,11 @@
       "unevaluatedProperties": false,
       "description": "The technique catalog, techniques.yaml, when the module has one."
     },
+    "classes": {
+      "$ref": "classes.schema.json",
+      "unevaluatedProperties": false,
+      "description": "The class catalog, classes.yaml, when the module has one."
+    },
     "solving_steps": {
       "$ref": "solving-steps.schema.json",
       "unevaluatedProperties": false,
@@ -42,6 +47,11 @@
       "$ref": "reading-list.schema.json",
       "unevaluatedProperties": false,
       "description": "The reading list, reading-list.yaml, when the module has one."
+    },
+    "memo": {
+      "$ref": "memo.schema.json",
+      "unevaluatedProperties": false,
+      "description": "The memo, memo.yaml, when the module has one."
     },
     "tasks": {
       "type": "object",

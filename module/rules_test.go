@@ -86,6 +86,8 @@ func TestPartRules(t *testing.T) {
 			"tasks/gaps-ladder-1.yaml":    nil,
 			"lessons/days-and-dates.yaml": nil,
 			"lessons/gaps-and-posts.yaml": nil,
+			fenceLesson:                   nil,
+			cardsHTML:                     nil, cardsBundle: nil, cardsHandles: nil,
 		}), nil},
 		{"the rules within a skill graph, and those between parts that it breaks", smallest(fstest.MapFS{"skill-graph.yaml": file(brokenGraph)}), []string{
 			"manifest.yaml # manifest.dependencies", "manifest.yaml # manifest.dependencies",

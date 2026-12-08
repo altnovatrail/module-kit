@@ -99,11 +99,18 @@ func slotRules(slot verdict.AnswerSlot) []slotBreach {
 	check := slot.Check
 	if check.Kind == formatv0.CheckKindChoice {
 		found = append(found, choiceRules(slot)...)
+		found = append(found, optionKeys(slot)...)
 	}
 	if check.Kind == formatv0.CheckKindPredicate {
 		if err := verdict.CheckPredicate(*check.Predicate); err != nil {
 			found = append(found, slotBreach{RuleTaskPredicateExpression, []string{"check", "predicate"},
 				fmt.Sprintf("the predicate is no expression of the dialect on value and the built-in names alone: %v", err)})
+		}
+	}
+	if check.Kind == formatv0.CheckKindState {
+		if err := verdict.CheckStatePredicate(*check.Predicate); err != nil {
+			found = append(found, slotBreach{RuleTaskPredicateExpression, []string{"check", "predicate"},
+				fmt.Sprintf("the predicate is no expression of the dialect on scene, state and the built-in names alone: %v", err)})
 		}
 	}
 	if check.Kind == formatv0.CheckKindFraction && check.Form != nil && *check.Form == formatv0.CheckFormReduced &&

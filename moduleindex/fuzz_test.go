@@ -98,13 +98,15 @@ func FuzzRead(f *testing.F) {
 // without a panic; and an index that it builds holds every entry of the previous index as it was,
 // and the entries of the packages of the release. The release is that of the vector next-release,
 // and it withdraws the smallest module 0.1.0, so that a previous index that withdraws it for
-// another reason is refused.
+// another reason is refused. It is given an empty list of withdrawn bundles, so that a previous
+// index whose entry pins a bundle builds too.
 func FuzzBuildPrevious(f *testing.F) {
 	corpus(f)
 	packages := []*modulepackage.Package{smallest(f), timesTables020(f)}
 	withdrawals := formatv0.Withdrawals{"example/smallest": {"0.1.0": "unsuitable_content"}}
 	f.Fuzz(func(t *testing.T, previous []byte) {
-		text, err := Build(Release{Previous: previous, Tag: "v0.2.0", Packages: packages, Withdrawals: withdrawals})
+		text, err := Build(Release{Previous: previous, Tag: "v0.2.0", Packages: packages, Withdrawals: withdrawals,
+			WithdrawnBundles: &WithdrawnBundles{}})
 		var refusal *Refusal
 		switch {
 		case errors.As(err, &refusal):

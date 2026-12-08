@@ -34,14 +34,17 @@ var (
 		"skill-graph.yaml":   skillGraphMember,
 		"traps.yaml":         "traps",
 		"techniques.yaml":    "techniques",
+		"classes.yaml":       "classes",
 		"solving-steps.yaml": "solving_steps",
 		"reading-list.yaml":  "reading_list",
+		"memo.yaml":          "memo",
 	}
 	manyParts = map[string]string{"tasks/": tasksMember, "lessons/": "lessons"}
 )
 
 // canonicalView builds the canonical view of a module that passed its check: each part under its
-// member, as the JSON value of its file is, with an integer that the reader of YAML gave as a
+// member, as the JSON value of its file is — but the scene vectors, evidence of the build that no
+// reader of the package needs, which no member holds —, with an integer that the reader of YAML gave as a
 // double as an integer; skill_tiers and skill_areas, when it has a skill graph; and instances, when
 // a task is a template, with the results of its solver, as the check of the module counted them.
 func canonicalView(fsys fs.FS, files []string, instances map[string][]formatv0.Numbers) (map[string]any, error) {

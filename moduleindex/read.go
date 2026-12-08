@@ -20,7 +20,7 @@ var ErrNotIndex = errors.New("no module index by the places every version of the
 // the index, in an entry of a module and in an entry of a course.
 var (
 	rootMembers        = []string{versionField, "modules", coursesField}
-	entryMembers       = []string{versionField, "package_digest", "release", "teaches", withdrawnField}
+	entryMembers       = []string{versionField, "package_digest", "release", "teaches", "bundles", withdrawnField}
 	courseEntryMembers = []string{versionField, "release", "course"}
 )
 
@@ -33,7 +33,7 @@ const (
 // Read reads a module index of any version of the format by the places that every version keeps,
 // and not by the schema of its own version, which refuses what a later version adds:
 // module_format_version, modules and courses at its root, module_format_version, package_digest,
-// release, teaches and withdrawn in an entry of a module, and module_format_version, release and
+// release, teaches, bundles and withdrawn in an entry of a module, and module_format_version, release and
 // course in an entry of a course. A member at another place, which a later version may add, is not
 // read. Those members keep their forms in every version too, so one that is not in
 // its form is no index of any version, and Read gives ErrNotIndex. A version is withdrawn whatever

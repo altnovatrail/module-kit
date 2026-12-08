@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.6/task.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.7/task.schema.json",
   "title": "Task",
-  "description": "A task of a module, tasks/<id>.yaml in its folder: its statement, its canvas, its items with their answer slots, each with the check that says what is right in it, the skills it trains, its band and difficulty, and, when they are fewer than the module's, the age categories it is for; and what helps the learner on the way: what the statement gives and asks, the techniques that help, the traps that AI may suggest, a simpler case for each item, the solution and the phrases that give the answer away. The ID, the statement, the canvas, the items, the givens and the unknown are open, since the learner's app shows them, but for the skills and the simpler case of an item and the check of each answer slot; those, the skills, the band, the difficulty, the age categories, the techniques, the traps, the solution, the leak phrases and the template are closed, since the server reads them. A task with a template is a template of tasks: each attempt gets one instance of it, with numbers in the place of its placeholders.",
+  "description": "A task of a module, tasks/<id>.yaml in its folder: its statement, its canvas, its items with their answer slots, each with the check that says what is right in it, the skills it trains, its band and difficulty, and, when they are fewer than the module's, the age categories it is for; and what helps the learner on the way: what the statement gives and asks, the techniques that help, the traps that AI may suggest, a simpler case for each item, the solution and the phrases that give the answer away. The ID, the statement, the canvas, the widget it stands on, the items, the givens and the unknown are open, since the learner's app shows them, but for the skills and the simpler case of an item and the check of each answer slot; those, the skills, the band, the difficulty, the age categories, the techniques, the traps, the solution, the leak phrases and the template are closed, since the server reads them. A task with a template is a template of tasks: each attempt gets one instance of it, with numbers in the place of its placeholders.",
   "type": "object",
   "properties": {
     "id": {
@@ -26,6 +26,12 @@
       "description": "The canvas of the task, one for all its items: its kind and the kind's settings.",
       "x-open": true
     },
+    "widget": {
+      "$ref": "#/$defs/widget",
+      "unevaluatedProperties": false,
+      "description": "The widget that the task stands on, for a task on a widget: its kind and its scene, which the widget lays in one panel on the handwriting sheet.",
+      "x-open": true
+    },
     "items": {
       "type": "array",
       "items": {
@@ -33,8 +39,9 @@
         "unevaluatedProperties": false
       },
       "minItems": 1,
-      "description": "The items of the task, each named by its place, from 1. On a handwriting sheet an item has answer slots; on a workbook it is a line of text and boxes.",
-      "x-open": true
+      "description": "The items of the task, each named by its place, from 1, at most 99. On a handwriting sheet an item has answer slots; on a workbook it is a line of text and boxes.",
+      "x-open": true,
+      "maxItems": 99
     },
     "givens": {
       "type": "array",
@@ -96,6 +103,10 @@
       "minItems": 1,
       "uniqueItems": true,
       "description": "The traps of the module's trap catalog that AI may suggest from the kind of mistake in the learner's work, by local ID. A trap that a wrong value shows is named in the check instead, among its trap values."
+    },
+    "class": {
+      "$ref": "common.schema.json#/$defs/class_id",
+      "description": "The class of problems that the task is of, from the module's class catalog, by local ID. Closed: the class tells which tools solve the task, as a technique's title does."
     },
     "solution": {
       "type": "array",
@@ -205,7 +216,8 @@
                       "binding": {
                         "enum": [
                           "anywhere",
-                          "sheet"
+                          "sheet",
+                          "widget"
                         ]
                       }
                     },
@@ -229,7 +241,7 @@
         "properties": {
           "items": {
             "maxItems": 1,
-            "description": "A task whose answer stands anywhere on the sheet, or is the whole sheet, has one item."
+            "description": "A task whose answer stands anywhere on the sheet, is the whole sheet or is the widget's state has one item."
           }
         },
         "not": {
@@ -294,6 +306,212 @@
         "required": [
           "solution"
         ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "widget"
+        ]
+      },
+      "then": {
+        "properties": {
+          "items": {
+            "maxItems": 1,
+            "description": "A task on a widget has one item."
+          }
+        },
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "template"
+              ]
+            },
+            {
+              "properties": {
+                "canvas": {
+                  "properties": {
+                    "kind": {
+                      "const": "workbook"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ]
+                }
+              },
+              "required": [
+                "canvas"
+              ]
+            },
+            {
+              "properties": {
+                "items": {
+                  "contains": {
+                    "properties": {
+                      "answer_slots": {
+                        "contains": {
+                          "properties": {
+                            "binding": {
+                              "enum": [
+                                "sheet",
+                                "zone"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "binding"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "answer_slots"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "items"
+              ]
+            },
+            {
+              "properties": {
+                "items": {
+                  "contains": {
+                    "properties": {
+                      "answer_slots": {
+                        "contains": {
+                          "properties": {
+                            "check": {
+                              "properties": {
+                                "kind": {
+                                  "const": "choice"
+                                }
+                              },
+                              "required": [
+                                "kind"
+                              ],
+                              "not": {
+                                "required": [
+                                  "option_keys"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "check"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "answer_slots"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "items"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "properties": {
+                "items": {
+                  "contains": {
+                    "properties": {
+                      "answer_slots": {
+                        "contains": {
+                          "properties": {
+                            "binding": {
+                              "const": "widget"
+                            }
+                          },
+                          "required": [
+                            "binding"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "answer_slots"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "items"
+              ]
+            },
+            {
+              "properties": {
+                "items": {
+                  "contains": {
+                    "properties": {
+                      "answer_slots": {
+                        "contains": {
+                          "properties": {
+                            "check": {
+                              "required": [
+                                "option_keys"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "check"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "answer_slots"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "items"
+              ]
+            },
+            {
+              "properties": {
+                "items": {
+                  "contains": {
+                    "properties": {
+                      "line": {
+                        "contains": {
+                          "properties": {
+                            "check": {
+                              "required": [
+                                "option_keys"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "check"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "line"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "items"
+              ]
+            }
+          ]
+        }
       }
     }
   ],
@@ -375,9 +593,10 @@
             "anywhere",
             "sheet",
             "zone",
-            "choice"
+            "choice",
+            "widget"
           ],
-          "description": "Where and how the learner gives the answer on a handwriting sheet: anywhere on it, where AI finds the final answer; the whole sheet, a work as a whole, such as an essay; in a zone of it; or by choosing one of the options.",
+          "description": "Where and how the learner gives the answer on a handwriting sheet: anywhere on it, where AI finds the final answer; the whole sheet, a work as a whole, such as an essay; in a zone of it; by choosing one of the options; or, in a task on a widget, by the widget's state.",
           "x-open": true
         },
         "check": {
@@ -496,6 +715,27 @@
               "options"
             ]
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "binding": {
+                "const": "widget"
+              }
+            },
+            "required": [
+              "binding"
+            ]
+          },
+          "then": {
+            "properties": {
+              "check": {
+                "$ref": "#/$defs/state_check",
+                "unevaluatedProperties": false,
+                "description": "The state that the widget reports when the learner submits is checked by a predicate on the scene and the state."
+              }
+            }
+          }
         }
       ],
       "description": "An answer slot of an item on a handwriting sheet: its binding, the zone or the options that the binding needs, and its check."
@@ -558,9 +798,10 @@
             "choice",
             "time",
             "predicate",
-            "rubric"
+            "rubric",
+            "state"
           ],
-          "description": "The check kind: a number, a fraction, a choice, a time of day in hours and minutes, a predicate on a whole number, or a rubric, which gives feedback and no verdict."
+          "description": "The check kind: a number, a fraction, a choice, a time of day in hours and minutes, a predicate on a whole number, a rubric, which gives feedback and no verdict, or a state of a widget, which a predicate on the scene and the state checks."
         },
         "key": {
           "type": "string",
@@ -610,11 +851,20 @@
           "minItems": 1,
           "description": "Of a number, a fraction, a choice or a time: the wrong values that the author knows, each with the trap it shows, compared with the value read as the key is."
         },
+        "option_keys": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/option_key",
+            "unevaluatedProperties": false
+          },
+          "minItems": 2,
+          "description": "Of a choice in a task on a widget: what each option of the choice stands for, in the form of the kind solver's proof, by which modules' gate maps the proof of the task's scene to the option that is the key."
+        },
         "predicate": {
           "type": "string",
           "minLength": 1,
           "maxLength": 1000,
-          "description": "Of a predicate: a Starlark expression on value, the whole number read, that is True for every right answer."
+          "description": "Of a predicate: a Starlark expression on value, the whole number read, that is True for every right answer. Of a state: one on scene and state, the task's scene and the widget's state, that is True for every state that meets the goal."
         },
         "criteria": {
           "type": "array",
@@ -692,6 +942,11 @@
                   "required": [
                     "criteria"
                   ]
+                },
+                {
+                  "required": [
+                    "option_keys"
+                  ]
                 }
               ]
             }
@@ -758,6 +1013,11 @@
                 {
                   "required": [
                     "criteria"
+                  ]
+                },
+                {
+                  "required": [
+                    "option_keys"
                   ]
                 }
               ]
@@ -870,6 +1130,11 @@
                   "required": [
                     "criteria"
                   ]
+                },
+                {
+                  "required": [
+                    "option_keys"
+                  ]
                 }
               ]
             }
@@ -926,6 +1191,11 @@
                   "required": [
                     "trap_values"
                   ]
+                },
+                {
+                  "required": [
+                    "option_keys"
+                  ]
                 }
               ]
             }
@@ -981,6 +1251,72 @@
                 {
                   "required": [
                     "trap_values"
+                  ]
+                },
+                {
+                  "required": [
+                    "option_keys"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "state"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "predicate"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "key"
+                  ]
+                },
+                {
+                  "required": [
+                    "units"
+                  ]
+                },
+                {
+                  "required": [
+                    "form"
+                  ]
+                },
+                {
+                  "required": [
+                    "options"
+                  ]
+                },
+                {
+                  "required": [
+                    "notation"
+                  ]
+                },
+                {
+                  "required": [
+                    "criteria"
+                  ]
+                },
+                {
+                  "required": [
+                    "trap_values"
+                  ]
+                },
+                {
+                  "required": [
+                    "option_keys"
                   ]
                 }
               ]
@@ -1054,6 +1390,58 @@
         }
       },
       "description": "The check of the whole sheet: a rubric."
+    },
+    "state_check": {
+      "$ref": "#/$defs/check",
+      "properties": {
+        "kind": {
+          "const": "state",
+          "description": "The state of the widget is checked by a predicate on the scene and the state."
+        }
+      },
+      "description": "The check of an answer slot bound widget: a predicate on the task's scene and the state the widget reports."
+    },
+    "option_key": {
+      "type": "object",
+      "properties": {
+        "option": {
+          "$ref": "common.schema.json#/$defs/text",
+          "description": "An option of the choice, as written."
+        },
+        "key": {
+          "description": "What the option stands for, in the form of the kind solver's proof that the kind's scene schema declares: a whole number, a list of them, an hour and minutes, the sorted IDs of parts, \"unreachable\" or \"untold\"."
+        }
+      },
+      "required": [
+        "option",
+        "key"
+      ],
+      "description": "An option of a choice in a task on a widget, with the proof it stands for."
+    },
+    "widget": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "common.schema.json#/$defs/widget_name",
+          "description": "The widget kind, by its name in widgets: the program that draws the scene, takes the learner's moves and proves its key.",
+          "x-open": true
+        },
+        "scene_schema": {
+          "$ref": "common.schema.json#/$defs/scene_schema",
+          "description": "The major version of the kind's scene schema that the scene, its goal and the states of the task are written by.",
+          "x-open": true
+        },
+        "scene": {
+          "description": "The task's scene, by the kind's scene schema: what the widget draws and what the learner may change, with its goal.",
+          "x-open": true
+        }
+      },
+      "required": [
+        "kind",
+        "scene_schema",
+        "scene"
+      ],
+      "description": "The widget that a task stands on: a kind of widgets and its scene with a goal."
     },
     "criterion": {
       "type": "object",

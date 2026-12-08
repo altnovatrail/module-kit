@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.6/verdict-vector.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.7/verdict-vector.schema.json",
   "title": "Verdict vector",
-  "description": "A test vector of a check kind's verdicts, vectors/verdicts/<kind>/<case>.yaml: an item of a task whose answer slots are checked by that kind, and readings of it, each the value read in every answer slot, with the verdict and the trap that each answer slot gets and the verdict that the item gets. It describes no part of a module.",
+  "description": "A test vector of a check kind's verdicts, vectors/verdicts/<kind>/<case>.yaml: an item of a task whose answer slots are checked by that kind, with the task's scene for a state, and readings of it, each the value read in every answer slot, with the verdict and the trap that each answer slot gets and the verdict that the item gets. It describes no part of a module.",
   "type": "object",
   "properties": {
     "item": {
@@ -26,6 +26,9 @@
         ]
       },
       "description": "The item: on a handwriting sheet its answer slots, on a workbook its line, and every answer slot with its check."
+    },
+    "scene": {
+      "description": "Of a vector of state: the scene of the task on a widget, by its kind's scene schema, which the predicate reads beside each state."
     },
     "readings": {
       "type": "array",
@@ -70,11 +73,7 @@
       "type": "object",
       "properties": {
         "value": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The value read in the answer slot, as it is written, or null when nothing was read."
+          "description": "The value read in the answer slot, as it is written, a string, or null when nothing was read; of a state, the state that the widget reports, a JSON value, or null when it reports none."
         },
         "verdict": {
           "$ref": "#/$defs/verdict",

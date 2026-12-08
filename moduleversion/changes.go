@@ -2,6 +2,7 @@ package moduleversion
 
 import (
 	"cmp"
+	"encoding/json"
 	"fmt"
 	"maps"
 	"reflect"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/altnovatrail/spec/types/formatv0"
 
+	"github.com/altnovatrail/module-kit/internal/canonical"
 	"github.com/altnovatrail/module-kit/internal/normal"
 	"github.com/altnovatrail/module-kit/internal/schema"
 	"github.com/altnovatrail/module-kit/module"
@@ -323,6 +325,22 @@ func (c *comparer) catalogs(b, a formatv0.CanonicalView) {
 		aq = a.Techniques.Techniques
 	}
 	keys(c, []string{"techniques", "techniques"}, bq, aq, "technique")
+	// A class's techniques and traps lead the tutor otherwise; its title and signals are words.
+	var bc, ac map[formatv0.ClassID]formatv0.Class
+	if b.Classes != nil {
+		bc = b.Classes.Classes
+	}
+	if a.Classes != nil {
+		ac = a.Classes.Classes
+	}
+	for _, id := range keys(c, []string{"classes", "classes"}, bc, ac, "class") {
+		if !sameSet(bc[id].Techniques, ac[id].Techniques) {
+			c.add(Minor, []string{"classes", "classes", string(id), "techniques"}, nil, fmt.Sprintf("the techniques of the class %s change", id))
+		}
+		if !sameSet(bc[id].Traps, ac[id].Traps) {
+			c.add(Minor, []string{"classes", "classes", string(id), "traps"}, nil, fmt.Sprintf("the traps of the class %s change", id))
+		}
+	}
 }
 
 // solvingSteps compares the solving steps, which have no IDs: by their number and, at each place, by
@@ -370,6 +388,10 @@ func (c *comparer) tasks(b, a formatv0.CanonicalView) error {
 			c.add(Major, append(slices.Clone(here), "canvas", "kind"), nil, fmt.Sprintf("the canvas kind changes from %s to %s", was.Canvas.Kind, is.Canvas.Kind))
 			continue
 		}
+		if textOf(was.Widget) != textOf(is.Widget) {
+			c.add(Major, append(slices.Clone(here), "widget"), nil, "the widget or its scene changes: the learner solves another task")
+			continue
+		}
 		if was.Template == nil {
 			c.items(here, was, is, true, nil)
 			continue
@@ -382,9 +404,26 @@ func (c *comparer) tasks(b, a formatv0.CanonicalView) error {
 	return nil
 }
 
+// textOf is a value as its canonical text writes it, which a widget kind's JSON that no canonical
+// text writes — a number that is no whole number — is not: as encoding/json writes it then.
+func textOf(value any) string {
+	data, err := json.Marshal(value)
+	if err != nil {
+		panic(fmt.Sprintf("moduleversion: a value of the canonical view as JSON: %v", err))
+	}
+	parsed, err := canonical.Parse(data)
+	if err != nil {
+		panic(fmt.Sprintf("moduleversion: JSON that encoding/json writes: %v", err))
+	}
+	if text, err := canonical.Text(parsed); err == nil {
+		return string(text)
+	}
+	return string(data)
+}
+
 // guidance compares what a task gives the learner model and the engine beside its checks: its
-// skills and those of its items at the places of both, its band, its difficulty, its techniques and
-// its traps, each a minor change.
+// skills and those of its items at the places of both, its band, its difficulty, its class, its
+// techniques and its traps, each a minor change.
 func (c *comparer) guidance(here []string, was, is formatv0.Task) {
 	if !sameSkills(&was.Skills, &is.Skills) {
 		c.add(Minor, append(slices.Clone(here), "skills"), nil, "the skills change")
@@ -400,12 +439,23 @@ func (c *comparer) guidance(here []string, was, is formatv0.Task) {
 	if was.Difficulty != is.Difficulty {
 		c.add(Minor, append(slices.Clone(here), "difficulty"), nil, fmt.Sprintf("the difficulty changes from %d to %d", was.Difficulty, is.Difficulty))
 	}
+	if shown(was.Class) != shown(is.Class) {
+		c.add(Minor, append(slices.Clone(here), "class"), nil, fmt.Sprintf("the class changes from %s to %s", shown(was.Class), shown(is.Class)))
+	}
 	if !sameSet(was.Techniques, is.Techniques) {
 		c.add(Minor, append(slices.Clone(here), "techniques"), nil, "the techniques change")
 	}
 	if !sameSet(was.Traps, is.Traps) {
 		c.add(Minor, append(slices.Clone(here), "traps"), nil, "the traps change")
 	}
+}
+
+// shown is an ID that may be absent, "none" when it is.
+func shown[T ~string](id *T) string {
+	if id == nil {
+		return "none"
+	}
+	return string(*id)
 }
 
 // sameSkills says whether two sets of skills by roles are the same, each role as a set; skills that
@@ -480,7 +530,7 @@ func slotsOf(item formatv0.Item) []slot {
 // units; for fraction, the key as a rational number and the form, any when absent; for choice, the
 // notation, options when absent, and the key and the set of options — the check's own, or the
 // answer slot's when it is bound choice — each as a choice of that notation normalizes it; for time,
-// the key by its hours and minutes; for predicate, the predicate as it is written; and the set of
+// the key by its hours and minutes; for predicate and state, the predicate as it is written; and the set of
 // trap values, each the value as the check compares it, with its trap. A value out of a number's
 // notation compares as "", as none of its values does.
 type meaning struct {
@@ -508,7 +558,7 @@ func meaningOf(s verdict.AnswerSlot) meaning {
 		}
 		slices.SortFunc(m.traps, func(x, y [2]string) int { return cmp.Or(strings.Compare(x[0], y[0]), strings.Compare(x[1], y[1])) })
 		m.traps = slices.Compact(m.traps)
-	case formatv0.CheckKindPredicate:
+	case formatv0.CheckKindPredicate, formatv0.CheckKindState:
 		if c.Predicate != nil {
 			m.predicate = *c.Predicate
 		}
@@ -587,8 +637,10 @@ func (c *comparer) instances(id formatv0.TaskID, b, a formatv0.CanonicalView) er
 }
 
 // lessons compares the lessons, their segments by their places — what each is, and for a task the
-// task —, their skills and their age categories. A segment after the last is a minor change, and any
-// other change of the segments a major one.
+// task —, their skills, their class, their technique and their age categories. A segment after the
+// last is a minor change, and any other change of the segments a major one. An interactive segment at
+// the same place that shows or expects anything else beside its words is a minor change: its
+// verdicts are the device's and give no evidence.
 func (c *comparer) lessons(b, a formatv0.CanonicalView) {
 	for _, id := range keys(c, []string{"lessons"}, b.Lessons, a.Lessons, "lesson") {
 		was, is := b.Lessons[id], a.Lessons[id]
@@ -607,8 +659,20 @@ func (c *comparer) lessons(b, a formatv0.CanonicalView) {
 		case len(now) > len(old):
 			c.add(Minor, append(slices.Clone(here), "segments", strconv.Itoa(len(old))), nil, "a segment comes after the last")
 		}
+		for i, segment := range was.Segments {
+			if i < len(is.Segments) && segment.Interactive != nil && is.Segments[i].Interactive != nil &&
+				beyondWords(*segment.Interactive) != beyondWords(*is.Segments[i].Interactive) {
+				c.add(Minor, append(slices.Clone(here), "segments", strconv.Itoa(i), "interactive"), nil, "the interactive segment shows or expects something else")
+			}
+		}
 		if !sameSet(was.Skills, is.Skills) {
 			c.add(Minor, append(slices.Clone(here), "skills"), nil, "the skills change")
+		}
+		if shown(was.Class) != shown(is.Class) {
+			c.add(Minor, append(slices.Clone(here), "class"), nil, fmt.Sprintf("the class changes from %s to %s", shown(was.Class), shown(is.Class)))
+		}
+		if shown(was.Technique) != shown(is.Technique) {
+			c.add(Minor, append(slices.Clone(here), "technique"), nil, fmt.Sprintf("the technique changes from %s to %s", shown(was.Technique), shown(is.Technique)))
 		}
 		c.suited(append(slices.Clone(here), "age_categories"), own(was.AgeCategories, b.Manifest), own(is.AgeCategories, a.Manifest))
 	}
@@ -622,9 +686,65 @@ func segmentsOf(l formatv0.Lesson) []string {
 			s[i] = "task " + string(*segment.Task)
 		case segment.WorkedExample != nil:
 			s[i] = "worked_example"
+		case segment.Interactive != nil:
+			s[i] = "interactive"
 		default:
 			s[i] = "explanation"
 		}
 	}
 	return s
+}
+
+// The words of a step of a walkthrough, which a change of alone is a patch, as the words of an
+// explanation are: the members of the step, and the members of what it expects and of each option
+// of its fork.
+var (
+	stepWords     = []string{"instruction", "lines", "leading_question", "praise"}
+	expectedWords = []string{"otherwise"}
+	optionWords   = []string{"text", "feedback"}
+)
+
+// beyondWords is an interactive segment as its canonical text writes it without its words.
+func beyondWords(segment formatv0.Interactive) string {
+	data, err := json.Marshal(segment)
+	if err != nil {
+		panic(fmt.Sprintf("moduleversion: an interactive segment as JSON: %v", err))
+	}
+	value, err := canonical.Parse(data)
+	if err != nil {
+		panic(fmt.Sprintf("moduleversion: JSON that encoding/json writes: %v", err))
+	}
+	walkthrough, _ := value.(map[string]any)["walkthrough"].(map[string]any)
+	steps, _ := walkthrough["steps"].([]any)
+	for _, step := range steps {
+		step, _ := step.(map[string]any)
+		drop(step, stepWords...)
+		parts, _ := step["statement"].([]any)
+		for _, part := range parts {
+			drop(part, "text")
+		}
+		for _, expects := range []string{"marks", "state"} {
+			expected, _ := step[expects].(map[string]any)
+			drop(expected, expectedWords...)
+			wrong, _ := expected["wrong"].([]any)
+			for _, entry := range wrong {
+				drop(entry, "text")
+			}
+		}
+		fork, _ := step["fork"].(map[string]any)
+		options, _ := fork["options"].([]any)
+		for _, option := range options {
+			drop(option, optionWords...)
+		}
+	}
+	return textOf(value)
+}
+
+// drop removes members from a JSON object; a value that is no object it leaves.
+func drop(value any, members ...string) {
+	if object, ok := value.(map[string]any); ok {
+		for _, name := range members {
+			delete(object, name)
+		}
+	}
 }

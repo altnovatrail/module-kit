@@ -179,6 +179,10 @@ func indexForm(value any) []finding {
 				found = append(found, finding{pointer: schema.Pointer([]string{"modules", string(id), string(version), "teaches"}),
 					text: fmt.Sprintf("the teaches of %s %s are not in the order of code units: %v", id, version, teaches)})
 			}
+			if bundles := index.Modules[id][version].Bundles; !slices.IsSorted(bundles) {
+				found = append(found, finding{pointer: schema.Pointer([]string{"modules", string(id), string(version), "bundles"}),
+					text: fmt.Sprintf("the bundles of %s %s are not in the order of code units: %v", id, version, bundles)})
+			}
 		}
 	}
 	for _, id := range slices.Sorted(maps.Keys(index.Courses)) {
@@ -635,6 +639,11 @@ func indexes(v vector) error {
 		return err
 	}
 	release := moduleindex.Release{First: iv.Previous == nil, Tag: iv.Release, Withdrawals: iv.Withdrawals, Courses: iv.Courses}
+	if iv.WithdrawnBundles != nil {
+		if release.WithdrawnBundles, err = moduleindex.ReadWithdrawnBundles(*iv.WithdrawnBundles); err != nil {
+			return fmt.Errorf("withdrawn_bundles of the vector: %w", err)
+		}
+	}
 	modules, err := fs.ReadDir(v.fsys, path.Join(v.path, formattree.CaseModules))
 	if err != nil {
 		return err
@@ -803,17 +812,13 @@ func verdicts(v vector) error {
 		return err
 	}
 	for n, reading := range vv.Readings {
-		values := make([]*string, len(reading.AnswerSlots))
-		for i, slot := range reading.AnswerSlots {
-			values[i] = slot.Value
-		}
-		got, err := verdict.OfItem(context.Background(), vv.Item, values)
+		got, err := itemVerdict(vv, reading)
 		if err != nil {
 			return fmt.Errorf("reading %d: %w", n+1, err)
 		}
 		for i, want := range reading.AnswerSlots {
 			if g, w := slotReading(got.Slots[i]), slotReading(verdictOf(want)); g != w {
-				return fmt.Errorf("reading %d, answer slot %d, the value %s: %s, and the vector gives %s", n+1, i+1, quoted(want.Value), g, w)
+				return fmt.Errorf("reading %d, answer slot %d, the value %s: %s, and the vector gives %s", n+1, i+1, want.Value, g, w)
 			}
 		}
 		if string(got.Verdict) != string(reading.Verdict) {
@@ -821,6 +826,26 @@ func verdicts(v vector) error {
 		}
 	}
 	return nil
+}
+
+// itemVerdict gives the verdict of the vector's item on a reading: of state on the one state it
+// reads, with the vector's scene, and of the other kinds on the strings or nulls it reads.
+func itemVerdict(vv formatv0.VerdictVector, reading formatv0.Reading) (verdict.ItemVerdict, error) {
+	if vv.Scene != nil {
+		if len(reading.AnswerSlots) != 1 {
+			return verdict.ItemVerdict{}, fmt.Errorf("%d states read, and an item on a widget has one answer slot", len(reading.AnswerSlots))
+		}
+		return verdict.OfWidget(context.Background(), vv.Item, *vv.Scene, reading.AnswerSlots[0].Value)
+	}
+	values := make([]*string, len(reading.AnswerSlots))
+	for i, slot := range reading.AnswerSlots {
+		var value *string
+		if err := json.Unmarshal(slot.Value, &value); err != nil {
+			return verdict.ItemVerdict{}, fmt.Errorf("answer slot %d: a value of %s is a string or null: %w", i+1, slot.Value, err)
+		}
+		values[i] = value
+	}
+	return verdict.OfItem(context.Background(), vv.Item, values)
 }
 
 func verdictOf(s formatv0.SlotReading) verdict.SlotVerdict {
@@ -843,13 +868,6 @@ func slotReading(v verdict.SlotVerdict) string {
 		text += ", trap " + string(v.Trap.Trap)
 	}
 	return text
-}
-
-func quoted(value *string) string {
-	if value == nil {
-		return "null"
-	}
-	return fmt.Sprintf("%q", *value)
 }
 
 // runners passes a case of each kind: nil when module-kit gives what the case says, and an error
@@ -996,7 +1014,7 @@ func TestVectors(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if !strings.HasPrefix(c.name, formatRoot+"vectors/verdicts/predicate/") {
+			if !strings.HasPrefix(c.name, formatRoot+"vectors/verdicts/predicate/") && !strings.HasPrefix(c.name, formatRoot+"vectors/verdicts/state/") {
 				t.Parallel()
 			}
 			run, ok := runners[c.kind]
@@ -1008,4 +1026,11 @@ func TestVectors(t *testing.T) {
 			}
 		})
 	}
+}
+
+func quoted(value *string) string {
+	if value == nil {
+		return "null"
+	}
+	return fmt.Sprintf("%q", *value)
 }

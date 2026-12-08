@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://altnovatrail.github.io/spec/widget-protocol/1.2/bundle.schema.json",
+  "title": "A bundle's file",
+  "description": "What a host and the widgets' domain need to know of a widget kind's bundle before it loads: <kind>.bundle.json, a file of the same release as the bundle <kind>.html, signed with it. It names the bundle by its digest, the protocol version the bundle speaks, and the digests of its one script and its one look, by which the widgets' domain serves the bundle under its Content Security Policy.",
+  "type": "object",
+  "properties": {
+    "kind": {
+      "description": "The widget kind, as the bundle's ready names it.",
+      "$ref": "common.schema.json#/$defs/name"
+    },
+    "kind_version": {
+      "description": "The version of the kind's scene schema the bundle reads, as its ready names it.",
+      "$ref": "common.schema.json#/$defs/kind_version"
+    },
+    "protocol": {
+      "description": "The protocol version the bundle speaks, as its ready names it: a host loads it only where its own major version is the same and its own minor version is the same or higher.",
+      "$ref": "common.schema.json#/$defs/protocol_version"
+    },
+    "digest": {
+      "description": "The bundle's digest, as the listing of a module's device part names a file.",
+      "$ref": "common.schema.json#/$defs/file_digest"
+    },
+    "script": {
+      "description": "The hash source of the bundle's one script, the text of its one script element, in the form a Content Security Policy names it: sha256- and the base64 of its SHA-256.",
+      "$ref": "#/$defs/hash_source"
+    },
+    "style": {
+      "description": "The hash source of the bundle's one look, the text of its one style element, in the same form.",
+      "$ref": "#/$defs/hash_source"
+    }
+  },
+  "required": ["kind", "kind_version", "protocol", "digest", "script", "style"],
+  "unevaluatedProperties": false,
+  "$defs": {
+    "hash_source": {
+      "description": "A hash source of a Content Security Policy for SHA-256: sha256-, then the 32 bytes of the digest in base64 with its padding, 44 characters.",
+      "type": "string",
+      "pattern": "^sha256-[A-Za-z0-9+/]{43}=$"
+    }
+  }
+}

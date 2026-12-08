@@ -32,6 +32,10 @@ const (
 	gapsLadder    = "tasks/gaps-ladder-1.yaml"
 	daysLesson    = "lessons/days-and-dates.yaml"
 	gapsLesson    = "lessons/gaps-and-posts.yaml"
+	fenceLesson   = "lessons/posts-on-a-fence.yaml"
+	cardsHTML     = "widgets/cards.html"
+	cardsBundle   = "widgets/cards.bundle.json"
+	cardsHandles  = "widgets/cards.handles.json"
 	campSkills    = "skills:\n  primary: [time-calendar]\n"
 	campItem      = "items:\n  - answer_slots:\n"
 	campSolution  = "leak_phrases:"
@@ -224,7 +228,8 @@ func TestReviewedCases(t *testing.T) {
 	}{
 		{"boxes with a verdict and no rung templates", module(fstest.MapFS{
 			manifestPath: file(manifest[:strings.Index(manifest, "rung_templates:")]),
-			campDays:     nil, gapsLadder: nil, daysLesson: nil, gapsLesson: nil,
+			campDays:     nil, gapsLadder: nil, daysLesson: nil, gapsLesson: nil, fenceLesson: nil,
+			cardsHTML: nil, cardsBundle: nil, cardsHandles: nil,
 			"tasks/tables-and-division-1.yaml": file(workbook),
 		}), []string{"manifest.yaml # manifest.rung-templates"}},
 		{"a cycle of skills under two lessons", module(fstest.MapFS{

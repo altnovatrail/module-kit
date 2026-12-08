@@ -27,7 +27,7 @@ func TestSchemasAreSpecs(t *testing.T) {
 		t.Fatal(err)
 	}
 	prefix := "https://altnovatrail.github.io/spec/format/" + strings.TrimSpace(string(version)) + "/"
-	theirs := names(spec.Format)
+	theirs := names(spec.Format, formatFolder)
 	if !slices.Equal(Files(), theirs) {
 		t.Errorf("the copy holds %v, and spec.Format %v", Files(), theirs)
 	}
@@ -50,6 +50,38 @@ func TestSchemasAreSpecs(t *testing.T) {
 		if err := json.Unmarshal(got, &root); err != nil || root.ID != prefix+name {
 			t.Errorf("%s has the $id %q, and the version of spec.Format gives %q", name, root.ID, prefix+name)
 		}
+	}
+}
+
+// The copy of the widget protocol's schemas is that of spec.WidgetProtocol, byte for byte, of the
+// version it holds: the three that a module's files of a widget kind and the withdrawn bundles are
+// read by, and every schema they refer to.
+func TestProtocolSchemasAreSpecs(t *testing.T) {
+	version, err := fs.ReadFile(spec.WidgetProtocol, "VERSION")
+	if err != nil {
+		t.Fatal(err)
+	}
+	prefix := "https://altnovatrail.github.io/spec/widget-protocol/" + strings.TrimSpace(string(version)) + "/"
+	want := []string{"bundle.schema.json", "common.schema.json", "handles.schema.json", "withdrawn-bundles.schema.json"}
+	if got := ProtocolFiles(); !slices.Equal(got, want) {
+		t.Errorf("the copy holds %v, and %v", got, want)
+	}
+	for _, name := range ProtocolFiles() {
+		theirs, err := fs.ReadFile(spec.WidgetProtocol, "schemas/"+name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ours, _ := protocolFiles.ReadFile(protocolFolder + "/" + name)
+		if !bytes.Equal(ours, theirs) {
+			t.Errorf("%s of the copy is not that of spec.WidgetProtocol: copy it again from the module cache", name)
+		}
+		var root struct {
+			ID string `json:"$id"`
+		}
+		if err := json.Unmarshal(ours, &root); err != nil || root.ID != prefix+name {
+			t.Errorf("%s has the $id %q, and the version of spec.WidgetProtocol gives %q", name, root.ID, prefix+name)
+		}
+		ValidateProtocol(name, nil)
 	}
 }
 
@@ -126,7 +158,7 @@ func TestFaults(t *testing.T) {
 					t.Errorf("%s: no panic", name)
 				}
 			}()
-			newSet(fstest.MapFS{"schemas/a.schema.json": {Data: []byte(schema)}}).validate("a.schema.json", nil)
+			newSet(fstest.MapFS{"schemas/a.schema.json": {Data: []byte(schema)}}, formatFolder).validate("a.schema.json", nil)
 		}()
 	}
 }
@@ -167,7 +199,7 @@ var testSet = newSet(fstest.MapFS{
   "$id": "https://example.test/common.schema.json",
   "$defs": {"id": {"type": "string", "pattern": "^[a-z]+$", "maxLength": 5}}
 }`)},
-})
+}, formatFolder)
 
 func TestCollect(t *testing.T) {
 	for _, c := range []struct {

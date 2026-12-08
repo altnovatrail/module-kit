@@ -19,8 +19,8 @@ import (
 )
 
 // The package of each test vector of packages, built as files, holds inventory.json, server.json and
-// device.json byte for byte as the canonical texts of the vector, and under device/ LICENSE, NOTICE
-// and media/ byte for byte as the module has them, and nothing else.
+// device.json byte for byte as the canonical texts of the vector, and under device/ LICENSE, NOTICE,
+// media/ and widgets/ byte for byte as the module has them, and nothing else.
 func TestBuildVectors(t *testing.T) {
 	entries, err := fs.ReadDir(spec.Format, "vectors/packages")
 	if err != nil {
@@ -80,6 +80,11 @@ func wantPackage(t *testing.T, root, dir string) (map[string][]byte, string) {
 	}
 	for name := range listing.Media {
 		names = append(names, "media/"+string(name))
+	}
+	for kind := range listing.Widgets {
+		for _, end := range []string{".html", ".bundle.json", ".handles.json"} {
+			names = append(names, "widgets/"+string(kind)+end)
+		}
 	}
 	for _, name := range names {
 		if files["device/"+name], err = os.ReadFile(filepath.Join(dir, filepath.FromSlash(name))); err != nil {

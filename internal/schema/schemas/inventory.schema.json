@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.6/inventory.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.7/inventory.schema.json",
   "title": "Inventory",
   "description": "The inventory of a module's package, inventory.json: the module's format version, ID and version, and the digest and size of each of the package's two parts — the server part, which is the canonical view, and the device part, which a listing of its files names. The digest of the package is the digest of its inventory.",
   "type": "object",
@@ -87,12 +87,51 @@
           },
           "minProperties": 1,
           "description": "The files of media/, when the module has any, each by its path from media/."
+        },
+        "widgets": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "common.schema.json#/$defs/widget_name"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/widget_files",
+            "unevaluatedProperties": false,
+            "description": "The files of one widget kind, by its name."
+          },
+          "minProperties": 1,
+          "description": "The files of widgets/, when the module's lessons or tasks stand on a widget kind: for each kind, by its name, its bundle, its bundle's file and its handles file."
         }
       },
       "required": [
         "license"
       ],
       "description": "The listing of a package's device part, device.json: every file of it, each named by its digest and size."
+    },
+    "widget_files": {
+      "type": "object",
+      "properties": {
+        "bundle": {
+          "$ref": "#/$defs/descriptor",
+          "unevaluatedProperties": false,
+          "description": "widgets/<kind>.html, the kind's bundle, by which the package pins it."
+        },
+        "bundle_file": {
+          "$ref": "#/$defs/descriptor",
+          "unevaluatedProperties": false,
+          "description": "widgets/<kind>.bundle.json, the bundle's file: the protocol version the bundle speaks and the digests of its Content Security Policy."
+        },
+        "handles": {
+          "$ref": "#/$defs/descriptor",
+          "unevaluatedProperties": false,
+          "description": "widgets/<kind>.handles.json, the kind's handles file, which the server reads."
+        }
+      },
+      "required": [
+        "bundle",
+        "bundle_file",
+        "handles"
+      ],
+      "description": "The three files of a widget kind that a package pins, each by its digest and size."
     }
   }
 }

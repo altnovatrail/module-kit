@@ -86,7 +86,7 @@ func TestRulesAreTheFormats(t *testing.T) {
 			manifest = append(manifest, cells[0])
 		}
 	}
-	if want := []string{RuleManifest, RuleLayout, RuleFileIDs, RuleMedia, RuleLicense, RulePlainText, RuleFixedSet, RuleExamples}; !slices.Equal(module, want) {
+	if want := []string{RuleManifest, RuleLayout, RuleFileIDs, RuleMedia, RuleLicense, RulePlainText, RuleFixedSet, RuleExamples, RuleWidgets, RuleWidgetNumbers}; !slices.Equal(module, want) {
 		t.Errorf("format/README.md lists the rules %v, and the check %v", module, want)
 	}
 	if !slices.Contains(manifest, RuleFormatVersion) {

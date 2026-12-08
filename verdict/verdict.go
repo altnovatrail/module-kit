@@ -148,7 +148,7 @@ func OfItem(ctx context.Context, item formatv0.Item, values []*string) (ItemVerd
 // An error gives no verdict: ctx is done before the verdict, or stops a predicate as it runs — a
 // predicate that its limit of steps, the clock or a panic stopped first, or that ended, gives its
 // verdict; the value is not UTF-8; the check is one that the format does not take — its kind is
-// none of the five, a number, a fraction or a choice has no key, the key of a number or a fraction
+// none of the format's, a check of state, which OfState reads, ErrNotState, a number, a fraction or a choice has no key, the key of a number or a fraction
 // is not in its notation, it or a trap value holds the placeholder of a template, ErrPlaceholder, a
 // choice has no options, or a predicate no expression; or the check is a rubric, ErrNoVerdict. A
 // check that breaks a rule of the format that the check sees itself — a key that is none of the
@@ -243,6 +243,8 @@ func (s AnswerSlot) verdict(ctx context.Context, value *string) (SlotVerdict, er
 		return s.predicateVerdict(ctx, sandbox.Predicate, value)
 	case formatv0.CheckKindRubric:
 		return SlotVerdict{}, ErrNoVerdict
+	case formatv0.CheckKindState:
+		return SlotVerdict{}, ErrNotState
 	}
 	return SlotVerdict{}, fmt.Errorf("the check kind %q is none of the format's", c.Kind)
 }

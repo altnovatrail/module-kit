@@ -24,13 +24,14 @@ type places struct {
 	languages     map[string]any
 	bands         []string
 	retired       map[string][]string
-	// The keys of the skills, the tasks, the lessons, the traps and the techniques, by idKinds.
+	// The keys of the skills, the tasks, the lessons, the traps, the techniques and the classes, by
+	// idKinds.
 	ids map[string][]string
 }
 
 // The kinds of entries whose IDs module-version.ids-kept keeps, in the order of the rule, each with
 // the member of the canonical view that holds them and, for a catalog, the member within it.
-var idKinds = []string{"skills", "tasks", "lessons", "traps", "techniques"}
+var idKinds = []string{"skills", "tasks", "lessons", "traps", "techniques", "classes"}
 
 var idPlaces = map[string][]string{
 	"skills":     {"skill_graph", "skills"},
@@ -38,6 +39,7 @@ var idPlaces = map[string][]string{
 	"lessons":    {"lessons"},
 	"traps":      {"traps", "traps"},
 	"techniques": {"techniques", "techniques"},
+	"classes":    {"classes", "classes"},
 }
 
 // placesOf reads the places of an inventory and a canonical view, as JSON values, by the places alone.

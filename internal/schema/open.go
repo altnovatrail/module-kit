@@ -2,6 +2,7 @@ package schema
 
 import (
 	"fmt"
+	"maps"
 	"net/url"
 	"regexp"
 	"slices"
@@ -13,8 +14,9 @@ import (
 // fields, which is what the learner's app receives of a part. A field is open when a subschema of
 // its place that applies and passes carries "x-open": true, as JSON Schema 2020-12 collects an
 // annotation; an element of an open array is open, and the root is open; an open object whose
-// fields are all closed stays, as an empty object. The view is made of new maps and slices, and
-// value is left as it is.
+// fields are all closed stays, as an empty object; and an open value whose every subschema holds a
+// description alone, JSON by a schema the format does not hold, as a widget kind's scene, is open
+// whole. The view is made of new maps and slices, and value is left as it is.
 //
 // The view is the format's of a value valid against the schema at location; of another value Open
 // gives what the same walk gives. Like Validate, it panics on a location or a reference that names
@@ -171,19 +173,92 @@ func (s *set) applicable(value any, start ...subschema) []subschema {
 	return found
 }
 
-// view is the open view of value, an open place, given the subschemas that apply there and pass.
-func (s *set) view(value any, applied []subschema) any {
+// DescribedOnly gives every value in value, valid against the schema at location, open or closed,
+// whose every subschema that applies and passes holds a description alone: JSON by a schema the
+// format does not hold, as a widget kind's scene, by its place as the tokens of a JSON Pointer from
+// the root of value, in the order of their places. Such a value is given whole, and nothing inside
+// it on its own. It panics as Open does.
+func DescribedOnly(location string, value any) []Found {
+	file, fragment, _ := strings.Cut(location, "#")
+	s := format()
+	var found []Found
+	var walk func(value any, applied []subschema, at []string)
+	walk = func(value any, applied []subschema, at []string) {
+		if describedOnly(applied) {
+			found = append(found, Found{At: slices.Clone(at), Value: value})
+			return
+		}
+		switch v := value.(type) {
+		case []any:
+			for i, element := range v {
+				walk(element, s.elementSchemas(applied, element, i), append(at, strconv.Itoa(i)))
+			}
+		case map[string]any:
+			for _, key := range slices.Sorted(maps.Keys(v)) {
+				walk(v[key], s.applicable(v[key], s.fieldSchemas(applied, key)...), append(at, key))
+			}
+		}
+	}
+	walk(value, s.applicable(value, s.subschemaAt(file, fragment)), nil)
+	return found
+}
+
+// A Found is a value that DescribedOnly finds, at its place.
+type Found struct {
+	At    []string
+	Value any
+}
+
+// describedOnly says whether subschemas apply to a place and every one holds a description alone,
+// with the mark x-open or without it.
+func describedOnly(applied []subschema) bool {
+	return len(applied) > 0 && !slices.ContainsFunc(applied, func(n subschema) bool {
+		node := n.object()
+		return node == nil || slices.ContainsFunc(slices.Collect(maps.Keys(node)), func(key string) bool { return key != "description" && key != "x-open" })
+	})
+}
+
+// elementSchemas gives the subschemas that apply to the element at index of an array and pass,
+// given those of the array.
+func (s *set) elementSchemas(applied []subschema, element any, index int) []subschema {
+	var subs []subschema
+	for _, n := range applied {
+		if sub, ok := elementSchema(n, index); ok {
+			subs = append(subs, sub)
+		}
+	}
+	return s.applicable(element, subs...)
+}
+
+// copied gives a JSON value as new maps and slices.
+func copied(value any) any {
 	switch v := value.(type) {
 	case []any:
 		elements := make([]any, len(v))
 		for i, element := range v {
-			var subs []subschema
-			for _, n := range applied {
-				if sub, ok := elementSchema(n, i); ok {
-					subs = append(subs, sub)
-				}
-			}
-			elements[i] = s.view(element, s.applicable(element, subs...))
+			elements[i] = copied(element)
+		}
+		return elements
+	case map[string]any:
+		fields := make(map[string]any, len(v))
+		for key, field := range v {
+			fields[key] = copied(field)
+		}
+		return fields
+	}
+	return value
+}
+
+// view is the open view of value, an open place, given the subschemas that apply there and pass.
+func (s *set) view(value any, applied []subschema) any {
+	if describedOnly(applied) {
+		return copied(value)
+	}
+	switch v := value.(type) {
+	case []any:
+		elements := make([]any, len(v))
+		for i, element := range v {
+			elements[i] = s.view(element, s.elementSchemas(applied, element, i))
 		}
 		return elements
 	case map[string]any:

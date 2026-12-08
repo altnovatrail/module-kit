@@ -27,6 +27,10 @@ const (
 	KindPackages       = "packages"
 	KindIndexes        = "indexes"
 	KindVersions       = "versions"
+	// The vectors of the reading of marks and of the mapping of a scene's key, which canvas's CI and
+	// modules' gate pass, each with spec's: module-kit reads no stroke and proves no scene.
+	KindMarks     = "marks"
+	KindSceneKeys = "scene-keys"
 )
 
 // The things a case folder holds, by their names.
@@ -46,8 +50,17 @@ const (
 // lacks: it is the files of its package.
 const manifest = "manifest.yaml"
 
-// LayoutParts are the parts of a module's layout, whose open views have vectors.
-var LayoutParts = []string{"lesson", "manifest", "reading-list", "skill-graph", "solving-steps", "task", "techniques", "traps"}
+// LayoutParts are the parts of a module's layout, each with its schema.
+var LayoutParts = []string{"classes", "lesson", "manifest", "memo", "reading-list", "scene-vectors", "skill-graph", "solving-steps",
+	"task", "techniques", "traps"}
+
+// SceneVectorsPart is the part of the scene vectors, which the package leaves out, so that it has no
+// open view.
+const SceneVectorsPart = "scene-vectors"
+
+// OpenViewParts are the parts of a module's layout that the package holds, whose open views have
+// vectors.
+var OpenViewParts = slices.DeleteFunc(slices.Clone(LayoutParts), func(part string) bool { return part == SceneVectorsPart })
 
 // CoursePart is the term of a course, which is no part of a module's layout: its examples and the
 // vectors of its rule are files of their own.
@@ -59,10 +72,13 @@ var ExampleParts = slices.Concat(LayoutParts, []string{CoursePart, "inventory", 
 
 // VerdictKinds are the check kinds that give verdicts, by the names of their folders; rubric gives
 // none.
-var VerdictKinds = []string{"choice", "fraction", "number", "predicate", "time"}
+var VerdictKinds = []string{"choice", "fraction", "number", "predicate", "state", "time"}
 
 // FileVectors are the vectors whose cases are files.
 var FileVectors = []string{KindLeaks, KindPages, KindRandom, KindTemplates, KindTiers}
+
+// OthersVectors are the vectors whose cases are files that others pass, not module-kit.
+var OthersVectors = []string{KindMarks, KindSceneKeys}
 
 // FolderVectors are the vectors whose cases are folders of their own kind, by the things each
 // folder holds and nothing else, in order.
@@ -92,7 +108,8 @@ func RuleFolder(name string) bool {
 
 // Classify says where a file of spec.Format belongs: the path of its case within the folder and
 // the case's kind; no kind for a file of no case — the text, VERSION, page.yaml, areas.yaml and
-// the schemas —; and false for a file of no kind it knows.
+// the schemas —, and for a vector that others pass (OthersVectors); and false for a file of no kind it
+// knows.
 func Classify(name string) (casePath, kind string, known bool) {
 	parts := strings.Split(name, "/")
 	isYAML := strings.HasSuffix(name, ".yaml")
@@ -117,13 +134,15 @@ func Classify(name string) (casePath, kind string, known bool) {
 				return "", "", false
 			}
 			return path.Join(parts[:4]...), vectors, true
-		case vectors == KindOpenView && len(parts) == 5 && slices.Contains(LayoutParts, parts[2]) &&
+		case vectors == KindOpenView && len(parts) == 5 && slices.Contains(OpenViewParts, parts[2]) &&
 			slices.Contains(OpenViewFiles(parts[2]), parts[4]):
 			return path.Join(parts[:4]...), vectors, true
 		case vectors == KindVerdicts && len(parts) == 4 && slices.Contains(VerdictKinds, parts[2]) && isYAML:
 			return name, vectors, true
 		case slices.Contains(FileVectors, vectors) && len(parts) == 3 && isYAML:
 			return name, vectors, true
+		case slices.Contains(OthersVectors, vectors) && len(parts) == 3 && isYAML:
+			return "", "", true
 		case len(parts) >= 4 && slices.Contains(FolderVectors[vectors], parts[3]) &&
 			(len(parts) == 4) == strings.HasSuffix(parts[3], ".yaml"):
 			return path.Join(parts[:3]...), vectors, true

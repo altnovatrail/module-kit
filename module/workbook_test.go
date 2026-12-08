@@ -112,12 +112,12 @@ func TestWordChoiceOptions(t *testing.T) {
 	}
 }
 
-// A task on a workbook of 100 short items is refused at the first item of the row with no room, the
+// A task on a workbook of 99 short items, the most the format allows, is refused at the first item of the row with no room, the
 // 21st, long before most_items of page.yaml, and a value of a worked example wider than its box at the
 // value: seven digits are 112 units wide, and a box 100.
 func TestPageLimits(t *testing.T) {
 	var items strings.Builder
-	for range 100 {
+	for range 99 {
 		items.WriteString("  - line:\n      - binding: box\n        check: {kind: number, key: \"1\"}\n")
 	}
 	task := strings.Replace(remainders, remainders[strings.Index(remainders, "items:"):strings.Index(remainders, "solution:")], "items:\n"+items.String(), 1)
@@ -127,7 +127,7 @@ func TestPageLimits(t *testing.T) {
 	}
 	if len(report.Breaches) != 1 || report.Breaches[0].Rule != RuleTaskWorkbookPage || report.Breaches[0].Pointer != "#/items/20" ||
 		!strings.Contains(report.Breaches[0].Message, "the row of item 21 has no room on the page of a workbook, which lays the lines out as format/README.md says,") {
-		t.Errorf("100 items give %v", report)
+		t.Errorf("99 items give %v", report)
 	}
 
 	lesson, err := fs.ReadFile(spec.Format, "examples/lesson/valid/remainders-on-a-workbook.yaml")

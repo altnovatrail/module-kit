@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.6/course.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.7/course.schema.json",
   "title": "Course",
   "description": "A course: modules, one for each school grade, joined into one line of learning. The course alone names its modules and their order; a module does not know its course. It is published in the module index, which holds its value. Every field is open, since the learner's app shows them.",
   "type": "object",

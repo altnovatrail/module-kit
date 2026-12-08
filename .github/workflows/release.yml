@@ -30,6 +30,7 @@ jobs:
         go.mod
         go.sum
         internal/schema/schemas/*.schema.json
+        internal/schema/protocol/*.schema.json
         page/page.yaml
         module/areas.yaml
         justfile
