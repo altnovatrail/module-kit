@@ -99,6 +99,7 @@ func (c *checker) stepPlaces(path string, step formatv0.WalkthroughStep, place [
 				fmt.Sprintf("the words are for %s on %s, but a word takes mark and no other mark, and mark stands only on a word", *wrong.Mark, wrong.Place))
 		}
 	}
+	c.tapPlaces(path, step.Marks, words, expected, place)
 	if step.Marks.Others == nil || *step.Marks.Others != formatv0.ExpectedMarksOthersIgnored {
 		return
 	}
@@ -107,5 +108,38 @@ func (c *checker) stepPlaces(path string, step formatv0.WalkthroughStep, place [
 			c.add(RuleLessonStepPlaces, path, 0, 0, at(slices.Concat(place, []string{"marks", "wrong", strconv.Itoa(k), "place"})...),
 				fmt.Sprintf("the words are for a wrong mark on %s, a place the step expects no mark on, and it ignores marks on other places", wrong.Place))
 		}
+	}
+}
+
+// tapPlaces checks lesson.step-places on the marks of a step of tap: a part takes the tap's mark
+// alone, in places and in wrong, as nothing else can come on it; and the marks the program lays
+// stand only on such a step, each on a part that places does not name, once.
+func (c *checker) tapPlaces(path string, marks *formatv0.ExpectedMarks, words, expected map[formatv0.PlaceID]bool, place []string) {
+	if marks.Tap != nil {
+		tap := string(*marks.Tap)
+		for k, mark := range marks.Places {
+			if mark.Place == nil || !words[*mark.Place] && string(mark.Mark) != tap {
+				c.add(RuleLessonStepPlaces, path, 0, 0, at(slices.Concat(place, []string{"marks", "places", strconv.Itoa(k), "mark"})...),
+					fmt.Sprintf("the step expects %s on a part, but on a step of tap %s a part takes that mark alone", mark.Mark, tap))
+			}
+		}
+		for k, wrong := range marks.Wrong {
+			if wrong.Mark != nil && !words[wrong.Place] && *wrong.Mark != formatv0.WrongMarkMarkNone && string(*wrong.Mark) != tap {
+				c.add(RuleLessonStepPlaces, path, 0, 0, at(slices.Concat(place, []string{"marks", "wrong", strconv.Itoa(k), "mark"})...),
+					fmt.Sprintf("the words are for %s on %s, but on a step of tap %s a part takes that mark alone", *wrong.Mark, wrong.Place, tap))
+			}
+		}
+	}
+	laid := map[formatv0.PlaceID]bool{}
+	for k, lay := range marks.Lays {
+		switch {
+		case marks.Tap == nil:
+			c.add(RuleLessonStepPlaces, path, 0, 0, at(slices.Concat(place, []string{"marks", "lays", strconv.Itoa(k)})...),
+				"the program lays marks only on a step of tap")
+		case words[lay.Place] || expected[lay.Place] || laid[lay.Place]:
+			c.add(RuleLessonStepPlaces, path, 0, 0, at(slices.Concat(place, []string{"marks", "lays", strconv.Itoa(k), "place"})...),
+				fmt.Sprintf("%s is a word, a place the step expects a mark on, or laid twice", lay.Place))
+		}
+		laid[lay.Place] = true
 	}
 }

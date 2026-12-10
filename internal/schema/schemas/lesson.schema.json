@@ -866,6 +866,23 @@
           "description": "The words for a wrong mark, in order: the first that matches a wrong place gives the step's words.",
           "x-open": true
         },
+        "tap": {
+          "enum": [
+            "cross_out"
+          ],
+          "description": "The mark a tap puts on a part of the widget on this step: a tap on a part that holds no other place puts it on, a second takes it off. The pen draws on such a step, but its strokes on the parts are not read, as scratch; a stroke on a word marks it still. The marks a tap put or the program laid on an earlier step of the stage stay, and take no tap.",
+          "x-open": true
+        },
+        "lays": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/laid_mark",
+            "unevaluatedProperties": false
+          },
+          "minItems": 1,
+          "description": "Of a step with tap: the marks the program lays on parts once the step is right, as a ring round the one card left, which stay for the stage as the tapped marks do.",
+          "x-open": true
+        },
         "otherwise": {
           "$ref": "common.schema.json#/$defs/text",
           "description": "The words when no entry of wrong matches: \"Some cells are still empty.\"",
@@ -978,6 +995,26 @@
         "text"
       ],
       "description": "The words for a wrong mark on a place. A ring goes round each place that holds a wrong mark, whichever words are shown, and none round a place that only lacks its mark."
+    },
+    "laid_mark": {
+      "type": "object",
+      "properties": {
+        "place": {
+          "$ref": "#/$defs/place_id",
+          "description": "The part, by its ID.",
+          "x-open": true
+        },
+        "mark": {
+          "const": "loop",
+          "description": "The mark laid: a ring round the part.",
+          "x-open": true
+        }
+      },
+      "required": [
+        "place",
+        "mark"
+      ],
+      "description": "A mark the program lays on a part once its step is right."
     },
     "expected_state": {
       "type": "object",
