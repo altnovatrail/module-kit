@@ -934,12 +934,12 @@
       "enum": [
         "loop",
         "cross_out",
-        "underline",
+        "mark",
         "bar",
         "tick",
         "cross"
       ],
-      "description": "A learner's mark, as canvas reads it: loop, a loop round a place or a group; cross_out, an open stroke across a place; underline, a flat stroke under a word; bar, a stroke in a gap; tick, ✓ in a cell, one stroke or two that join end to end; cross, ✗ in a cell, any other two strokes or more."
+      "description": "A learner's mark, as canvas reads it: loop, a loop round a place or a group; cross_out, an open stroke across a place; mark, any stroke on a word — under it, over it, round it or across it —, the one mark a word takes; bar, a stroke in a gap; tick, ✓ in a cell, one stroke or two that join end to end; cross, ✗ in a cell, any other two strokes or more."
     },
     "wrong_mark": {
       "type": "object",
@@ -953,7 +953,7 @@
           "enum": [
             "loop",
             "cross_out",
-            "underline",
+            "mark",
             "bar",
             "tick",
             "cross",

@@ -21,8 +21,10 @@ const (
 // interactive checks the rules of each interactive segment of a lesson: every step's view names a
 // scene of the segment, and some step's view names each scene (lesson.scene-names); no two pieces of
 // a step's statement are the same word, no place stands twice among the marks a step expects, alone
-// or in a group, and, where the step ignores marks on other places, the words for a wrong mark name
-// only a place it expects one on (lesson.step-places); and a fork has an option that is right
+// or in a group, a word takes mark and no other mark and mark stands only on a word, as the reading
+// of marks gives a word no other mark and gives mark to nothing else, and, where the step ignores
+// marks on other places, the words for a wrong mark name only a place it expects one on
+// (lesson.step-places); and a fork has an option that is right
 // (lesson.fork-right).
 func (c *checker) interactive(path string, lesson formatv0.Lesson) {
 	for i, segment := range lesson.Segments {
@@ -81,6 +83,20 @@ func (c *checker) stepPlaces(path string, step formatv0.WalkthroughStep, place [
 					fmt.Sprintf("the place %s stands among the expected marks twice, and a place has one mark expected", id))
 			}
 			expected[id] = true
+		}
+		if mark.Place == nil && slices.ContainsFunc(mark.Group, func(id formatv0.PlaceID) bool { return words[id] }) ||
+			mark.Place != nil && words[*mark.Place] != (mark.Mark == formatv0.MarkMark) {
+			c.add(RuleLessonStepPlaces, path, 0, 0, at(slices.Concat(place, []string{"marks", "places", strconv.Itoa(k), "mark"})...),
+				fmt.Sprintf("the step expects %s, but a word takes mark and no other mark, and mark stands only on a word", mark.Mark))
+		}
+	}
+	for k, wrong := range step.Marks.Wrong {
+		if wrong.Mark == nil || *wrong.Mark == formatv0.WrongMarkMarkNone {
+			continue
+		}
+		if words[wrong.Place] != (*wrong.Mark == formatv0.WrongMarkMarkMark) {
+			c.add(RuleLessonStepPlaces, path, 0, 0, at(slices.Concat(place, []string{"marks", "wrong", strconv.Itoa(k), "mark"})...),
+				fmt.Sprintf("the words are for %s on %s, but a word takes mark and no other mark, and mark stands only on a word", *wrong.Mark, wrong.Place))
 		}
 	}
 	if step.Marks.Others == nil || *step.Marks.Others != formatv0.ExpectedMarksOthersIgnored {

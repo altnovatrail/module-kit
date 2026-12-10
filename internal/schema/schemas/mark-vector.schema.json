@@ -13,7 +13,7 @@
         "description": "A place."
       },
       "minItems": 1,
-      "description": "The places that the strokes are read against, each ID once; where two hold the same share of a stroke, the first of them takes it."
+      "description": "The places that the strokes are read against, each ID once; where two that hold half a stroke lie neither within the other and hold the same share of it, the first of them takes it."
     },
     "strokes": {
       "type": "array",
