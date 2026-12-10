@@ -11,8 +11,6 @@ import (
 
 	"github.com/altnovatrail/spec"
 	"github.com/altnovatrail/spec/types/formatv0"
-
-	"github.com/altnovatrail/module-kit/internal/yaml"
 )
 
 func examplePart(part, name string) *fstest.MapFile {
@@ -129,7 +127,7 @@ func TestPartRules(t *testing.T) {
 		{"dependencies with no skill graph", smallest(fstest.MapFS{
 			manifestPath: file(string(example("smallest")[manifestPath].Data) + "dependencies: [core.linear-equations]\n"),
 		}), []string{"manifest.yaml #/dependencies/0 manifest.dependencies"}},
-		{"no rung templates, and a task with a verdict", module(fstest.MapFS{
+		{"no rung templates, and a task", module(fstest.MapFS{
 			manifestPath: file(manifest[:strings.Index(manifest, "rung_templates:")]),
 		}), []string{"manifest.yaml # manifest.rung-templates"}},
 		{"trap values of boxes that the trap catalog does not have", module(fstest.MapFS{
@@ -264,7 +262,7 @@ func TestPartRuleMessages(t *testing.T) {
 		"manifest.bands: grade 4 is in no band: every grade of the audience is in exactly one",
 		"manifest.dependencies: no prerequisite of a skill of the module names core.linear-equations",
 		"manifest.dependencies: the dependencies leave out core.multiplication-table, which time-calendar needs",
-		"manifest.rung-templates: the manifest has no rung_templates, and tasks/camp-days-1.yaml has an item with a verdict",
+		"manifest.rung-templates: the manifest has no rung_templates, and the module has the task tasks/camp-days-1.yaml",
 		"traps.known-skills: the trap names the skill gone, which the skill graph does not have",
 		"traps.known-skills: the trap names the skill counting-gaps, and the module has no skill graph",
 		"task.known-traps: the task names the trap lost, which the trap catalog does not have",
@@ -274,21 +272,6 @@ func TestPartRuleMessages(t *testing.T) {
 	} {
 		if !messages[want] {
 			t.Errorf("no breach says %q; they say\n%s", want, strings.Join(slices.Sorted(maps.Keys(messages)), "\n"))
-		}
-	}
-}
-
-// An item with a verdict is one whose answer slots or boxes a kind with a verdict checks.
-func TestHasVerdict(t *testing.T) {
-	for name, want := range map[string]bool{
-		"essay": false, "essay-about-yourself": false, "workbook-page": true, "zones-and-picture": true, "best-first-sentence": true,
-	} {
-		value, err := yaml.Read(examplePart("task", name).Data)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if got := hasVerdict(typed[formatv0.Task](value)); got != want {
-			t.Errorf("%s: %t, want %t", name, got, want)
 		}
 	}
 }

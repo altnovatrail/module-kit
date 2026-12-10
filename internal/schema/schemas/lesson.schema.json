@@ -967,7 +967,7 @@
         "place",
         "text"
       ],
-      "description": "The words for a wrong mark on a place. A ring goes round every wrong place, whichever words are shown."
+      "description": "The words for a wrong mark on a place. A ring goes round each place that holds a wrong mark, whichever words are shown, and none round a place that only lacks its mark."
     },
     "expected_state": {
       "type": "object",

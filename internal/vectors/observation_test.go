@@ -31,8 +31,8 @@ type observationVector struct {
 }
 
 // observationCase is a case of a vector of the observation: the readers' observations, whether
-// each is valid, the options tapped, and either the joined observation, null when there is none,
-// with each item's verdicts, or an essay's submission.
+// each is valid, the options tapped, and the joined observation, null when there is none, with each
+// item's verdicts.
 type observationCase struct {
 	Description  string            `json:"description"`
 	Observations []json.RawMessage `json:"observations"`
@@ -53,16 +53,14 @@ type observationCase struct {
 		} `json:"answer_slots"`
 		Verdict string `json:"verdict"`
 	} `json:"verdicts"`
-	Submission *string `json:"submission"`
 }
 
 // observations passes a vector of the observation: each observation of a case is valid as valid
-// says; an essay's submission ends as submission says; any other case's two observations join into
-// joined, or into none when either is not valid, and the joined observation, or none, with the
-// options tapped, gives each item the verdicts that verdicts gives it. The vector is read strictly:
-// JSON with no field that it does not name, its canvas and items by the schema of a task and the
-// types of formatv0, and its observations by protojson, which refuses a field that the message
-// does not have.
+// says; a case's two observations join into joined, or into none when either is not valid, and the
+// joined observation, or none, with the options tapped, gives each item the verdicts that verdicts
+// gives it. The vector is read strictly: JSON with no field that it does not name, its canvas and
+// items by the schema of a task and the types of formatv0, and its observations by protojson, which
+// refuses a field that the message does not have.
 func observations(v vector) error {
 	data, err := fs.ReadFile(v.fsys, v.path)
 	if err != nil {
@@ -126,24 +124,8 @@ func observationCaseOf(items []formatv0.Item, c observationCase) error {
 			return fmt.Errorf("observation %d: valid says %t, and Validate gives %v", n+1, c.Valid[n], err)
 		}
 	}
-	if c.Submission != nil {
-		if len(read) != 1 {
-			return fmt.Errorf("%d observations, and an essay has one", len(read))
-		}
-		end, err := observation.Essay(items, read[0])
-		if errors.Is(err, observation.ErrNotValid) {
-			end, err = observation.SubmissionUnchecked, nil
-		}
-		if err != nil {
-			return err
-		}
-		if string(end) != *c.Submission {
-			return fmt.Errorf("the submission ends %s, and the vector gives %s", end, *c.Submission)
-		}
-		return nil
-	}
 	if len(read) != 2 {
-		return fmt.Errorf("%d observations, and a case that is no essay has two", len(read))
+		return fmt.Errorf("%d observations, and a case has two", len(read))
 	}
 	joined, err := observation.Join(items, read[0], read[1])
 	if err != nil && !errors.Is(err, observation.ErrNotValid) {
@@ -210,7 +192,6 @@ func TestObservationsRefuse(t *testing.T) {
 		{"tapped", "zones.json", `"tapped": [{"answer_slot": {"item": 1, "slot": 2}, "value": "after"}`, `"tapped": [{"answer_slot": {"item": 1, "slot": 2}, "value": "before"}`, "answer slot 1.2"},
 		{"an answer slot's verdict", "zones.json", `{"answer_slots": [{"verdict": "correct"}, {"verdict": "correct"}`, `{"answer_slots": [{"verdict": "not_yet"}, {"verdict": "correct"}`, "answer slot 1.1"},
 		{"an item's verdict", "zones.json", `{"verdict": "correct"}], "verdict": "correct"}`, `{"verdict": "correct"}], "verdict": "not_yet"}`, "item 1 is correct"},
-		{"submission", "essay.json", `"submission": "assessment"`, `"submission": "unreadable"`, "the submission ends assessment"},
 	} {
 		data, err := fs.ReadFile(contracts.Vectors, "observation/v1/"+c.file)
 		if err != nil {

@@ -468,9 +468,9 @@ func sameSkills(a, b *formatv0.Skills) bool {
 }
 
 // items compares the items and the answer slots of two tasks by their places: their number, the
-// binding of each answer slot and, withChecks, what decides its verdict and trap and the criteria of
-// a rubric. A template as it is written is compared without its checks, which its instances
-// compare, each with its numbers, parameters.
+// binding of each answer slot and, withChecks, what decides its verdict and trap. A template as it is
+// written is compared without its checks, which its instances compare, each with its numbers,
+// parameters.
 func (c *comparer) items(here []string, was, is formatv0.Task, withChecks bool, parameters formatv0.Numbers) {
 	if len(was.Items) != len(is.Items) {
 		c.add(Major, append(slices.Clone(here), "items"), parameters, fmt.Sprintf("the number of items changes from %d to %d", len(was.Items), len(is.Items)))
@@ -492,8 +492,6 @@ func (c *comparer) items(here []string, was, is formatv0.Task, withChecks bool, 
 			case !withChecks:
 			case !reflect.DeepEqual(meaningOf(w.AnswerSlot), meaningOf(s.AnswerSlot)):
 				c.add(Major, at, parameters, fmt.Sprintf("what decides the verdict or the trap of answer slot %d changes", n+1))
-			case w.Check.Kind == formatv0.CheckKindRubric && !slices.Equal(w.Check.Criteria, s.Check.Criteria):
-				c.add(Minor, at, parameters, fmt.Sprintf("the criteria of the rubric of answer slot %d change", n+1))
 			}
 		}
 	}

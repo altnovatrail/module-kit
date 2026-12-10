@@ -291,13 +291,6 @@ func (c *checker) dependencies(p parts) {
 	}
 }
 
-// The check kinds that give a verdict: an item whose answer slots they check is an item with a
-// verdict.
-var verdictKinds = []formatv0.CheckKind{
-	formatv0.CheckKindNumber, formatv0.CheckKindFraction, formatv0.CheckKindChoice, formatv0.CheckKindTime,
-	formatv0.CheckKindPredicate, formatv0.CheckKindState,
-}
-
 // checks gives the check of each answer slot of an item, with its place in the task: an answer slot
 // of a handwriting sheet, and a box of a workbook's line.
 func checks(item formatv0.Item, i int) (found []formatv0.Check, places [][]string) {
@@ -307,20 +300,6 @@ func checks(item formatv0.Item, i int) (found []formatv0.Check, places [][]strin
 		places = append(places, slices.Concat(slotPlaces[n], []string{"check"}))
 	}
 	return found, places
-}
-
-// hasVerdict says whether a task has an item with a verdict: one with an answer slot that a kind
-// with a verdict checks, as format-check of spec reads it.
-func hasVerdict(task formatv0.Task) bool {
-	for i, item := range task.Items {
-		found, _ := checks(item, i)
-		for _, check := range found {
-			if slices.Contains(verdictKinds, check.Kind) {
-				return true
-			}
-		}
-	}
-	return false
 }
 
 // SelectionOf gives how the platform gives the tasks of the module whose manifest is m: the
@@ -374,19 +353,13 @@ func (c *checker) examples(p parts) {
 	}
 }
 
-// rungTemplates checks manifest.rung-templates: a module with an item with a verdict has rung
-// templates.
+// rungTemplates checks manifest.rung-templates: a module with a task has rung templates.
 func (c *checker) rungTemplates(p parts) {
-	if len(p.manifest.RungTemplates) > 0 {
+	if len(p.manifest.RungTemplates) > 0 || len(p.tasks) == 0 {
 		return
 	}
-	for _, path := range slices.Sorted(maps.Keys(p.tasks)) {
-		if hasVerdict(p.tasks[path]) {
-			c.add(RuleManifestRungTemplates, manifestPath, 0, 0, at(),
-				fmt.Sprintf("the manifest has no rung_templates, and %s has an item with a verdict", path))
-			return
-		}
-	}
+	c.add(RuleManifestRungTemplates, manifestPath, 0, 0, at(),
+		fmt.Sprintf("the manifest has no rung_templates, and the module has the task %s", slices.Min(slices.Collect(maps.Keys(p.tasks)))))
 }
 
 // trapSkills checks traps.known-skills: every skill of a trap is a skill of the module's skill graph.

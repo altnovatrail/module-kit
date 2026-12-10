@@ -18,7 +18,7 @@ var (
 	workbook  = string(examplePart("task", "workbook-page").Data)
 	parity    = string(examplePart("task", "even-or-odd").Data)
 	pizza     = string(examplePart("task", "fraction-in-lowest-terms").Data)
-	sentence  = string(examplePart("task", "best-first-sentence").Data)
+	cards     = string(examplePart("task", "card-by-signs").Data)
 	divisible = string(examplePart("task", "divisible-by-3-and-4").Data)
 )
 
@@ -33,10 +33,11 @@ var slotRuleCases = []struct {
 		[]string{"#/items/2/line/1/check/key task.choice-key"}},
 	{"options alike but for width", replaced(workbook, `options: ["<", ">", "="]`, `options: ["<", ">", "＜", "="]`),
 		[]string{"#/items/2/line/1/check/options/2 task.choice-options"}},
-	{"a key that is none of the options tapped", replaced(sentence, "key: The door was open, and nobody had opened it.", "key: The door was open."),
+	{"a key that is none of the options tapped", replaced(cards, "key: D\n", "key: E\n"),
 		[]string{"#/items/0/answer_slots/0/check/key task.choice-key"}},
-	{"options tapped alike but for letter case", replaced(sentence, "- I am going to write about a day.\n", "- I am going to write about a day.\n          - it was a day like any other.\n"),
-		[]string{"#/items/0/answer_slots/0/options/3 task.choice-options"}},
+	{"options tapped alike but for letter case", replaced(cards, "options: [A, B, C, D]", "options: [A, B, C, D, d]",
+		"- {option: D, key: [D]}\n", "- {option: D, key: [D]}\n            - {option: d, key: [E]}\n"),
+		[]string{"#/items/0/answer_slots/0/options/4 task.choice-options"}},
 	{"a key of a fraction in lowest terms that can be reduced", replaced(pizza, `key: "1/4"`, `key: "2/8"`, `- value: "2/8"`, `- value: "4/16"`),
 		[]string{"#/items/0/line/1/check/key task.fraction-key"}},
 	{"a trap value that is the key", replaced(workbook, `- value: "9"`, `- value: "8"`),
@@ -107,9 +108,9 @@ func TestCheckRuleMessages(t *testing.T) {
 	}
 	for _, want := range []string{
 		"task.choice-key: the key ≤ is none of the options as written",
-		"task.choice-key: the key The door was open. is none of the options as written",
+		"task.choice-key: the key E is none of the options as written",
 		"task.choice-options: the option ＜ is the option < before it, once normalized as a choice normalizes them",
-		"task.choice-options: the option it was a day like any other. is the option It was a day like any other. before it, once normalized as a choice normalizes them",
+		"task.choice-options: the option d is the option D before it, once normalized as a choice normalizes them",
 		"task.fraction-key: the key 2/8 can be reduced, and the check takes only a fraction in lowest terms",
 		"task.trap-values: the trap value 8 gets correct from the check, not not_yet: a trap value is a wrong value",
 		"task.trap-values: the trap value 12.0 gets correct from the check, not not_yet: a trap value is a wrong value",

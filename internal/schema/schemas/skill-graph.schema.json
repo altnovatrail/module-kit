@@ -62,10 +62,9 @@
           "assessability": {
             "enum": [
               "verdict",
-              "rubric",
               "none"
             ],
-            "description": "How the platform can know a learner's command of the skill: verdict, when its tasks are checked against a key or a predicate; rubric, when work on it gets feedback by the author's rubric and no verdict; none, when it is practised and not assessed.",
+            "description": "How the platform can know a learner's command of the skill: verdict, when its tasks are checked against a key or a predicate; none, when it is practised and not assessed.",
             "x-open": true
           },
           "area": {

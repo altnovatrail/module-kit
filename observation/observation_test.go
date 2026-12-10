@@ -87,8 +87,6 @@ var (
 		{Line: []formatv0.LinePart{boxOf(fractionCheck("3/4")), {Text: text(" and 1/2: ")}, boxOf(choiceCheck(">", "<", ">", "="))}},
 		{Line: []formatv0.LinePart{{Text: text("A divisor of 12: ")}, boxOf(predicateCheck("12 % value == 0"))}},
 	}
-	// An essay: the one answer slot of its task is bound sheet, with a rubric.
-	essay = []formatv0.Item{{AnswerSlots: []formatv0.AnswerSlot{sheetSlot(formatv0.AnswerSlotBindingSheet, formatv0.Check{Kind: formatv0.CheckKindRubric, Criteria: []formatv0.Criterion{{Text: "Clear."}}})}}}
 	// Answer slots bound choice alone, which AI does not read.
 	tapsOnly = []formatv0.Item{{AnswerSlots: []formatv0.AnswerSlot{tappedSlot("yes", "yes", "no")}}}
 )
@@ -186,8 +184,6 @@ func TestValidate(t *testing.T) {
 		{"a box at 0 and 1000", anywhere, observation(boxed(value(1, 1, "7"), 0, 0, 1000, 1000)), ""},
 		{"no final answer, and several", anywhere, observation(reason(1, 1, noFinal)), ""},
 		{"zones", zones, zonesRead("15", "40", "55"), ""},
-		{"an essay", essay, observation(value(1, 1, "An essay.")), ""},
-		{"an essay that cannot be read", essay, observation(reason(1, 1, illegible)), ""},
 		{"nothing to read", tapsOnly, observation(), ""},
 		{"none", boxes, nil, "there is none"},
 		{"a slot missing", boxes, observation(value(1, 1, "56"), value(2, 1, "3/4"), value(3, 1, "6")), "it holds the answer slots 1.1, 2.1, 3.1, and AI reads 1.1, 2.1, 2.2, 3.1"},
@@ -214,9 +210,6 @@ func TestValidate(t *testing.T) {
 		{"a box past 1000", anywhere, observation(boxed(value(1, 1, "7"), 100, 100, 1001, 900)), "is not"},
 		{"a box below 0", anywhere, observation(boxed(value(1, 1, "7"), -1, 100, 500, 900)), "is not"},
 		{"a box of zeros", anywhere, observation(boxed(value(1, 1, "7"), 0, 0, 0, 0)), "is not"},
-		{"ambiguous in an essay", essay, observation(reason(1, 1, ambiguous)), "1.1: a slot bound sheet gives a value, UNREADABLE_BLANK or UNREADABLE_ILLEGIBLE, not UNREADABLE_AMBIGUOUS"},
-		{"no final answer in an essay", essay, observation(reason(1, 1, noFinal)), "only in a slot bound anywhere, and this one is bound sheet"},
-		{"a crop_box in an essay", essay, observation(boxed(value(1, 1, "An essay."), 1, 1, 2, 2)), "1.1: a crop_box only in a slot bound anywhere, and this one is bound sheet"},
 		{"every condition named", boxes, observation(value(1, 1, ""), reason(2, 1, 0)), "1.1: its value \"\" is empty or only white space; 2.1: its reason is UNREADABLE_UNSPECIFIED"},
 	} {
 		err := Validate(c.items, c.o)
@@ -289,8 +282,7 @@ func TestJoinSharesNothing(t *testing.T) {
 	}
 }
 
-// Join gives no joined observation when either is not valid, of an essay, or when the verdict
-// refuses a check.
+// Join gives no joined observation when either is not valid, or when the verdict refuses a check.
 func TestJoinErrors(t *testing.T) {
 	placeholder := []formatv0.Item{{Line: []formatv0.LinePart{boxOf(numberCheck("{sum}"))}}}
 	for _, c := range []struct {
@@ -302,7 +294,6 @@ func TestJoinErrors(t *testing.T) {
 	}{
 		{"the first not valid", boxes, boxesRead("", "3/4", ">", "6"), boxesRead("56", "3/4", ">", "6"), ErrNotValid, "the first observation is not valid"},
 		{"the second not valid", boxes, boxesRead("56", "3/4", ">", "6"), nil, ErrNotValid, "the second observation is not valid: there is none"},
-		{"an essay", essay, observation(value(1, 1, "An essay.")), observation(value(1, 1, "An essay.")), nil, "an essay has one reader"},
 		{"a placeholder", placeholder, observation(value(1, 1, "5")), observation(value(1, 1, "5")), verdict.ErrPlaceholder, "answer slot 1.1"},
 		{"a placeholder, read out of notation", placeholder, observation(value(1, 1, "x")), observation(value(1, 1, "x")), verdict.ErrPlaceholder, "answer slot 1.1"},
 		{"a placeholder, read as reasons", placeholder, observation(reason(1, 1, blank)), observation(reason(1, 1, blank)), verdict.ErrPlaceholder, "answer slot 1.1"},
@@ -368,8 +359,8 @@ func TestVerdicts(t *testing.T) {
 	}
 }
 
-// Verdicts gives no verdict on an observation that is not valid, an essay, options tapped out of
-// place, an item with no answer slots, a check the verdict refuses and a context done.
+// Verdicts gives no verdict on an observation that is not valid, options tapped out of place, an
+// item with no answer slots, a check the verdict refuses and a context done.
 func TestVerdictsErrors(t *testing.T) {
 	done, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -384,7 +375,6 @@ func TestVerdictsErrors(t *testing.T) {
 		says   string
 	}{
 		{"not valid", context.Background(), boxes, boxesRead("", "3/4", ">", "6"), nil, ErrNotValid, "the observation is not valid"},
-		{"an essay", context.Background(), essay, observation(value(1, 1, "An essay.")), nil, verdict.ErrNoVerdict, "answer slot 1.1"},
 		{"tapped where AI reads", context.Background(), zones, zonesRead("15", "40", "55"), []Tapped{tap(1, 1, "15")}, nil, "option tapped 1: the answer slot 1.1"},
 		{"tapped out of order", context.Background(), zones, zonesRead("15", "40", "55"), []Tapped{tap(2, 1, "yes"), tap(1, 2, "after")}, nil, "option tapped 2: the answer slot 1.2"},
 		{"tapped twice", context.Background(), zones, zonesRead("15", "40", "55"), []Tapped{tap(1, 2, "after"), tap(1, 2, "after")}, nil, "option tapped 2"},
@@ -400,33 +390,6 @@ func TestVerdictsErrors(t *testing.T) {
 		got, err := Verdicts(c.ctx, c.items, c.o, c.tapped)
 		if got != nil || err == nil || c.want != nil && !errors.Is(err, c.want) || !strings.Contains(err.Error(), c.says) {
 			t.Errorf("%s: %s, %v, want %v saying %q", c.name, short(got), err, c.want, c.says)
-		}
-	}
-}
-
-// Essay says how the submission of an essay ends.
-func TestEssay(t *testing.T) {
-	for _, c := range []struct {
-		name string
-		o    *observationv1.Observation
-		want Submission
-	}{
-		{"read", observation(value(1, 1, "An essay.")), SubmissionAssessment},
-		{"a rubric normalizes nothing", observation(value(1, 1, "=")), SubmissionAssessment},
-		{"blank", observation(reason(1, 1, blank)), SubmissionUnreadable},
-		{"illegible", observation(reason(1, 1, illegible)), SubmissionUnreadable},
-		{"no observation", nil, SubmissionUnchecked},
-	} {
-		if got, err := Essay(essay, c.o); err != nil || got != c.want {
-			t.Errorf("%s: %q, %v, want %q", c.name, got, err, c.want)
-		}
-	}
-	if got, err := Essay(essay, observation(reason(1, 1, ambiguous))); got != "" || !errors.Is(err, ErrNotValid) {
-		t.Errorf("an essay read as ambiguous: %q, %v, want ErrNotValid", got, err)
-	}
-	for name, items := range map[string][]formatv0.Item{"boxes": boxes, "anywhere": anywhere, "an essay beside a slot bound choice": append(append([]formatv0.Item{}, essay...), tapsOnly...)} {
-		if got, err := Essay(items, observation()); got != "" || err == nil || !strings.Contains(err.Error(), "no essay") {
-			t.Errorf("%s: %q, %v, want an error that it is no essay", name, got, err)
 		}
 	}
 }

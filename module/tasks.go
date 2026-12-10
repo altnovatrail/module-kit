@@ -165,38 +165,24 @@ func (c *checker) taskSkills(path string, task formatv0.Task, p parts) {
 }
 
 // assessability checks task.assessability: each primary skill of an item that is a skill of the
-// module's graph is of the assessability verdict when a kind with a verdict checks the item's answer
-// slots, and rubric when a rubric does. A primary skill that the task's skills give many items is
-// named once.
+// module's graph is of the assessability verdict, since every check kind gives a verdict. A primary
+// skill that the task's skills give many items is named once.
 func (c *checker) assessability(path string, task formatv0.Task, g *formatv0.SkillGraph) {
 	if g == nil {
 		return
 	}
 	named := map[string]bool{}
-	for i, item := range task.Items {
-		found, _ := checks(item, i)
-		want := formatv0.SkillAssessabilityVerdict
-		if slices.ContainsFunc(found, func(check formatv0.Check) bool { return check.Kind == formatv0.CheckKindRubric }) {
-			want = formatv0.SkillAssessabilityRubric
-		}
+	for i := range task.Items {
 		skills := itemSkills(task, i)
 		for k, id := range skills.skills.Primary {
 			skill, ok := g.Skills[id]
-			if place := skills.place("primary", k); ok && skill.Assessability != want && !named[place] {
+			if place := skills.place("primary", k); ok && skill.Assessability != formatv0.SkillAssessabilityVerdict && !named[place] {
 				named[place] = true
 				c.add(RuleTaskAssessability, path, 0, 0, place,
-					fmt.Sprintf("the primary skill %s is of the assessability %s, and a %s checks the item at #/items/%d", id, skill.Assessability, checkerOf(want), i))
+					fmt.Sprintf("the primary skill %s is of the assessability %s, and a kind with a verdict checks the item at #/items/%d", id, skill.Assessability, i))
 			}
 		}
 	}
-}
-
-// checkerOf names what checks an item whose primary skills want an assessability.
-func checkerOf(want formatv0.SkillAssessability) string {
-	if want == formatv0.SkillAssessabilityRubric {
-		return "rubric"
-	}
-	return "kind with a verdict"
 }
 
 // knownBand checks task.known-band: the band of a task is a band of the manifest.

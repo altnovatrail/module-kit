@@ -121,7 +121,7 @@ func TestInventoryRefusesWhatItDoesNotKnow(t *testing.T) {
 		"vectors/rules/yaml.encoding/byte-order-mark.txt",
 		"vectors/open-view/canvas/smallest/part.yaml",
 		"vectors/open-view/task/smallest/notes.yaml",
-		"vectors/verdicts/rubric/essay.yaml",
+		"vectors/verdicts/none/smallest.yaml",
 		"vectors/leaks/nested/long-number.yaml",
 		"vectors/packages/smallest.yaml",
 		"vectors/packages/smallest/notes.yaml",

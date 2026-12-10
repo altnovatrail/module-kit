@@ -18,7 +18,7 @@ func TestCompared(t *testing.T) {
 	}
 	fraction := formatv0.Check{Kind: formatv0.CheckKindFraction}
 	choice := formatv0.Check{Kind: formatv0.CheckKindChoice}
-	rubric := formatv0.Check{Kind: formatv0.CheckKindRubric}
+	state := formatv0.Check{Kind: formatv0.CheckKindState}
 	for _, c := range []struct {
 		check      formatv0.Check
 		text, want string
@@ -26,7 +26,7 @@ func TestCompared(t *testing.T) {
 	}{
 		{number, "2.50", "5/2", true}, {number, "5/2 rungs", "5/2", true}, {number, "7", "7", true}, {number, "seven", "", false},
 		{fraction, "6/8", "3/4", true}, {fraction, "0.75", "", false},
-		{choice, " Yes ", "yes", true}, {choice, "", "", true}, {rubric, "7", "", false},
+		{choice, " Yes ", "yes", true}, {choice, "", "", true}, {state, "7", "", false},
 	} {
 		got, ok := Compared(c.check, Units(c.check), c.text)
 		if got != c.want || ok != c.ok {

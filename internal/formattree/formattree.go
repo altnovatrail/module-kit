@@ -70,8 +70,7 @@ const CoursePart = "course"
 // module's layout, a course, the inventory of a package and the module index.
 var ExampleParts = slices.Concat(LayoutParts, []string{CoursePart, "inventory", "module-index"})
 
-// VerdictKinds are the check kinds that give verdicts, by the names of their folders; rubric gives
-// none.
+// VerdictKinds are the check kinds, each of which gives a verdict, by the names of their folders.
 var VerdictKinds = []string{"choice", "fraction", "number", "predicate", "state", "time"}
 
 // FileVectors are the vectors whose cases are files.

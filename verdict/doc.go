@@ -9,6 +9,5 @@
 // check does, NormalForm gives a value as the kind normalizes it, ItemOf makes an item's verdict of
 // its answer slots', and UnicodeVersion names the version of Unicode that the normalization follows.
 // A predicate runs in the sandbox of Starlark, and CheckPredicate holds the rule of its
-// expression. A rubric gives no verdict. The package imports no protobuf: the observation is
-// the package observation's.
+// expression. The package imports no protobuf: the observation is the package observation's.
 package verdict

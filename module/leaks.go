@@ -110,14 +110,14 @@ func ownShown(task formatv0.Task, instance bool) []searchedText {
 
 // partsShown gives the texts of the module's other parts that task.no-leaks searches for a task: the
 // title, description and example of each technique it names and the alt of its picture, the title,
-// description and signals of its class, the title and description of each solving step,
-// which every task goes through, the trap_advice of each trap it names — in its traps and in the trap
+// description and signals of its class, the title and description of each solving step, which
+// every task goes through, the trap_advice of each trap it names — in its traps and in the trap
 // values of its checks —, the manifest's tagline and description, which the page of the module
-// shows, the texts of the memo, and, when it has an item with a verdict, the manifest's rung
-// templates. A breach stands where the task names the technique, the class or the trap, the first
-// place for a trap named twice, and at the task as a whole for a solving step, a text of the
-// manifest and one of the memo. A technique, a class or a trap that the module's catalog does not
-// have breaks task.known-techniques, task.known-class or task.known-traps instead.
+// shows, the texts of the memo, and the manifest's rung templates. A breach stands where the task
+// names the technique, the class or the trap, the first place for a trap named twice, and at the
+// task as a whole for a solving step, a text of the manifest and one of the memo. A technique, a
+// class or a trap that the module's catalog does not have breaks task.known-techniques,
+// task.known-class or task.known-traps instead.
 func partsShown(task formatv0.Task, p parts) []searchedText {
 	var texts []searchedText
 	if p.techniques != nil {
@@ -164,10 +164,8 @@ func partsShown(task formatv0.Task, p parts) []searchedText {
 			texts = append(texts, searchedText{text: t.text, place: at(), at: memoPath + t.place})
 		}
 	}
-	if hasVerdict(task) {
-		for k, template := range p.manifest.RungTemplates {
-			texts = append(texts, searchedText{text: string(template), place: at(), at: manifestPath + at("rung_templates", strconv.Itoa(k))})
-		}
+	for k, template := range p.manifest.RungTemplates {
+		texts = append(texts, searchedText{text: string(template), place: at(), at: manifestPath + at("rung_templates", strconv.Itoa(k))})
 	}
 	return texts
 }

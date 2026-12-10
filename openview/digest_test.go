@@ -21,13 +21,12 @@ import (
 // tools/format-check at v0.9.2 over the same files, run on 2026-11-05. The format has no vector of
 // the digest; these pin the canonical text of an open view, byte for byte, between the two.
 var openViewDigests = map[string]formatv0.Digest{
-	"answer-anywhere":     "sha256:1bc73a7266f205d220a14033b5a210a911b9a4d41861a8f1f7c06eb581cc47ac",
-	"choice-for-adults":   "sha256:a6b4bfa50d317a0d43cec3df43da6a64536ae6643021be5739f287643827b222",
-	"essay-rubric-closed": "sha256:72db0fe7fc1a978e7af1de52a9067e4914263940de3ac53b7160512127b59531",
-	"hints-closed":        "sha256:59a6253b98779dcd2affe098dc06fbe3b57b74722b2f1b9855316b929a569048",
-	"template-closed":     "sha256:824216b1d588a31d68cdd4616f0158e99ba05a69272f26261bec5fb172189a61",
-	"workbook-lines":      "sha256:d2311b7b53ab0f6b10d384a6afe63b715b39d24b44eed400ddd20ff6e1a46d80",
-	"zones-and-picture":   "sha256:d4784fb2a59d1577bd220c9980e4c7bc2f77f4de7f67b9be277370af92384931",
+	"answer-anywhere":   "sha256:1bc73a7266f205d220a14033b5a210a911b9a4d41861a8f1f7c06eb581cc47ac",
+	"choice-for-adults": "sha256:a6b4bfa50d317a0d43cec3df43da6a64536ae6643021be5739f287643827b222",
+	"hints-closed":      "sha256:59a6253b98779dcd2affe098dc06fbe3b57b74722b2f1b9855316b929a569048",
+	"template-closed":   "sha256:824216b1d588a31d68cdd4616f0158e99ba05a69272f26261bec5fb172189a61",
+	"workbook-lines":    "sha256:d2311b7b53ab0f6b10d384a6afe63b715b39d24b44eed400ddd20ff6e1a46d80",
+	"zones-and-picture": "sha256:d4784fb2a59d1577bd220c9980e4c7bc2f77f4de7f67b9be277370af92384931",
 }
 
 // The digest of the open view of a task is the one spec's second implementation gives, of a task

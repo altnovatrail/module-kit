@@ -103,7 +103,7 @@ func TestTask(t *testing.T) {
 func TestInvalid(t *testing.T) {
 	_, err := Task(formatv0.Task{ID: "a"})
 	if err == nil || !strings.Contains(err.Error(), "not valid against task.schema.json") ||
-		!strings.Contains(err.Error(), "required at #") {
+		!strings.Contains(err.Error(), "type at #/items") {
 		t.Errorf("an invalid task: %v", err)
 	}
 	if _, err := Traps(formatv0.Traps{}); err == nil {
