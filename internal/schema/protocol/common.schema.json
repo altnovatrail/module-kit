@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/widget-protocol/1.2/common.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/widget-protocol/1.3/common.schema.json",
   "title": "Common definitions of the widget protocol",
   "description": "The definitions the messages to the widget and to the host share: the versions of the protocol and of the state, the seed, the mode, the interface's settings, names and codes, and the parts of a widget with their boxes and its size.",
   "$defs": {

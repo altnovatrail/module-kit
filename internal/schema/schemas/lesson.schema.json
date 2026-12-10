@@ -798,13 +798,23 @@
           "uniqueItems": true,
           "description": "The parts highlighted, by their IDs.",
           "x-open": true
+        },
+        "hidden": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/place_id"
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "The parts the step does not lay, by their IDs: which of its parts a kind can hide, and what else goes with one, the kind says.",
+          "x-open": true
         }
       },
       "required": [
         "scene",
         "moves"
       ],
-      "description": "What a step lays on the widget, as the widget protocol's view of a step: the scene, the position, what to show and the parts highlighted."
+      "description": "What a step lays on the widget, as the widget protocol's view of a step: the scene, the position, what to show, the parts highlighted and the parts hidden."
     },
     "hint_call": {
       "type": "object",

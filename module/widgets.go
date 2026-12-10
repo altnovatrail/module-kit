@@ -41,11 +41,12 @@ const (
 // bundle.
 var widgetFileEnds = []string{bundleFileEnd, handlesEnd, bundleEnd}
 
-// A use of a widget kind: the file of the lesson or the task that stands on it, and the major
-// version of the kind's scene schema it names.
+// A use of a widget kind: the file of the lesson or the task that stands on it, the major version
+// of the kind's scene schema it names, and whether a step of it hides a part.
 type kindUse struct {
 	path  string
 	major formatv0.SceneSchema
+	hides bool
 }
 
 // kindsOf gives the widget kinds that the module's lessons and tasks stand on, each with its uses in
@@ -56,13 +57,14 @@ func kindsOf(p parts) map[formatv0.WidgetName][]kindUse {
 	for _, path := range slices.Sorted(maps.Keys(p.lessons)) {
 		for _, segment := range p.lessons[path].Segments {
 			if i := segment.Interactive; i != nil {
-				kinds[i.Kind] = append(kinds[i.Kind], kindUse{path, i.SceneSchema})
+				hides := slices.ContainsFunc(i.Walkthrough.Steps, func(s formatv0.WalkthroughStep) bool { return len(s.View.Hidden) > 0 })
+				kinds[i.Kind] = append(kinds[i.Kind], kindUse{path, i.SceneSchema, hides})
 			}
 		}
 	}
 	for _, path := range slices.Sorted(maps.Keys(p.tasks)) {
 		if w := p.tasks[path].Widget; w != nil {
-			kinds[w.Kind] = append(kinds[w.Kind], kindUse{path, w.SceneSchema})
+			kinds[w.Kind] = append(kinds[w.Kind], kindUse{path, w.SceneSchema, false})
 		}
 	}
 	return kinds
@@ -71,8 +73,9 @@ func kindsOf(p parts) map[formatv0.WidgetName][]kindUse {
 // widgets checks module.widgets: for each widget kind that the module's lessons and tasks stand on,
 // widgets/ holds its bundle, its bundle's file and its handles file, and nothing else; the bundle's
 // file and the handles file are JSON valid against the widget protocol's schemas; and the bundle's
-// file names the kind, the digest of the bundle, and a version of the kind's scene schema whose major
-// part is the scene_schema of every use of the kind. That they are the files of the release of
+// file names the kind, the digest of the bundle, a version of the kind's scene schema whose major
+// part is the scene_schema of every use of the kind, and a protocol of 1.3 or a later minor version
+// where a step of a use hides a part, which only 1.3 says. That they are the files of the release of
 // widgets the module pins is modules' gate's to check.
 func (c *checker) widgets(p parts) error {
 	kinds := kindsOf(p)
@@ -160,7 +163,8 @@ func (c *checker) widgetJSON(file, schemaFile string) (any, error) {
 }
 
 // bundleFile checks what a bundle's file that its schema accepts names against its kind, the digest
-// of its bundle and the uses of the kind.
+// of its bundle and the uses of the kind: their scene schema, and the protocol where a step hides a
+// part.
 func (c *checker) bundleFile(kind formatv0.WidgetName, uses []kindUse, file string, value any, digest formatv0.Digest) {
 	fields, _ := value.(map[string]any)
 	named, _ := fields["kind"].(string)
@@ -178,7 +182,19 @@ func (c *checker) bundleFile(kind formatv0.WidgetName, uses []kindUse, file stri
 			c.add(RuleWidgets, use.path, 0, 0, "",
 				fmt.Sprintf("names the scene_schema %d of %s, and its bundle's file the version %s of its scene schema", use.major, kind, version))
 		}
+		if protocol, _ := fields["protocol"].(string); use.hides && !speaksHidden(protocol) {
+			c.add(RuleWidgets, use.path, 0, 0, "",
+				fmt.Sprintf("hides a part of a scene of %s in a step's view, and its bundle speaks the widget protocol %s, which has no hidden: 1.3 or later has it", kind, protocol))
+		}
 	}
+}
+
+// speaksHidden says whether a bundle of the widget protocol version given, MAJOR.MINOR, lays a step
+// with parts hidden: 1.3 or a later minor version of 1.
+func speaksHidden(protocol string) bool {
+	majorText, minorText, _ := strings.Cut(protocol, ".")
+	minor, err := strconv.Atoi(minorText)
+	return majorText == "1" && err == nil && minor >= 3
 }
 
 // widgetNumbers checks module.widget-numbers: every number in a file of a part that the package

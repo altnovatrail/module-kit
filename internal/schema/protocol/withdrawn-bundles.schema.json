@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/widget-protocol/1.2/withdrawn-bundles.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/widget-protocol/1.3/withdrawn-bundles.schema.json",
   "title": "The withdrawn bundles",
   "description": "The bundles of widget kinds that releases of widgets have withdrawn, withdrawn-bundles.json of each release: cumulative, every entry of the release before it kept as it was and in its place, this release's own withdrawals last. A withdrawal is never undone. A host loads no bundle it names, and the build of the module index carries each withdrawal to the module versions whose packages pin the bundle.",
   "type": "object",

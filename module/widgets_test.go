@@ -101,3 +101,41 @@ func TestStatePredicateAndKinds(t *testing.T) {
 		})
 	}
 }
+
+// module.widgets on a step that hides a part: its kind's bundle speaks the widget protocol 1.3 or a
+// later minor version of 1, and the breach is the lesson's.
+func TestHiddenNeedsProtocol13(t *testing.T) {
+	example := example("with-lessons")
+	lesson := strings.Replace(string(example["lessons/posts-on-a-fence.yaml"].Data),
+		"view: {scene: fence, moves: []}", "view: {scene: fence, moves: [], hidden: [M]}", 1)
+	bundleFile := string(example["widgets/cards.bundle.json"].Data)
+	for _, c := range []struct {
+		name     string
+		hides    bool
+		protocol string
+		want     []string
+	}{
+		{"no step hides a part, on 1.2", false, "1.2", nil},
+		{"a step hides a part, on 1.2", true, "1.2", []string{"lessons/posts-on-a-fence.yaml module.widgets"}},
+		{"a step hides a part, on 1.3", true, "1.3", nil},
+		{"a step hides a part, on 1.10", true, "1.10", nil},
+		{"a step hides a part, on 2.3", true, "2.3", []string{"lessons/posts-on-a-fence.yaml module.widgets"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			more := fstest.MapFS{"widgets/cards.bundle.json": file(strings.Replace(bundleFile, `"protocol": "1.2"`, `"protocol": "`+c.protocol+`"`, 1))}
+			if c.hides {
+				more["lessons/posts-on-a-fence.yaml"] = file(lesson)
+			}
+			report, err := Check(context.Background(), with(example, more))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := shortReport(report); !slices.Equal(got, c.want) {
+				t.Errorf("the breaches are %q; want %q\n%s", got, c.want, report)
+			}
+			if len(c.want) > 0 && !strings.Contains(report.Breaches[0].Message, "speaks the widget protocol "+c.protocol+", which has no hidden") {
+				t.Errorf("the breach says %q", report.Breaches[0].Message)
+			}
+		})
+	}
+}

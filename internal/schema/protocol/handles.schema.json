@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/widget-protocol/1.2/handles.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/widget-protocol/1.3/handles.schema.json",
   "title": "The handles of a widget kind",
   "description": "The handles an AI may call on a widget, <kind>.handles.json of a release of widgets: each a tool of the Model Context Protocol — its name, its description for the model and the JSON Schema of its arguments — with its class of rights. The shell's file lists the handles every kind gets; a kind's file lists the shell's and its own, and the module package carries it beside the kind's bundle, so that the server offers the model only the classes the mode and the place allow, from the package and never from the device.",
   "type": "object",

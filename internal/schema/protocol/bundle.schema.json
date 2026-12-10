@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/widget-protocol/1.2/bundle.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/widget-protocol/1.3/bundle.schema.json",
   "title": "A bundle's file",
   "description": "What a host and the widgets' domain need to know of a widget kind's bundle before it loads: <kind>.bundle.json, a file of the same release as the bundle <kind>.html, signed with it. It names the bundle by its digest, the protocol version the bundle speaks, and the digests of its one script and its one look, by which the widgets' domain serves the bundle under its Content Security Policy.",
   "type": "object",
