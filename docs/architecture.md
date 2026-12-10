@@ -25,7 +25,7 @@
   - the package — the canonical view with the tier and the area of each skill and the numbers of each instance of a template, the device part and the inventory;
   - the index — from the previous release's index, with an entry of each published version by its package digest and with the marks of withdrawal, and an entry of each published version of a course with its value.
 
-  The package is a signed, content-addressed version of a module, and the index is a signed cumulative list of the published versions. At a release of `modules` they are built by the CLI of `module-kit`;
+  The package is a signed, content-addressed version of a module, and the index is a signed cumulative list of the published versions of the modules a release holds. At a release of `modules` they are built by the CLI of `module-kit`;
 - compares a new version of a module with each published one, withdrawn ones too, by the format's rules of version comparison, and checks retired skills: a withdrawal does not free the skills' IDs ([format text](../spec/format/README.md)). A package of a previous format version it reads by the places that the format keeps in all versions, and across a format transition it checks the skills and the IDs the same way ([format text](../spec/format/README.md)). The version part the comparison finds itself, and the CLI has a command of its own for it, `diff` (see version comparison below);
 - fills task templates:
   - goes through the combinations of parameters — no more than 10,000 per template — and builds the instances;

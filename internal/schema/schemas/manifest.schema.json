@@ -12,7 +12,7 @@
     },
     "id": {
       "$ref": "common.schema.json#/$defs/module_id",
-      "description": "The module's ID: novatrail/olympiad-math.",
+      "description": "The module's ID: example/number-puzzles.",
       "x-open": true
     },
     "version": {

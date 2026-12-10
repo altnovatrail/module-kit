@@ -113,11 +113,20 @@ func TestBuildFirst(t *testing.T) {
 	}
 }
 
-// A later release keeps every entry of the previous index as it was, an entry of an earlier format
-// version among them; a package of a version that it names keeps that entry, its release among
-// it; a new version gets an entry that names the release, even one below another new version of
-// the release; and a withdrawal marks the entry, one of a version new in the release too, while
-// one for the reason it has already changes nothing.
+// moved is a package of the times tables 0.1.0 under another module ID and version, with the same
+// digest: the package that an entry of the previous index of that ID and version names.
+func moved(t testing.TB, id formatv0.ModuleID, version formatv0.ModuleVersion) *modulepackage.Package {
+	t.Helper()
+	p := *timesTables(t)
+	p.Inventory.ID, p.Inventory.Version = id, version
+	return &p
+}
+
+// A later release keeps every entry of the previous index of a module it builds a package of as it
+// was, an entry of an earlier format version among them; a package of a version that it names
+// keeps that entry, its release among it; a new version gets an entry that names the release, even
+// one below another new version of the release; and a withdrawal marks the entry, one of a version
+// new in the release too, while one for the reason it has already changes nothing.
 func TestBuildNext(t *testing.T) {
 	previous := formatv0.ModuleIndex{ModuleFormatVersion: "0.7", Modules: map[formatv0.ModuleID]map[formatv0.ModuleVersion]formatv0.Entry{
 		"example/smallest": {"0.1.0": {ModuleFormatVersion: "0.7", PackageDigest: smallest(t).Digest, Release: "v0.1.0", Withdrawn: reason("answer_leak")}},
@@ -126,7 +135,7 @@ func TestBuildNext(t *testing.T) {
 	got, err := Build(Release{
 		Previous:    textOf(t, previous),
 		Tag:         "v0.4.0",
-		Packages:    []*modulepackage.Package{timesTables020(t), smallest(t), timesTables(t)},
+		Packages:    []*modulepackage.Package{timesTables020(t), smallest(t), timesTables(t), moved(t, "example/old", "1.0.0")},
 		Withdrawals: formatv0.Withdrawals{"example/smallest": {"0.1.0": "answer_leak"}, "example/times-tables": {"0.1.0": "wrong_key"}},
 	})
 	if err != nil {
@@ -146,8 +155,37 @@ func TestBuildNext(t *testing.T) {
 	}
 }
 
+// A module that the release builds no package of has left modules: every entry of it leaves the
+// index, a withdrawn one too, while a module it builds a package of keeps every entry, even of the
+// versions it builds no package of.
+func TestBuildModuleLeft(t *testing.T) {
+	kept := map[formatv0.ModuleVersion]formatv0.Entry{
+		"0.1.0": {ModuleFormatVersion: "0.7", PackageDigest: timesTables(t).Digest, Release: "v0.1.0",
+			Teaches: []formatv0.AnchorSkillID{"core.division-with-remainder", "core.multiplication-table"}},
+		"0.1.5": {ModuleFormatVersion: "0.7", PackageDigest: smallest(t).Digest, Release: "v0.2.0", Withdrawn: reason("wrong_key")},
+	}
+	previous := formatv0.ModuleIndex{ModuleFormatVersion: "0.7", Modules: map[formatv0.ModuleID]map[formatv0.ModuleVersion]formatv0.Entry{
+		"example/smallest": {
+			"0.1.0": {ModuleFormatVersion: "0.7", PackageDigest: smallest(t).Digest, Release: "v0.1.0"},
+			"0.2.0": {ModuleFormatVersion: "0.7", PackageDigest: timesTables(t).Digest, Release: "v0.2.0", Withdrawn: reason("answer_leak")},
+		},
+		"example/times-tables": kept,
+	}}
+	got, err := Build(Release{Previous: textOf(t, previous), Tag: "v0.3.0", Packages: []*modulepackage.Package{timesTables(t)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := formatv0.ModuleIndex{ModuleFormatVersion: "0.7", Modules: map[formatv0.ModuleID]map[formatv0.ModuleVersion]formatv0.Entry{
+		"example/times-tables": kept,
+	}}
+	if string(got) != string(textOf(t, want)) {
+		t.Errorf("Build = %s; want %s", got, textOf(t, want))
+	}
+}
+
 // Each rule refuses the build with a breach at the version that breaks it, and a release that
-// breaks several gets every breach, in the order of the module, the version and the rule.
+// breaks several gets every breach, in the order of the module, the version and the rule. A
+// withdrawal of a version of a module that left names a version the new index does not.
 func TestBuildRefuses(t *testing.T) {
 	previous := textOf(t, formatv0.ModuleIndex{ModuleFormatVersion: "0.7", Modules: map[formatv0.ModuleID]map[formatv0.ModuleVersion]formatv0.Entry{
 		"example/smallest": {"0.1.0": {ModuleFormatVersion: "0.7", PackageDigest: smallest(t).Digest, Release: "v0.1.0", Withdrawn: reason("wrong_key")}},
@@ -159,24 +197,28 @@ func TestBuildRefuses(t *testing.T) {
 	}})
 	republished := pkg(t, "republished-version", "times-tables")
 	below := pkg(t, "below-a-published-version", "times-tables")
+	both := []*modulepackage.Package{smallest(t), timesTables(t)}
 	cases := []struct {
 		name    string
 		release Release
 		want    []string
 	}{
-		{"another reason", Release{Previous: previous, Tag: "v0.3.0", Withdrawals: formatv0.Withdrawals{"example/smallest": {"0.1.0": "answer_leak"}}},
+		{"another reason", Release{Previous: previous, Tag: "v0.3.0", Packages: both, Withdrawals: formatv0.Withdrawals{"example/smallest": {"0.1.0": "answer_leak"}}},
 			[]string{"module-index.entries-kept: example/smallest 0.1.0: it is withdrawn for wrong_key, and the release withdraws it for answer_leak: a withdrawal keeps its reason"}},
-		{"republished", Release{Previous: previous, Tag: "v0.3.0", Packages: []*modulepackage.Package{republished}},
+		{"republished", Release{Previous: previous, Tag: "v0.3.0", Packages: []*modulepackage.Package{smallest(t), republished}},
 			[]string{"module-index.one-package: example/times-tables 0.1.0: the previous index names its package " + string(timesTables(t).Digest) +
 				", and the release builds " + string(republished.Digest) + ": a version is published once"}},
 		{"two packages of a version", Release{First: true, Tag: "v0.1.0", Packages: []*modulepackage.Package{republished, timesTables(t)}},
 			[]string{"module-index.one-package: example/times-tables 0.1.0: the release builds two packages of it, " + string(min(republished.Digest, timesTables(t).Digest)) +
 				" and " + string(max(republished.Digest, timesTables(t).Digest)) + ": a version has one package"}},
-		{"unknown withdrawal", Release{Previous: previous, Tag: "v0.3.0", Withdrawals: formatv0.Withdrawals{"example/other": {"1.0.0": "unsuitable_content"}}},
+		{"unknown withdrawal", Release{Previous: previous, Tag: "v0.3.0", Packages: both, Withdrawals: formatv0.Withdrawals{"example/other": {"1.0.0": "unsuitable_content"}}},
 			[]string{"module-index.known-withdrawals: example/other 1.0.0: the release withdraws it for unsuitable_content, and the index names no such version"}},
-		{"below", Release{Previous: previous, Tag: "v0.3.0", Packages: []*modulepackage.Package{below}},
+		{"a withdrawal of a module that left", Release{Previous: previous, Tag: "v0.3.0", Packages: []*modulepackage.Package{timesTables(t)},
+			Withdrawals: formatv0.Withdrawals{"example/smallest": {"0.1.0": "wrong_key"}}},
+			[]string{"module-index.known-withdrawals: example/smallest 0.1.0: the release withdraws it for wrong_key, and the index names no such version"}},
+		{"below", Release{Previous: previous, Tag: "v0.3.0", Packages: []*modulepackage.Package{smallest(t), below}},
 			[]string{"module-index.version-above: example/times-tables 0.1.1: it is new in the release, and the previous index names 0.1.10 and 0.2.0 above it: a new version stands above every published one, withdrawn ones too"}},
-		{"several", Release{Previous: previous, Tag: "v0.3.0", Packages: []*modulepackage.Package{below, republished},
+		{"several", Release{Previous: previous, Tag: "v0.3.0", Packages: []*modulepackage.Package{below, republished, smallest(t)},
 			Withdrawals: formatv0.Withdrawals{"example/times-tables": {"0.1.1": "wrong_key", "0.9.0": "wrong_key"}, "example/smallest": {"0.1.0": "unsuitable_content"}}},
 			[]string{
 				"module-index.entries-kept: example/smallest 0.1.0: it is withdrawn for wrong_key, and the release withdraws it for unsuitable_content: a withdrawal keeps its reason",
@@ -257,6 +299,7 @@ func TestBuildErrors(t *testing.T) {
 		{"a bad package beside a breach", Release{Previous: previous, Tag: "v0.2.0", Packages: []*modulepackage.Package{&badID},
 			Withdrawals: formatv0.Withdrawals{"example/other": {"1.0.0": "wrong_key"}}}, ErrRelease},
 		{"nothing to name", Release{First: true, Tag: "v0.1.0"}, ErrRelease},
+		{"no package after the first", Release{Previous: previous, Tag: "v0.2.0"}, ErrRelease},
 	}
 	for _, c := range cases {
 		text, err := Build(c.release)
@@ -265,7 +308,7 @@ func TestBuildErrors(t *testing.T) {
 		}
 	}
 	// The previous index is read as it is: the build changes none of its entries.
-	text, err := Build(Release{Previous: previous, Tag: "v0.2.0"})
+	text, err := Build(Release{Previous: previous, Tag: "v0.2.0", Packages: packages})
 	if err != nil || string(text) != string(previous) {
 		t.Errorf("Build of a release with nothing new = %s, %v; want the previous index", text, err)
 	}

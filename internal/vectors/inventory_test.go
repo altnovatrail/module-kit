@@ -217,7 +217,7 @@ func TestExpectedError(t *testing.T) {
 // An example fails its runner when it is refused though valid, when it passes though invalid, when
 // it breaks more than its schema, and when it gives another error than its first line names.
 func TestExampleRunners(t *testing.T) {
-	manifest, err := fs.ReadFile(spec.Format, "examples/manifest/valid/olympiad-math.yaml")
+	manifest, err := fs.ReadFile(spec.Format, "examples/manifest/valid/number-puzzles.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}

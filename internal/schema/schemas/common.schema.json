@@ -16,7 +16,7 @@
       "not": {
         "pattern": "(^|/)(con|prn|aux|nul|com[1-9]|lpt[1-9])(/|$)"
       },
-      "description": "The ID of a module, <publisher>/<name>, each a name in kebab-case that begins with a letter: novatrail/olympiad-math. The publisher owns the namespace its modules' names are in. Neither name is one that Windows reserves for a device, such as con or lpt1, since an ID may name a folder."
+      "description": "The ID of a module, <publisher>/<name>, each a name in kebab-case that begins with a letter: example/number-puzzles. The publisher owns the namespace its modules' names are in. Neither name is one that Windows reserves for a device, such as con or lpt1, since an ID may name a folder."
     },
     "module_version": {
       "type": "string",

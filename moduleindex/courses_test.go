@@ -22,19 +22,25 @@ func timesCourse(version formatv0.ModuleVersion) formatv0.Course {
 	}
 }
 
+// firstRelease is the index of the first release, of the two modules of the vector first-release
+// and courses.
 func firstRelease(t *testing.T, courses ...formatv0.Course) []byte {
 	t.Helper()
-	text, err := Build(Release{First: true, Tag: "v0.1.0", Packages: []*modulepackage.Package{smallest(t), timesTables(t)}, Courses: courses})
+	text, err := Build(Release{First: true, Tag: "v0.1.0", Packages: bothModules(t), Courses: courses})
 	if err != nil {
 		t.Fatal(err)
 	}
 	return text
 }
 
+func bothModules(t *testing.T) []*modulepackage.Package {
+	return []*modulepackage.Package{smallest(t), timesTables(t)}
+}
+
 // A course file gets an entry that names the release and holds the course as it is, with no
-// default filled in; the next release keeps it as it was, whether its file comes again or not, and
-// gives a new version an entry of its own. Two files of one course and version that are the same
-// course are one.
+// default filled in; the next release that holds a file of the course keeps it as it was, whether
+// the file of its version comes again or not, and gives a new version an entry of its own. Two
+// files of one course and version that are the same course are one.
 func TestBuildCourses(t *testing.T) {
 	first := mustRead(t, firstRelease(t, timesCourse("0.1.0"), timesCourse("0.1.0")))
 	want := map[formatv0.ModuleID]map[formatv0.ModuleVersion]formatv0.CourseEntry{
@@ -46,7 +52,7 @@ func TestBuildCourses(t *testing.T) {
 	evolving := timesCourse("0.2.0")
 	evolving.Evolving = new(true)
 	for _, courses := range [][]formatv0.Course{{evolving}, {evolving, timesCourse("0.1.0")}} {
-		text, err := Build(Release{Previous: firstRelease(t, timesCourse("0.1.0")), Tag: "v0.2.0", Courses: courses})
+		text, err := Build(Release{Previous: firstRelease(t, timesCourse("0.1.0")), Tag: "v0.2.0", Packages: bothModules(t), Courses: courses})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -57,6 +63,37 @@ func TestBuildCourses(t *testing.T) {
 	}
 	if index := mustRead(t, firstRelease(t)); index.Courses != nil {
 		t.Errorf("a release with no course file has the courses %+v", index.Courses)
+	}
+}
+
+// A course that the release holds no file of leaves the index with every version, and the index
+// then has no courses; a course that stays and names a module that left breaks
+// module-index.course-modules at each of its versions.
+func TestBuildCourseLeft(t *testing.T) {
+	previous := firstRelease(t, timesCourse("0.1.0"), timesCourse("0.2.0"))
+	text, err := Build(Release{Previous: previous, Tag: "v0.2.0", Packages: bothModules(t)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := string(text), string(firstRelease(t)); got != want {
+		t.Errorf("Build = %s; want %s", got, want)
+	}
+	_, err = Build(Release{Previous: previous, Tag: "v0.2.0", Packages: []*modulepackage.Package{timesTables(t)},
+		Courses: []formatv0.Course{timesCourse("0.2.0")}})
+	var refusal *Refusal
+	if !errors.As(err, &refusal) {
+		t.Fatalf("Build = %v; want a refusal", err)
+	}
+	var got []string
+	for _, b := range refusal.Breaches {
+		got = append(got, b.String())
+	}
+	want := []string{
+		"module-index.course-modules: example/times-course 0.1.0: grade 1 names the module example/smallest, which the index does not name",
+		"module-index.course-modules: example/times-course 0.2.0: grade 1 names the module example/smallest, which the index does not name",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("the breaches are\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
 
@@ -73,7 +110,8 @@ func TestBuildRefusesCourses(t *testing.T) {
 	asModule.ID = "example/smallest"
 	twice, again := timesCourse("0.4.0"), timesCourse("0.4.0")
 	again.Description = "Another description."
-	_, err := Build(Release{Previous: previous, Tag: "v0.2.0", Courses: []formatv0.Course{changed, below, unknown, asModule, twice, again}})
+	_, err := Build(Release{Previous: previous, Tag: "v0.2.0", Packages: bothModules(t),
+		Courses: []formatv0.Course{changed, below, unknown, asModule, twice, again}})
 	var refusal *Refusal
 	if !errors.As(err, &refusal) {
 		t.Fatalf("Build = %v; want a refusal", err)
@@ -104,7 +142,7 @@ func TestBuildCourseErrors(t *testing.T) {
 	noGrades := timesCourse("0.1.0")
 	noGrades.Grades = nil
 	noVersion := timesCourse("0.1")
-	packages := []*modulepackage.Package{smallest(t), timesTables(t)}
+	packages := bothModules(t)
 	for name, c := range map[string]formatv0.Course{"another format version": otherFormat, "grades that descend": descending,
 		"no grades": noGrades, "no version": noVersion} {
 		if text, err := Build(Release{First: true, Tag: "v0.1.0", Packages: packages, Courses: []formatv0.Course{c}}); !errors.Is(err, ErrRelease) {

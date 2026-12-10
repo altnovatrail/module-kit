@@ -388,7 +388,9 @@ func TestOpenFails(t *testing.T) {
 	release := releaseOf(t, folders)
 	smallest, smallestVersion := inventoryOf(t, folders["smallest"])
 	stringsID, _ := inventoryOf(t, folders["strings"])
-	earlier := indexText(t, map[string]map[string]entry{smallest: {smallestVersion: {folder: folders["smallest"]}}})
+	// An earlier index names the module of strings without the version the release published.
+	earlier := indexText(t, map[string]map[string]entry{smallest: {smallestVersion: {folder: folders["smallest"]}},
+		stringsID: {"0.0.1": {digest: "sha256:" + strings.Repeat("1", 64)}}})
 	misnamed := indexText(t, map[string]map[string]entry{stringsID: {smallestVersion: {folder: folders["smallest"]}}})
 	unheld := indexText(t, map[string]map[string]entry{smallest: {smallestVersion: {digest: "sha256:" + strings.Repeat("0", 64)}}})
 	all := []string{folders["smallest"], folders["strings"]}
