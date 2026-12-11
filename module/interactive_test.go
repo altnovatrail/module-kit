@@ -55,7 +55,7 @@ func TestStepPlacesWordMarks(t *testing.T) {
 	}
 }
 
-// On a step of tap a part takes the tap's marks alone — a cross, or ✓ and ✗ for a tap of tick —, in
+// On a step of tap a part takes the tap's marks alone — a cross, a ring, or ✓ and ✗ for a tap of tick —, in
 // the marks expected and in the words for a wrong mark, while a word still takes mark; the marks the program lays stand only on such a step,
 // each on a part that the marks expected do not name, once.
 func TestStepPlacesTapMarks(t *testing.T) {
@@ -63,6 +63,7 @@ func TestStepPlacesTapMarks(t *testing.T) {
 	a, b := formatv0.PlaceID("A"), formatv0.PlaceID("B")
 	crossOut := formatv0.ExpectedMarksTapCrossOut
 	tick := formatv0.ExpectedMarksTapTick
+	ring := formatv0.ExpectedMarksTapLoop
 	wrongAs := func(m formatv0.WrongMarkMark) *formatv0.WrongMarkMark { return &m }
 	stepOf := func(tap *formatv0.ExpectedMarksTap, places []formatv0.ExpectedMark, wrong []formatv0.WrongMark, lays []formatv0.LaidMark) formatv0.WalkthroughStep {
 		return formatv0.WalkthroughStep{
@@ -99,7 +100,15 @@ func TestStepPlacesTapMarks(t *testing.T) {
 		{"a cross out expected and its words on a step of tick", stepOf(&tick, []formatv0.ExpectedMark{crossed},
 			[]formatv0.WrongMark{{Place: b, Mark: wrongAs(formatv0.WrongMarkMarkCrossOut)}}, nil),
 			[]string{"#/steps/0/marks/places/0/mark", "#/steps/0/marks/wrong/0/mark"}},
+		{"rings on two cards by a tap of loop, the words for a ring and for one missing", stepOf(&ring,
+			[]formatv0.ExpectedMark{{Place: &a, Mark: formatv0.MarkLoop}, {Place: &b, Mark: formatv0.MarkLoop}},
+			[]formatv0.WrongMark{{Place: "C", Mark: wrongAs(formatv0.WrongMarkMarkLoop)}, {Place: a, Mark: wrongAs(formatv0.WrongMarkMarkNone)}}, nil), nil},
+		{"a cross out expected and its words on a step of loop", stepOf(&ring, []formatv0.ExpectedMark{crossed},
+			[]formatv0.WrongMark{{Place: b, Mark: wrongAs(formatv0.WrongMarkMarkCrossOut)}}, nil),
+			[]string{"#/steps/0/marks/places/0/mark", "#/steps/0/marks/wrong/0/mark"}},
+		{"a ring round a group on a step of loop", stepOf(&ring, []formatv0.ExpectedMark{{Group: []formatv0.PlaceID{a, b}, Mark: formatv0.MarkLoop}}, nil, nil), []string{"#/steps/0/marks/places/0/mark"}},
 		{"✓ expected on a step of cross_out", stepOf(&crossOut, []formatv0.ExpectedMark{{Place: &a, Mark: formatv0.MarkTick}}, nil, nil), []string{"#/steps/0/marks/places/0/mark"}},
+		{"a ring laid on a step of loop", stepOf(&ring, []formatv0.ExpectedMark{{Place: &a, Mark: formatv0.MarkLoop}}, nil, []formatv0.LaidMark{{Place: b, Mark: "loop"}}), []string{"#/steps/0/marks/lays/0"}},
 		{"a mark laid with no tap", stepOf(nil, []formatv0.ExpectedMark{crossed}, nil, []formatv0.LaidMark{{Place: b, Mark: "loop"}}), []string{"#/steps/0/marks/lays/0"}},
 		{"a mark laid on a place expected, on a word and twice", stepOf(&crossOut, []formatv0.ExpectedMark{signs, crossed}, nil,
 			[]formatv0.LaidMark{{Place: a, Mark: "loop"}, {Place: horns, Mark: "loop"}, {Place: b, Mark: "loop"}, {Place: b, Mark: "loop"}}),

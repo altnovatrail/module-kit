@@ -160,9 +160,10 @@ func (c *checker) stepPlaces(path string, step formatv0.WalkthroughStep, place [
 }
 
 // tapPlaces checks lesson.step-places on the marks of a step of tap: a part takes the tap's marks
-// alone — a cross, or ✓ and the ✗ a second tap turns it to —, in places and in wrong, as nothing
-// else can come on it; and the marks the program lays
-// stand only on such a step, each on a part that places does not name, once.
+// alone — a cross, a ring, or ✓ and the ✗ a second tap turns it to —, in places and in wrong, as nothing
+// else can come on it; and the marks the program lays stand only on such a step, but for a tap of
+// loop, whose ring tapped would be one mark with a ring laid, each on a part that places does not
+// name, once.
 func (c *checker) tapPlaces(path string, marks *formatv0.ExpectedMarks, words, expected map[formatv0.PlaceID]bool, place []string) {
 	if marks.Tap != nil {
 		tap := string(*marks.Tap)
@@ -186,9 +187,9 @@ func (c *checker) tapPlaces(path string, marks *formatv0.ExpectedMarks, words, e
 	laid := map[formatv0.PlaceID]bool{}
 	for k, lay := range marks.Lays {
 		switch {
-		case marks.Tap == nil:
+		case marks.Tap == nil || *marks.Tap == formatv0.ExpectedMarksTapLoop:
 			c.add(RuleLessonStepPlaces, path, 0, 0, at(slices.Concat(place, []string{"marks", "lays", strconv.Itoa(k)})...),
-				"the program lays marks only on a step of tap")
+				"the program lays marks only on a step of tap of cross_out or tick: a ring it laid and a ring tapped would be one mark")
 		case words[lay.Place] || expected[lay.Place] || laid[lay.Place]:
 			c.add(RuleLessonStepPlaces, path, 0, 0, at(slices.Concat(place, []string{"marks", "lays", strconv.Itoa(k), "place"})...),
 				fmt.Sprintf("%s is a word, a place the step expects a mark on, or laid twice", lay.Place))
