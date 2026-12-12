@@ -109,9 +109,8 @@ func (c *checker) lessonCatalogs(path string, lesson formatv0.Lesson, p parts) {
 func (c *checker) catalogPictures(p parts) {
 	if p.techniques != nil {
 		for _, id := range slices.Sorted(maps.Keys(p.techniques.Techniques)) {
-			if picture := p.techniques.Techniques[id].Picture; picture != nil {
-				c.picture(RuleTechniquesKnownPictures, techniquesPath, p.media, *picture, "techniques", string(id), "picture", "picture")
-			}
+			picture := p.techniques.Techniques[id].Picture
+			c.picture(RuleTechniquesKnownPictures, techniquesPath, p.media, picture, "techniques", string(id), "picture", "picture")
 		}
 	}
 	if p.memo != nil {

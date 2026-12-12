@@ -184,9 +184,7 @@ func techniqueShown(technique formatv0.Technique, id formatv0.TechniqueID, place
 	if technique.Example != nil {
 		texts = append(texts, searchedText{text: string(*technique.Example), place: place, at: where("example")})
 	}
-	if technique.Picture != nil {
-		texts = append(texts, searchedText{text: technique.Picture.Alt, place: place, at: where("picture", "alt")})
-	}
+	texts = append(texts, searchedText{text: technique.Picture.Alt, place: place, at: where("picture", "alt")})
 	return texts
 }
 

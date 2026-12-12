@@ -68,9 +68,7 @@ func (p parts) warn() []Warning {
 			if technique.Example != nil {
 				add(string(*technique.Example), techniquesPath, "techniques", string(id), "example")
 			}
-			if technique.Picture != nil {
-				add(technique.Picture.Alt, techniquesPath, "techniques", string(id), "picture", "alt")
-			}
+			add(technique.Picture.Alt, techniquesPath, "techniques", string(id), "picture", "alt")
 		}
 	}
 	if p.classes != nil {

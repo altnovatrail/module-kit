@@ -41,11 +41,12 @@ func example(name string) fstest.MapFS {
 
 // base is a module that breaks no rule and holds a file at every path of a part: the example
 // with-lessons, with the catalogs, the solving steps and the task that names them from the example
-// with-hints, whose skill graph with-lessons holds, and a reading list of its own. Its files name one
+// with-hints, whose skill graph with-lessons holds, with the picture its techniques share, and a
+// reading list of its own. Its files name one
 // another as the examples do, so that the rules between parts hold on it too.
 var base = func() fstest.MapFS {
 	fsys, hints := example("with-lessons"), example("with-hints")
-	for _, name := range []string{"traps.yaml", "techniques.yaml", "solving-steps.yaml", "tasks/gaps-ladder-1.yaml"} {
+	for _, name := range []string{"traps.yaml", "techniques.yaml", "media/pictures/technique.png", "solving-steps.yaml", "tasks/gaps-ladder-1.yaml"} {
 		fsys[name] = hints[name]
 	}
 	fsys[readingListPath] = file(readingList)
