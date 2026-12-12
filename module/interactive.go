@@ -23,7 +23,8 @@ const (
 // a step's statement are the same word, no place stands twice among the marks a step expects, a
 // word takes mark and no other mark and mark stands only on a word, as the reading of strokes gives
 // a word no other mark and gives mark to nothing else, a step of no tap expects marks on words
-// alone, as no stroke on a part is read, a step of tap expects the tap's marks alone on a part,
+// alone, as no stroke on a part is read, a step of tap names no word among the parts that take a
+// tap and expects the tap's marks alone on a part,
 // where the step ignores marks on other places the words for a wrong mark name only a place it
 // expects one on, and a step that does not ignore them expects every mark an earlier step of its
 // stage expects or lays, as those marks stay for the stage (lesson.step-places); and a fork has an
@@ -109,6 +110,12 @@ func (c *checker) stepPlaces(path string, step formatv0.WalkthroughStep, place [
 	marks := step.Marks
 	if marks == nil {
 		return
+	}
+	for k, id := range marks.TapOn {
+		if words[id] {
+			c.add(RuleLessonStepPlaces, path, 0, 0, at(slices.Concat(place, []string{"marks", "tap_on", strconv.Itoa(k)})...),
+				fmt.Sprintf("%s is a word of the statement, and a word takes no tap: the pen marks it", id))
+		}
 	}
 	expected := map[formatv0.PlaceID]bool{}
 	for k, mark := range marks.Places {

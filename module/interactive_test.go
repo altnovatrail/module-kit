@@ -114,6 +114,11 @@ func TestStepPlacesTapMarks(t *testing.T) {
 		{"a mark laid on a place expected, on a word and twice", stepOf(&crossOut, []formatv0.ExpectedMark{signs, crossed}, nil,
 			[]formatv0.LaidMark{{Place: a, Mark: "loop"}, {Place: horns, Mark: "loop"}, {Place: b, Mark: "loop"}, {Place: b, Mark: "loop"}}),
 			[]string{"#/steps/0/marks/lays/0/place", "#/steps/0/marks/lays/1/place", "#/steps/0/marks/lays/3/place"}},
+		{"a word among the parts that take a tap", func() formatv0.WalkthroughStep {
+			step := stepOf(&crossOut, []formatv0.ExpectedMark{signs, crossed}, nil, nil)
+			step.Marks.TapOn = []formatv0.PlaceID{a, horns}
+			return step
+		}(), []string{"#/steps/0/marks/tap_on/1"}},
 		{"others ignored, the words for a place not expected", func() formatv0.WalkthroughStep {
 			step := stepOf(&tick, []formatv0.ExpectedMark{{Place: a, Mark: formatv0.MarkTick}}, []formatv0.WrongMark{{Place: b, Mark: wrongAs(formatv0.WrongMarkMarkTick)}}, nil)
 			step.Marks.Others = &ignored
