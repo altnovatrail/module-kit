@@ -845,7 +845,7 @@
             "unevaluatedProperties": false
           },
           "minItems": 1,
-          "description": "Each place, or group of places, the step expects a mark on, with the mark. A place stands once.",
+          "description": "Each place the step expects a mark on, with the mark: a word, by the pen; a part, by a tap. A place stands once.",
           "x-open": true
         },
         "others": {
@@ -854,7 +854,7 @@
             "ignored"
           ],
           "default": "wrong",
-          "description": "A mark on a place that places does not name: wrong, so that the step is not yet right; or ignored, as a path drawn through cells it does not judge.",
+          "description": "A mark on a place that places does not name: wrong, so that the step is not yet right; or ignored, as the cells of a table that it does not judge.",
           "x-open": true
         },
         "wrong": {
@@ -872,7 +872,7 @@
             "loop",
             "tick"
           ],
-          "description": "The mark a tap puts on a part of the widget on this step: a tap on a part that holds no other place puts it on — a cross, or a ring round it —, a second takes it off, and any number of parts may hold it; with tick, a tap puts ✓, a second turns it to ✗, cross, and a third takes it off, as a cell of a table is filled in. The pen draws on such a step, but its strokes on the parts are not read, as scratch; a stroke on a word marks it still. The marks a tap put or the program laid on an earlier step of the stage stay, and take no tap.",
+          "description": "The mark a tap puts on a part of the widget on this step, which a step that expects a new mark on a part has: a tap on a part that holds no other place puts it on — a cross, or a ring round it —, a second takes it off, and any number of parts may hold it; with tick, a tap puts ✓, a second turns it to ✗, cross, and a third takes it off, as a cell of a table is filled in. No stroke on a part is read, on this step or any, as scratch; a stroke on a word marks it. The marks a tap put or the program laid on an earlier step of the stage stay, and take no tap.",
           "x-open": true
         },
         "lays": {
@@ -895,7 +895,7 @@
         "places",
         "otherwise"
       ],
-      "description": "The check marks: the marks a step expects on its places, open data of the lesson, and the words for each wrong mark. The step is right when each place named holds its mark and no other, and, unless others are ignored, no other place holds a mark. Where the step expects one loop, the last loop drawn is the answer."
+      "description": "The check marks: the marks a step expects on its places, open data of the lesson, and the words for each wrong mark. The step is right when each place named holds its mark and no other, and, unless others are ignored, no other place holds a mark."
     },
     "expected_mark": {
       "type": "object",
@@ -905,16 +905,6 @@
           "description": "The place, by its ID.",
           "x-open": true
         },
-        "group": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/place_id"
-          },
-          "minItems": 2,
-          "uniqueItems": true,
-          "description": "Of a loop round a group: the places one loop holds, and no other.",
-          "x-open": true
-        },
         "mark": {
           "$ref": "#/$defs/mark",
           "description": "The mark expected.",
@@ -922,43 +912,20 @@
         }
       },
       "required": [
+        "place",
         "mark"
       ],
-      "if": {
-        "required": [
-          "group"
-        ]
-      },
-      "then": {
-        "not": {
-          "required": [
-            "place"
-          ]
-        },
-        "properties": {
-          "mark": {
-            "const": "loop",
-            "description": "A group is held by a loop."
-          }
-        }
-      },
-      "else": {
-        "required": [
-          "place"
-        ]
-      },
-      "description": "A mark a step expects: on one place, or a loop round a group of places."
+      "description": "A mark a step expects on one place."
     },
     "mark": {
       "enum": [
         "loop",
         "cross_out",
         "mark",
-        "bar",
         "tick",
         "cross"
       ],
-      "description": "A learner's mark, as canvas reads it: loop, a loop round a place or a group; cross_out, an open stroke across a place; mark, any stroke on a word — under it, over it, round it or across it —, the one mark a word takes; bar, a stroke in a gap; tick, ✓ in a cell, one stroke or two that join end to end; cross, ✗ in a cell, any other two strokes or more."
+      "description": "A mark on a place: mark, any stroke of the pen on a word — under it, over it, round it or across it —, the one mark a word takes, as canvas reads it; and the marks a tap puts on a part, which the program draws: cross_out, the part faded under a cross; loop, a ring round it; tick, ✓, and cross, ✗, in a cell."
     },
     "wrong_mark": {
       "type": "object",
@@ -973,12 +940,11 @@
             "loop",
             "cross_out",
             "mark",
-            "bar",
             "tick",
             "cross",
             "none"
           ],
-          "description": "The mark the learner drew on it, or none for the mark expected there and missing. Left out, any wrong mark on the place matches.",
+          "description": "The mark the learner put on it, or none for the mark expected there and missing. Left out, any wrong mark on the place matches.",
           "x-open": true
         },
         "text": {

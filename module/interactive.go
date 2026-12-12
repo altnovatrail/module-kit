@@ -5,7 +5,6 @@ import (
 	"maps"
 	"slices"
 	"strconv"
-	"strings"
 
 	"github.com/altnovatrail/spec/types/formatv0"
 )
@@ -21,13 +20,14 @@ const (
 
 // interactive checks the rules of each interactive segment of a lesson: every step's view names a
 // scene of the segment, and some step's view names each scene (lesson.scene-names); no two pieces of
-// a step's statement are the same word, no place stands twice among the marks a step expects, alone
-// or in a group, a word takes mark and no other mark and mark stands only on a word, as the reading
-// of marks gives a word no other mark and gives mark to nothing else, and, where the step ignores
-// marks on other places, the words for a wrong mark name only a place it expects one on, and a
-// step that does not ignore them expects every mark an earlier step of its stage expects or lays,
-// as those marks stay for the stage (lesson.step-places); and a fork has an option that is right
-// (lesson.fork-right).
+// a step's statement are the same word, no place stands twice among the marks a step expects, a
+// word takes mark and no other mark and mark stands only on a word, as the reading of strokes gives
+// a word no other mark and gives mark to nothing else, a step of no tap expects marks on words
+// alone, as no stroke on a part is read, a step of tap expects the tap's marks alone on a part,
+// where the step ignores marks on other places the words for a wrong mark name only a place it
+// expects one on, and a step that does not ignore them expects every mark an earlier step of its
+// stage expects or lays, as those marks stay for the stage (lesson.step-places); and a fork has an
+// option that is right (lesson.fork-right).
 func (c *checker) interactive(path string, lesson formatv0.Lesson) {
 	for i, segment := range lesson.Segments {
 		if segment.Interactive == nil {
@@ -35,7 +35,7 @@ func (c *checker) interactive(path string, lesson formatv0.Lesson) {
 		}
 		where := []string{"segments", strconv.Itoa(i), "interactive"}
 		viewed := map[formatv0.WidgetName]bool{}
-		stays := map[formatv0.WalkthroughStepStage]map[string]string{}
+		stays := map[formatv0.WalkthroughStepStage]map[formatv0.PlaceID]string{}
 		for n, step := range segment.Interactive.Walkthrough.Steps {
 			place := slices.Concat(where, []string{"walkthrough", "steps", strconv.Itoa(n)})
 			viewed[step.View.Scene] = true
@@ -43,7 +43,7 @@ func (c *checker) interactive(path string, lesson formatv0.Lesson) {
 				c.add(RuleLessonSceneNames, path, 0, 0, at(slices.Concat(place, []string{"view", "scene"})...),
 					fmt.Sprintf("the step views the scene %s, which the segment does not have", step.View.Scene))
 			}
-			c.stepPlaces(path, step, place)
+			c.stepPlaces(path, step, place, stays[step.Stage])
 			c.stays(path, step, place, stays)
 			if step.Fork != nil && !slices.ContainsFunc(step.Fork.Options, func(o formatv0.ForkOption) bool { return o.Right != nil && *o.Right }) {
 				c.add(RuleLessonForkRight, path, 0, 0, at(slices.Concat(place, []string{"fork", "options"})...),
@@ -60,32 +60,21 @@ func (c *checker) interactive(path string, lesson formatv0.Lesson) {
 }
 
 // stays checks lesson.step-places on the marks that stay for a stage: a step that does not ignore
-// others expects every mark an earlier step of its stage expects or lays, on the same place or
-// group, as such a mark would read as wrong there. It adds the step's own to them.
-func (c *checker) stays(path string, step formatv0.WalkthroughStep, place []string, stays map[formatv0.WalkthroughStepStage]map[string]string) {
+// others expects every mark an earlier step of its stage expects or lays, on the same place, as such
+// a mark would read as wrong there. It adds the step's own to them.
+func (c *checker) stays(path string, step formatv0.WalkthroughStep, place []string, stays map[formatv0.WalkthroughStepStage]map[formatv0.PlaceID]string) {
 	if step.Marks == nil {
 		return
 	}
-	keyOf := func(mark formatv0.ExpectedMark) string {
-		if mark.Place != nil {
-			return string(*mark.Place)
-		}
-		group := make([]string, len(mark.Group))
-		for k, id := range mark.Group {
-			group[k] = string(id)
-		}
-		slices.Sort(group)
-		return strings.Join(group, " ")
-	}
 	earlier := stays[step.Stage]
 	if earlier == nil {
-		earlier = map[string]string{}
+		earlier = map[formatv0.PlaceID]string{}
 		stays[step.Stage] = earlier
 	}
 	if step.Marks.Others == nil || *step.Marks.Others != formatv0.ExpectedMarksOthersIgnored {
-		own := map[string]string{}
+		own := map[formatv0.PlaceID]string{}
 		for _, mark := range step.Marks.Places {
-			own[keyOf(mark)] = string(mark.Mark)
+			own[mark.Place] = string(mark.Mark)
 		}
 		for _, key := range slices.Sorted(maps.Keys(earlier)) {
 			if own[key] != earlier[key] {
@@ -96,15 +85,16 @@ func (c *checker) stays(path string, step formatv0.WalkthroughStep, place []stri
 		}
 	}
 	for _, mark := range step.Marks.Places {
-		earlier[keyOf(mark)] = string(mark.Mark)
+		earlier[mark.Place] = string(mark.Mark)
 	}
 	for _, lay := range step.Marks.Lays {
-		earlier[string(lay.Place)] = lay.Mark
+		earlier[lay.Place] = lay.Mark
 	}
 }
 
-// stepPlaces checks lesson.step-places on one step of a walkthrough, at place.
-func (c *checker) stepPlaces(path string, step formatv0.WalkthroughStep, place []string) {
+// stepPlaces checks lesson.step-places on one step of a walkthrough, at place; earlier holds the
+// marks that earlier steps of its stage expect or lay, by place, which stay for it.
+func (c *checker) stepPlaces(path string, step formatv0.WalkthroughStep, place []string, earlier map[formatv0.PlaceID]string) {
 	words := map[formatv0.PlaceID]bool{}
 	for k, part := range step.Statement {
 		if part.Word == nil {
@@ -116,73 +106,28 @@ func (c *checker) stepPlaces(path string, step formatv0.WalkthroughStep, place [
 		}
 		words[*part.Word] = true
 	}
-	if step.Marks == nil {
+	marks := step.Marks
+	if marks == nil {
 		return
 	}
 	expected := map[formatv0.PlaceID]bool{}
-	for k, mark := range step.Marks.Places {
-		named := mark.Group
-		if mark.Place != nil {
-			named = []formatv0.PlaceID{*mark.Place}
+	for k, mark := range marks.Places {
+		where := slices.Concat(place, []string{"marks", "places", strconv.Itoa(k)})
+		if expected[mark.Place] {
+			c.add(RuleLessonStepPlaces, path, 0, 0, at(where...),
+				fmt.Sprintf("the place %s stands among the expected marks twice, and a place has one mark expected", mark.Place))
 		}
-		for _, id := range named {
-			if expected[id] {
-				c.add(RuleLessonStepPlaces, path, 0, 0, at(slices.Concat(place, []string{"marks", "places", strconv.Itoa(k)})...),
-					fmt.Sprintf("the place %s stands among the expected marks twice, and a place has one mark expected", id))
-			}
-			expected[id] = true
-		}
-		if mark.Place == nil && slices.ContainsFunc(mark.Group, func(id formatv0.PlaceID) bool { return words[id] }) ||
-			mark.Place != nil && words[*mark.Place] != (mark.Mark == formatv0.MarkMark) {
-			c.add(RuleLessonStepPlaces, path, 0, 0, at(slices.Concat(place, []string{"marks", "places", strconv.Itoa(k), "mark"})...),
-				fmt.Sprintf("the step expects %s, but a word takes mark and no other mark, and mark stands only on a word", mark.Mark))
-		}
+		expected[mark.Place] = true
+		stayed, ok := earlier[mark.Place]
+		c.placeMark(path, marks.Tap, words, mark.Place, string(mark.Mark), ok && stayed == string(mark.Mark), where, "the step expects")
 	}
-	for k, wrong := range step.Marks.Wrong {
-		if wrong.Mark == nil || *wrong.Mark == formatv0.WrongMarkMarkNone {
-			continue
+	for k, wrong := range marks.Wrong {
+		mark := ""
+		if wrong.Mark != nil && *wrong.Mark != formatv0.WrongMarkMarkNone {
+			mark = string(*wrong.Mark)
 		}
-		if words[wrong.Place] != (*wrong.Mark == formatv0.WrongMarkMarkMark) {
-			c.add(RuleLessonStepPlaces, path, 0, 0, at(slices.Concat(place, []string{"marks", "wrong", strconv.Itoa(k), "mark"})...),
-				fmt.Sprintf("the words are for %s on %s, but a word takes mark and no other mark, and mark stands only on a word", *wrong.Mark, wrong.Place))
-		}
-	}
-	c.tapPlaces(path, step.Marks, words, expected, place)
-	if step.Marks.Others == nil || *step.Marks.Others != formatv0.ExpectedMarksOthersIgnored {
-		return
-	}
-	for k, wrong := range step.Marks.Wrong {
-		if !expected[wrong.Place] {
-			c.add(RuleLessonStepPlaces, path, 0, 0, at(slices.Concat(place, []string{"marks", "wrong", strconv.Itoa(k), "place"})...),
-				fmt.Sprintf("the words are for a wrong mark on %s, a place the step expects no mark on, and it ignores marks on other places", wrong.Place))
-		}
-	}
-}
-
-// tapPlaces checks lesson.step-places on the marks of a step of tap: a part takes the tap's marks
-// alone — a cross, a ring, or ✓ and the ✗ a second tap turns it to —, in places and in wrong, as nothing
-// else can come on it; and the marks the program lays stand only on such a step, but for a tap of
-// loop, whose ring tapped would be one mark with a ring laid, each on a part that places does not
-// name, once.
-func (c *checker) tapPlaces(path string, marks *formatv0.ExpectedMarks, words, expected map[formatv0.PlaceID]bool, place []string) {
-	if marks.Tap != nil {
-		tap := string(*marks.Tap)
-		tapped := []string{tap}
-		if *marks.Tap == formatv0.ExpectedMarksTapTick {
-			tapped = []string{tap, "cross"}
-		}
-		for k, mark := range marks.Places {
-			if mark.Place == nil || !words[*mark.Place] && !slices.Contains(tapped, string(mark.Mark)) {
-				c.add(RuleLessonStepPlaces, path, 0, 0, at(slices.Concat(place, []string{"marks", "places", strconv.Itoa(k), "mark"})...),
-					fmt.Sprintf("the step expects %s on a part, but on a step of tap %s a part takes that mark alone", mark.Mark, tap))
-			}
-		}
-		for k, wrong := range marks.Wrong {
-			if wrong.Mark != nil && !words[wrong.Place] && *wrong.Mark != formatv0.WrongMarkMarkNone && !slices.Contains(tapped, string(*wrong.Mark)) {
-				c.add(RuleLessonStepPlaces, path, 0, 0, at(slices.Concat(place, []string{"marks", "wrong", strconv.Itoa(k), "mark"})...),
-					fmt.Sprintf("the words are for %s on %s, but on a step of tap %s a part takes that mark alone", *wrong.Mark, wrong.Place, tap))
-			}
-		}
+		_, stayed := earlier[wrong.Place]
+		c.placeMark(path, marks.Tap, words, wrong.Place, mark, stayed, slices.Concat(place, []string{"marks", "wrong", strconv.Itoa(k)}), "the words are for")
 	}
 	laid := map[formatv0.PlaceID]bool{}
 	for k, lay := range marks.Lays {
@@ -195,5 +140,42 @@ func (c *checker) tapPlaces(path string, marks *formatv0.ExpectedMarks, words, e
 				fmt.Sprintf("%s is a word, a place the step expects a mark on, or laid twice", lay.Place))
 		}
 		laid[lay.Place] = true
+	}
+	if marks.Others == nil || *marks.Others != formatv0.ExpectedMarksOthersIgnored {
+		return
+	}
+	for k, wrong := range marks.Wrong {
+		if !expected[wrong.Place] {
+			c.add(RuleLessonStepPlaces, path, 0, 0, at(slices.Concat(place, []string{"marks", "wrong", strconv.Itoa(k), "place"})...),
+				fmt.Sprintf("the words are for a wrong mark on %s, a place the step expects no mark on, and it ignores marks on other places", wrong.Place))
+		}
+	}
+}
+
+// placeMark checks lesson.step-places on one mark on a place, in places or in wrong, at where; mark
+// is empty where wrong names none or any mark, and stayed tells that the place's mark stays from an
+// earlier step of the stage — in places, that very mark. A word takes mark alone and mark stands
+// on a word alone, as the reading of strokes gives a word nothing else and nothing else mark. On a
+// step of no tap a part stands only where its mark stayed, as no stroke on a part is read and those
+// marks are still there; on a step of tap it takes the tap's marks alone — a cross, a ring, or ✓
+// and the ✗ a second tap turns it to —, as a tap puts nothing else on it.
+func (c *checker) placeMark(path string, tap *formatv0.ExpectedMarksTap, words map[formatv0.PlaceID]bool, id formatv0.PlaceID, mark string, stayed bool, where []string, says string) {
+	switch {
+	case words[id]:
+		if mark != "" && mark != string(formatv0.MarkMark) {
+			c.add(RuleLessonStepPlaces, path, 0, 0, at(append(where, "mark")...),
+				fmt.Sprintf("%s %s on the word %s, but a word takes mark and no other mark", says, mark, id))
+		}
+	case mark == string(formatv0.MarkMark):
+		c.add(RuleLessonStepPlaces, path, 0, 0, at(append(where, "mark")...),
+			fmt.Sprintf("%s mark on the part %s, but mark stands only on a word", says, id))
+	case tap == nil:
+		if !stayed {
+			c.add(RuleLessonStepPlaces, path, 0, 0, at(append(where, "place")...),
+				fmt.Sprintf("%q is a part of the widget whose mark stays from no earlier step of the stage, and a step of no tap reads no mark on a part: it expects marks on words alone", id))
+		}
+	case mark != "" && mark != string(*tap) && (*tap != formatv0.ExpectedMarksTapTick || mark != string(formatv0.MarkCross)):
+		c.add(RuleLessonStepPlaces, path, 0, 0, at(append(where, "mark")...),
+			fmt.Sprintf("%s %s on the part %s, but on a step of tap %s a part takes that mark alone", says, mark, id, *tap))
 	}
 }

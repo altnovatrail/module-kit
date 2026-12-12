@@ -2,18 +2,18 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://altnovatrail.github.io/spec/format/0.7/mark-vector.schema.json",
   "title": "Mark vector",
-  "description": "A test vector of the reading of marks, vectors/marks/<case>.yaml: the places of a step and the learner's strokes, in the paper's units, and the marks that the reading gives. It describes no part of a module.",
+  "description": "A test vector of the reading of marks, vectors/marks/<case>.yaml: the words of a step's statement and the learner's strokes, in the paper's units, and the words that the strokes mark. It describes no part of a module.",
   "type": "object",
   "properties": {
-    "places": {
+    "words": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/read_place",
+        "$ref": "#/$defs/word",
         "unevaluatedProperties": false,
-        "description": "A place."
+        "description": "A word."
       },
       "minItems": 1,
-      "description": "The places that the strokes are read against, each ID once; where two that hold half a stroke lie neither within the other and hold the same share of it, the first of them takes it."
+      "description": "The words of the statement that the strokes are read against, each ID once."
     },
     "strokes": {
       "type": "array",
@@ -28,75 +28,41 @@
       "minItems": 1,
       "description": "The learner's strokes, in the order they were drawn."
     },
-    "marks": {
+    "marked": {
       "type": "array",
       "items": {
-        "$ref": "lesson.schema.json#/$defs/expected_mark",
-        "unevaluatedProperties": false,
-        "description": "A place, or a group of places that one loop holds, with the mark on it."
+        "$ref": "lesson.schema.json#/$defs/place_id",
+        "description": "A word, by its ID."
       },
-      "description": "Every mark that the reading gives, each once, in any order: on one place, or a loop round a group of places, its places in any order."
-    },
-    "last_loop": {
-      "$ref": "#/$defs/last_loop",
-      "unevaluatedProperties": false,
-      "description": "The place, or the group of places, that the last loop drawn circles; left out when no loop circles one."
+      "uniqueItems": true,
+      "description": "Every word that the strokes mark, each once, in any order."
     }
   },
   "required": [
-    "places",
+    "words",
     "strokes",
-    "marks"
+    "marked"
   ],
   "unevaluatedProperties": false,
   "$defs": {
-    "read_place": {
+    "word": {
       "type": "object",
       "properties": {
         "id": {
           "$ref": "lesson.schema.json#/$defs/place_id",
-          "description": "The place's ID."
-        },
-        "as": {
-          "enum": [
-            "word",
-            "cell",
-            "gap"
-          ],
-          "description": "How the place is read, left out for a part read as any part: word, a word of the step's statement; cell, a part the step expects a tick or a cross on; gap, a part the step expects a bar in."
+          "description": "The word's ID."
         },
         "box": {
           "$ref": "#/$defs/box",
           "unevaluatedProperties": false,
           "description": "Its box."
-        },
-        "outline": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/polygon"
-          },
-          "minItems": 1,
-          "maxItems": 16,
-          "description": "Of a part whose widget reports one, its outline: one polygon or more, within the box, each of an area above 0, which the place is read against in place of its box."
         }
       },
       "required": [
         "id",
         "box"
       ],
-      "if": {
-        "required": [
-          "as"
-        ]
-      },
-      "then": {
-        "not": {
-          "required": [
-            "outline"
-          ]
-        }
-      },
-      "description": "A place as the reading takes it: its ID, how it is read, its box and its outline."
+      "description": "A word of the step's statement as the reading takes it: its ID and its box."
     },
     "box": {
       "type": "object",
@@ -128,15 +94,6 @@
       ],
       "description": "A rectangle in the paper's units, from its top left corner."
     },
-    "polygon": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/point"
-      },
-      "minItems": 3,
-      "maxItems": 32,
-      "description": "A polygon: its corners in order round it, the last joined to the first, its sides crossing none of the others."
-    },
     "point": {
       "type": "array",
       "items": {
@@ -145,37 +102,6 @@
       "minItems": 2,
       "maxItems": 2,
       "description": "A point in the paper's units, [x, y]: its distance from the left edge, then from the top edge."
-    },
-    "last_loop": {
-      "type": "object",
-      "properties": {
-        "place": {
-          "$ref": "lesson.schema.json#/$defs/place_id",
-          "description": "The one place it circles."
-        },
-        "group": {
-          "type": "array",
-          "items": {
-            "$ref": "lesson.schema.json#/$defs/place_id"
-          },
-          "minItems": 2,
-          "uniqueItems": true,
-          "description": "The places it circles together, in any order."
-        }
-      },
-      "oneOf": [
-        {
-          "required": [
-            "place"
-          ]
-        },
-        {
-          "required": [
-            "group"
-          ]
-        }
-      ],
-      "description": "What a loop circles: one place, or a group of places."
     }
   }
 }

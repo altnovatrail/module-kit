@@ -26,7 +26,7 @@ func TestBeyondWords(t *testing.T) {
 			Walkthrough: formatv0.Walkthrough{Steps: []formatv0.WalkthroughStep{{
 				Stage: "key", Statement: []formatv0.StepStatementPart{{Text: text, Word: &place}}, Instruction: &text, Lines: []formatv0.Text{text},
 				LeadingQuestion: &text, Praise: &text, View: formatv0.StepView{Scene: "s", Moves: []json.RawMessage{}},
-				Marks: &formatv0.ExpectedMarks{Places: []formatv0.ExpectedMark{{Place: &place, Mark: mark}}, Wrong: []formatv0.WrongMark{{Place: place, Text: text}}, Otherwise: text},
+				Marks: &formatv0.ExpectedMarks{Places: []formatv0.ExpectedMark{{Place: place, Mark: mark}}, Wrong: []formatv0.WrongMark{{Place: place, Text: text}}, Otherwise: text},
 				State: &formatv0.ExpectedState{State: json.RawMessage(`{}`), Wrong: []formatv0.WrongState{{State: json.RawMessage(`[]`), Text: text}}, Otherwise: text},
 				Fork:  &formatv0.Fork{Options: []formatv0.ForkOption{{Text: text, Feedback: &text}}},
 			}}},
