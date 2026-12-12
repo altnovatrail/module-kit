@@ -104,8 +104,10 @@ func partOf[P, O any](build func(P) (O, error)) partType {
 
 // The types of the parts of a module's layout, whose open views have vectors.
 var partTypes = map[string]partType{
+	"classes":       partOf(openview.Classes),
 	"lesson":        partOf(openview.Lesson),
 	"manifest":      partOf(openview.Manifest),
+	"memo":          partOf(openview.Memo),
 	"reading-list":  partOf(openview.ReadingList),
 	"skill-graph":   partOf(openview.SkillGraph),
 	"solving-steps": partOf(openview.SolvingSteps),
@@ -118,8 +120,8 @@ var partTypes = map[string]partType{
 // the runners of those kinds can read them so. The runner of the open view reads both files of its
 // vectors itself, each by its type.
 func TestVectorFiles(t *testing.T) {
-	if parts := slices.Sorted(maps.Keys(partTypes)); !slices.Equal(parts, formattree.LayoutParts) {
-		t.Errorf("the types are of the parts %v, and the layout has %v", parts, formattree.LayoutParts)
+	if parts := slices.Sorted(maps.Keys(partTypes)); !slices.Equal(parts, formattree.OpenViewParts) {
+		t.Errorf("the types are of the parts %v, and the package has %v", parts, formattree.OpenViewParts)
 	}
 	for _, pattern := range slices.Sorted(maps.Keys(vectorFiles)) {
 		names, err := fs.Glob(spec.Format, pattern)

@@ -26,6 +26,7 @@ func TestInventoryNamesEachCase(t *testing.T) {
 		"README.md",
 		"VERSION",
 		"areas.yaml",
+		"icons.yaml",
 		"schemas/task.schema.json",
 		"examples/task/valid/smallest.yaml",
 		"examples/task/invalid/missing-title.yaml",
@@ -121,7 +122,7 @@ func TestInventoryRefusesWhatItDoesNotKnow(t *testing.T) {
 		"vectors/rules/yaml.encoding/byte-order-mark.txt",
 		"vectors/open-view/canvas/smallest/part.yaml",
 		"vectors/open-view/task/smallest/notes.yaml",
-		"vectors/verdicts/rubric/essay.yaml",
+		"vectors/verdicts/none/smallest.yaml",
 		"vectors/leaks/nested/long-number.yaml",
 		"vectors/packages/smallest.yaml",
 		"vectors/packages/smallest/notes.yaml",
@@ -217,7 +218,7 @@ func TestExpectedError(t *testing.T) {
 // An example fails its runner when it is refused though valid, when it passes though invalid, when
 // it breaks more than its schema, and when it gives another error than its first line names.
 func TestExampleRunners(t *testing.T) {
-	manifest, err := fs.ReadFile(spec.Format, "examples/manifest/valid/olympiad-math.yaml")
+	manifest, err := fs.ReadFile(spec.Format, "examples/manifest/valid/number-puzzles.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -255,11 +256,11 @@ func TestExampleRunners(t *testing.T) {
 // A valid example of the module index is refused when its root names another format version than
 // format/VERSION, or when an entry lists teaches out of order, which its schema cannot say.
 func TestIndexForm(t *testing.T) {
-	const entry = `{module_format_version: "0.6", package_digest: "sha256:fcbe6e68430776b0506c93ab51b155f8e7f92e2b3ecbe03e34e2afb91b4d4d08", release: v0.1.0`
+	const entry = `{module_format_version: "0.7", package_digest: "sha256:fcbe6e68430776b0506c93ab51b155f8e7f92e2b3ecbe03e34e2afb91b4d4d08", release: v0.1.0`
 	for _, c := range []struct{ data, refused string }{
-		{"module_format_version: \"0.6\"\nmodules: {example/a: {\"0.1.0\": " + entry + ", teaches: [core.a, core.b]}}}\n", ""},
+		{"module_format_version: \"0.7\"\nmodules: {example/a: {\"0.1.0\": " + entry + ", teaches: [core.a, core.b]}}}\n", ""},
 		{"module_format_version: \"0.3\"\nmodules: {example/a: {\"0.1.0\": " + entry + "}}}\n", "names the format version 0.3"},
-		{"module_format_version: \"0.6\"\nmodules: {example/a: {\"0.1.0\": " + entry + ", teaches: [core.b, core.a]}}}\n",
+		{"module_format_version: \"0.7\"\nmodules: {example/a: {\"0.1.0\": " + entry + ", teaches: [core.b, core.a]}}}\n",
 			"the teaches of example/a 0.1.0 are not in the order of code units"},
 	} {
 		path := "examples/module-index/valid/a.yaml"

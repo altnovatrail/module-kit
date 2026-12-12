@@ -103,7 +103,7 @@ func TestTask(t *testing.T) {
 func TestInvalid(t *testing.T) {
 	_, err := Task(formatv0.Task{ID: "a"})
 	if err == nil || !strings.Contains(err.Error(), "not valid against task.schema.json") ||
-		!strings.Contains(err.Error(), "required at #") {
+		!strings.Contains(err.Error(), "type at #/items") {
 		t.Errorf("an invalid task: %v", err)
 	}
 	if _, err := Traps(formatv0.Traps{}); err == nil {
@@ -125,7 +125,7 @@ func TestTypeOfNoMarks(t *testing.T) {
 
 func ExampleTechniques() {
 	view, err := Techniques(formatv0.Techniques{Techniques: map[formatv0.TechniqueID]formatv0.Technique{
-		"counting-gaps": {Title: "Count the gaps"},
+		"counting-gaps": {Title: "Count the gaps", Picture: formatv0.Picture{Picture: "pictures/gaps.png", Alt: "Posts and the gaps between them.", Width: 240, Height: 80}},
 	}})
 	fmt.Println(view.Techniques["counting-gaps"].Title, err)
 	// Output: Count the gaps <nil>

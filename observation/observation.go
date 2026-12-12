@@ -29,17 +29,6 @@ var reasons = map[observationv1.Unreadable]verdict.Reason{
 	observationv1.Unreadable_UNREADABLE_SEVERAL_FINAL_ANSWERS: verdict.SeveralFinalAnswers,
 }
 
-// Submission is how the submission of an essay ends once it is read, as the test vectors of the
-// observation write it: an essay gives no verdict.
-type Submission string
-
-// The ends of the submission of an essay.
-const (
-	SubmissionAssessment Submission = "assessment" // the essay read goes on to the assessment by its rubric
-	SubmissionUnreadable Submission = "unreadable" // blank or illegible: the learner writes the sheet again
-	SubmissionUnchecked  Submission = "unchecked"  // no observation: AI failed, or the observation is not valid
-)
-
 // Tapped is the option that the learner tapped in an answer slot bound choice: the answer slot by
 // its place, and the text of the option as the open view of the task writes it, as api gets it in
 // novatrail.api.v1.TappedChoice.
@@ -58,16 +47,13 @@ type place struct {
 func (p place) String() string { return fmt.Sprintf("%d.%d", p.item, p.slot) }
 
 // task is what the rules of the observation read of a task: the answer slots that AI reads, in the
-// task's order, those bound choice, which the learner taps, and whether it is an essay, a task whose
-// one answer slot is bound sheet.
+// task's order, and those bound choice, which the learner taps.
 type task struct {
 	read, tapped []place
-	essay        bool
 }
 
 func taskOf(items []formatv0.Item) task {
 	var t task
-	count := 0
 	for i, item := range items {
 		for j, s := range verdict.AnswerSlots(item) {
 			p := place{int32(i + 1), int32(j + 1), s}
@@ -76,10 +62,8 @@ func taskOf(items []formatv0.Item) task {
 			} else {
 				t.read = append(t.read, p)
 			}
-			count++
 		}
 	}
-	t.essay = count == 1 && len(t.read) == 1 && t.read[0].answerSlot.Binding == string(formatv0.AnswerSlotBindingSheet)
 	return t
 }
 
@@ -96,9 +80,8 @@ func placeOf(p *observationv1.AnswerSlotPlace) string {
 // the task does not have; each with a value that is valid UTF-8 and not empty nor only white
 // space, or with a reason of the table other than UNREADABLE_UNSPECIFIED; only a slot bound
 // anywhere gives UNREADABLE_NO_FINAL_ANSWER, UNREADABLE_SEVERAL_FINAL_ANSWERS or a crop_box, the
-// box only beside a value, whole thousandths from 0 to 1000 with ymin < ymax and xmin < xmax; and
-// a slot bound sheet gives a value, UNREADABLE_BLANK or UNREADABLE_ILLEGIBLE. A nil observation is
-// none, and not valid.
+// box only beside a value, whole thousandths from 0 to 1000 with ymin < ymax and xmin < xmax. A nil
+// observation is none, and not valid.
 func Validate(items []formatv0.Item, o *observationv1.Observation) error {
 	return valid(taskOf(items), o, "the observation")
 }
@@ -160,8 +143,6 @@ func breaches(t task, o *observationv1.Observation) []string {
 			case !known:
 			case finalAnswer(reason) && binding != string(formatv0.AnswerSlotBindingAnywhere):
 				found = append(found, fmt.Sprintf("%s: %s only in a slot bound anywhere, and this one is bound %s", at, reason, binding))
-			case binding == string(formatv0.AnswerSlotBindingSheet) && !essayReason(reason):
-				found = append(found, fmt.Sprintf("%s: a slot bound sheet gives a value, UNREADABLE_BLANK or UNREADABLE_ILLEGIBLE, not %s", at, reason))
 			}
 			if box != nil {
 				found = append(found, fmt.Sprintf("%s: a crop_box stands only beside a value", at))
@@ -212,11 +193,6 @@ func finalAnswer(r observationv1.Unreadable) bool {
 	return r == observationv1.Unreadable_UNREADABLE_NO_FINAL_ANSWER || r == observationv1.Unreadable_UNREADABLE_SEVERAL_FINAL_ANSWERS
 }
 
-// essayReason says whether a reason is one that a slot bound sheet gives.
-func essayReason(r observationv1.Unreadable) bool {
-	return r == observationv1.Unreadable_UNREADABLE_BLANK || r == observationv1.Unreadable_UNREADABLE_ILLEGIBLE
-}
-
 // Join joins the observations of two readers of a task into one, answer slot by answer slot, first
 // being the reader whom tutor names first in the pair. It runs no predicate and takes no context:
 // the join compares values as the check normalizes them.
@@ -231,14 +207,11 @@ func essayReason(r observationv1.Unreadable) bool {
 //     UNREADABLE_AMBIGUOUS, with no crop_box.
 //
 // An error gives no joined observation: either observation is not valid, ErrNotValid, which says
-// which; the task is an essay, which has one reader; or a check is one that the verdict refuses,
+// which; or a check is one that the verdict refuses,
 // such as one that holds the placeholder of a template, verdict.ErrPlaceholder, whatever was read.
 // The joined observation is a new message, which shares nothing with the two.
 func Join(items []formatv0.Item, first, second *observationv1.Observation) (*observationv1.Observation, error) {
 	t := taskOf(items)
-	if t.essay {
-		return nil, errors.New("observation: an essay has one reader, and nothing to join")
-	}
 	if err := checked(t); err != nil {
 		return nil, err
 	}
@@ -257,8 +230,8 @@ func Join(items []formatv0.Item, first, second *observationv1.Observation) (*obs
 
 // checked says whether the verdict takes the check of every answer slot that AI reads: OfSlot on no
 // value reads the check alone — its kind, key, options, placeholder and predicate — and runs no
-// Starlark. So a check that the verdict refuses, a rubric too, refuses the join and the verdict
-// whatever was read, and whether there is an observation at all.
+// Starlark. So a check that the verdict refuses refuses the join and the verdict whatever was read,
+// and whether there is an observation at all.
 func checked(t task) error {
 	for _, p := range t.read {
 		if _, err := verdict.OfSlot(context.Background(), p.answerSlot, nil); err != nil {
@@ -357,10 +330,10 @@ func trapOf(v verdict.SlotVerdict) formatv0.TrapID {
 // tapped lists the options tapped, one for each answer slot bound choice that the learner tapped
 // one of, in the task's order, as api gets them.
 //
-// An error gives no verdict: ctx is done before the verdict, or stops a predicate as it runs; the
-// task has a rubric, verdict.ErrNoVerdict; an item has no answer slots; the observation is not
-// valid, ErrNotValid; an option tapped is not of an answer slot bound choice of the task, or not in
-// order, or twice; or a check is one that the verdict refuses (verdict.OfSlot), whatever was read.
+// An error gives no verdict: ctx is done before the verdict, or stops a predicate as it runs; an
+// item has no answer slots; the observation is not valid, ErrNotValid; an option tapped is not of an
+// answer slot bound choice of the task, or not in order, or twice; or a check is one that the
+// verdict refuses (verdict.OfSlot), whatever was read.
 func Verdicts(ctx context.Context, items []formatv0.Item, o *observationv1.Observation, tapped []Tapped) ([]verdict.ItemVerdict, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, fmt.Errorf("observation: %w", err)
@@ -435,28 +408,4 @@ func tapsOf(t task, tapped []Tapped) (map[string]*string, error) {
 		next = found + 1
 	}
 	return taps, nil
-}
-
-// Essay says how the submission of an essay ends on its observation: SubmissionAssessment when it
-// gives the essay's text, which goes on to the assessment by the rubric, without the picture;
-// SubmissionUnreadable when the sheet is blank or illegible, and the learner writes it again; and
-// SubmissionUnchecked when there is no observation, nil — AI failed, or a limit ran out.
-// A rubric normalizes nothing, so the text is the value as the reader gave it. An error
-// gives no end: the task is no essay, whose one answer slot is bound sheet; or the observation is
-// not valid, ErrNotValid, and the submission then ends unchecked.
-func Essay(items []formatv0.Item, o *observationv1.Observation) (Submission, error) {
-	t := taskOf(items)
-	if !t.essay {
-		return "", errors.New("observation: the task is no essay: an essay's one answer slot is bound sheet")
-	}
-	if o == nil {
-		return SubmissionUnchecked, nil
-	}
-	if err := valid(t, o, "the observation"); err != nil {
-		return "", err
-	}
-	if _, ok := o.GetAnswerSlots()[0].GetRead().(*observationv1.AnswerSlotObservation_Value); ok {
-		return SubmissionAssessment, nil
-	}
-	return SubmissionUnreadable, nil
 }

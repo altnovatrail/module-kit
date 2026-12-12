@@ -51,10 +51,6 @@ const (
 // release of module-kit names it.
 const UnicodeVersion = normal.UnicodeVersion
 
-// ErrNoVerdict is what the check of a rubric gives: a rubric gives feedback by its criteria, and the
-// item it checks has no verdict.
-var ErrNoVerdict = errors.New("a rubric gives no verdict")
-
 // ErrPlaceholder is what the check of a number or a fraction gives when its key or a trap value
 // holds the placeholder of a template: the check is a template's, and an instance of it replaces
 // the placeholder with a number.
@@ -64,7 +60,7 @@ var ErrPlaceholder = errors.New("the check holds the placeholder of a template, 
 const valueName = "value"
 
 // AnswerSlot is an answer slot of an item as its check reads it: its binding as the format writes
-// it — anywhere, sheet, zone, choice or box — its check, and, when it is bound choice, its
+// it — anywhere, zone, choice, widget or box — its check, and, when it is bound choice, its
 // options, of which the learner taps one.
 type AnswerSlot struct {
 	Binding string
@@ -114,8 +110,7 @@ type ItemVerdict struct {
 // OfItem gives the verdict of an item on the values read in its answer slots, one for each, in the
 // order of AnswerSlots: a value as it is written, or nil when nothing was read. An error gives no
 // verdict: ctx is done, the item has no answer slots, the values are not one for each answer slot,
-// or OfSlot gives one for an answer slot — ErrNoVerdict for an item that a rubric checks, and the
-// error of ctx when it stops a predicate as it runs.
+// or OfSlot gives one for an answer slot — the error of ctx when it stops a predicate as it runs.
 func OfItem(ctx context.Context, item formatv0.Item, values []*string) (ItemVerdict, error) {
 	if err := ctx.Err(); err != nil {
 		return ItemVerdict{}, fmt.Errorf("verdict: %w", err)
@@ -148,13 +143,13 @@ func OfItem(ctx context.Context, item formatv0.Item, values []*string) (ItemVerd
 // An error gives no verdict: ctx is done before the verdict, or stops a predicate as it runs — a
 // predicate that its limit of steps, the clock or a panic stopped first, or that ended, gives its
 // verdict; the value is not UTF-8; the check is one that the format does not take — its kind is
-// none of the five, a number, a fraction or a choice has no key, the key of a number or a fraction
-// is not in its notation, it or a trap value holds the placeholder of a template, ErrPlaceholder, a
-// choice has no options, or a predicate no expression; or the check is a rubric, ErrNoVerdict. A
-// check that breaks a rule of the format that the check sees itself — a key that is none of the
-// options, two options alike, a key of a fraction in lowest terms that can be reduced, a trap value
-// that is not wrong, a predicate that is no expression of the dialect — still gives its verdict, so
-// that the check of a module reads those rules by it.
+// none of the format's, a check of state, which OfState reads, ErrNotState, a number, a fraction or
+// a choice has no key, the key of a number or a fraction is not in its notation, it or a trap value
+// holds the placeholder of a template, ErrPlaceholder, a choice has no options, or a predicate no
+// expression. A check that breaks a rule of the format that the check sees itself — a key that is
+// none of the options, two options alike, a key of a fraction in lowest terms that can be reduced, a
+// trap value that is not wrong, a predicate that is no expression of the dialect — still gives its
+// verdict, so that the check of a module reads those rules by it.
 func OfSlot(ctx context.Context, slot AnswerSlot, value *string) (SlotVerdict, error) {
 	if err := ctx.Err(); err != nil {
 		return SlotVerdict{}, fmt.Errorf("verdict: %w", err)
@@ -169,8 +164,7 @@ func OfSlot(ctx context.Context, slot AnswerSlot, value *string) (SlotVerdict, e
 // Same says whether the check of an answer slot compares two values equal, as it compares a value
 // with a trap value, after the same normalization: for a choice, the same normal form, an option or
 // not, empty too; for a number and a fraction, two values in the kind's notation, of one value; for
-// a predicate, the same integer. A rubric compares nothing, and a value that is not UTF-8 is equal
-// to none.
+// a predicate, the same integer. A value that is not UTF-8 is equal to none.
 //
 // A value out of a number's notation is equal to nothing here. The joining of two readings joins
 // such values by their normal forms, NormalForm, and keeps apart a value out of the notation from
@@ -190,8 +184,9 @@ func Same(slot AnswerSlot, a, b string) bool {
 // when it is the key's or an option's, or, with notation: word, one word of letters; for a number,
 // a fraction and a predicate, steps 1 to 7, with a number's units dropped, in the notation when the
 // kind takes what is left; for a time, steps 1 to 5 with the spaces at either end dropped, in the
-// notation when it is a time read. An empty form is blank, and in no notation. A rubric normalizes
-// nothing: the form is the value as it is, in no notation, and so is a value that is not UTF-8.
+// notation when it is a time read. An empty form is blank, and in no notation. A check of state
+// normalizes nothing: the form is the value as it is, in no notation, and so is a value that is not
+// UTF-8.
 // The joining of two readings compares the values out of the notation by it.
 func NormalForm(slot AnswerSlot, value string) (form string, inNotation bool) {
 	if !utf8.ValidString(value) {
@@ -241,8 +236,8 @@ func (s AnswerSlot) verdict(ctx context.Context, value *string) (SlotVerdict, er
 		return s.timeVerdict(value)
 	case formatv0.CheckKindPredicate:
 		return s.predicateVerdict(ctx, sandbox.Predicate, value)
-	case formatv0.CheckKindRubric:
-		return SlotVerdict{}, ErrNoVerdict
+	case formatv0.CheckKindState:
+		return SlotVerdict{}, ErrNotState
 	}
 	return SlotVerdict{}, fmt.Errorf("the check kind %q is none of the format's", c.Kind)
 }

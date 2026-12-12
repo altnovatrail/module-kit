@@ -23,23 +23,29 @@ type row struct {
 
 // The parts of the layout and the files of the module's folder that the rules read by name.
 const (
-	partManifest    = "manifest"
-	partSkillGraph  = "skill-graph"
-	partTraps       = "traps"
-	partTechniques  = "techniques"
-	partSteps       = "solving-steps"
-	partReadingList = "reading-list"
-	partTask        = "task"
-	partLesson      = "lesson"
-	manifestPath    = "manifest.yaml"
-	skillGraphPath  = "skill-graph.yaml"
-	trapsPath       = "traps.yaml"
-	techniquesPath  = "techniques.yaml"
-	stepsPath       = "solving-steps.yaml"
-	readingListPath = "reading-list.yaml"
-	licensePath     = "LICENSE"
-	noticePath      = "NOTICE"
-	mediaFolder     = "media/"
+	partManifest     = "manifest"
+	partSkillGraph   = "skill-graph"
+	partTraps        = "traps"
+	partTechniques   = "techniques"
+	partClasses      = "classes"
+	partSteps        = "solving-steps"
+	partReadingList  = "reading-list"
+	partMemo         = "memo"
+	partTask         = "task"
+	partLesson       = "lesson"
+	partSceneVectors = "scene-vectors"
+	manifestPath     = "manifest.yaml"
+	skillGraphPath   = "skill-graph.yaml"
+	trapsPath        = "traps.yaml"
+	techniquesPath   = "techniques.yaml"
+	classesPath      = "classes.yaml"
+	stepsPath        = "solving-steps.yaml"
+	readingListPath  = "reading-list.yaml"
+	memoPath         = "memo.yaml"
+	licensePath      = "LICENSE"
+	noticePath       = "NOTICE"
+	mediaFolder      = "media/"
+	widgetsFolder    = "widgets/"
 	// The path of the module's folder itself, as fs.FS names its root.
 	moduleFolder = "."
 )
@@ -51,11 +57,15 @@ var layout = []row{
 	{skillGraphPath, partSkillGraph},
 	{trapsPath, partTraps},
 	{techniquesPath, partTechniques},
+	{classesPath, partClasses},
 	{stepsPath, partSteps},
 	{readingListPath, partReadingList},
+	{memoPath, partMemo},
 	{"tasks/<id>.yaml", partTask},
 	{"lessons/<id>.yaml", partLesson},
+	{"scene-vectors/<id>.yaml", partSceneVectors},
 	{mediaFolder + "<path>", ""},
+	{widgetsFolder + "<path>", ""},
 	{"eval/<path>", ""},
 	{licensePath, ""},
 	{noticePath, ""},

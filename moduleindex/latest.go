@@ -22,17 +22,28 @@ var ErrLatest = errors.New("not an index of a release at or after the release's"
 // index it gives is then the version that the page of samples of canvas takes of a module, as the
 // CLI's open does.
 //
-// Every later index keeps every entry as it was, and a withdrawal with its reason
-// (module-index.entries-kept, module-index.known-withdrawals). So an entry of release that latest
-// lacks, holds otherwise or does not keep withdrawn, of a module or of a course, gives ErrLatest, and so latest from a release
-// before release's does too; an entry of latest that release lacks, of a later release, is left
-// out. latest may be release itself. Neither index is changed.
+// Every later index keeps every entry of a module or a course that it still names as it was, and a
+// withdrawal with its reason (module-index.entries-kept, module-index.known-withdrawals); a module or
+// a course that latest no longer names has left modules, and is left out with every version, as
+// there is nothing of it to show. An index has no release of its own, so an index built before a
+// module came is told from one after it left only by the versions of the modules both name: the
+// caller gives as latest the index of the newest release it fetched. So an entry of release that
+// latest lacks while it names its module or course, holds otherwise or does not keep withdrawn gives
+// ErrLatest, and so does a latest that names no module and no course, which no release builds; an
+// entry of latest that release lacks, of a later release, is left out. latest may be release itself.
+// Neither index is changed.
 func WithLatest(release, latest formatv0.ModuleIndex) (formatv0.ModuleIndex, error) {
+	if len(latest.Modules) == 0 && len(latest.Courses) == 0 {
+		return formatv0.ModuleIndex{}, fmt.Errorf("moduleindex: the newest index names no module and no course: %w", ErrLatest)
+	}
 	merged := formatv0.ModuleIndex{
 		ModuleFormatVersion: release.ModuleFormatVersion,
 		Modules:             make(map[formatv0.ModuleID]map[formatv0.ModuleVersion]formatv0.Entry, len(release.Modules)),
 	}
 	for _, id := range slices.Sorted(maps.Keys(release.Modules)) {
+		if _, named := latest.Modules[id]; !named {
+			continue
+		}
 		versions := release.Modules[id]
 		merged.Modules[id] = make(map[formatv0.ModuleVersion]formatv0.Entry, len(versions))
 		for _, version := range slices.Sorted(maps.Keys(versions)) {
@@ -49,6 +60,9 @@ func WithLatest(release, latest formatv0.ModuleIndex) (formatv0.ModuleIndex, err
 		}
 	}
 	for _, id := range slices.Sorted(maps.Keys(release.Courses)) {
+		if _, named := latest.Courses[id]; !named {
+			continue
+		}
 		for _, version := range slices.Sorted(maps.Keys(release.Courses[id])) {
 			entry := release.Courses[id][version]
 			if later, ok := latest.Courses[id][version]; !ok || !reflect.DeepEqual(entry, later) {

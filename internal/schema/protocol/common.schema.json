@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://altnovatrail.github.io/spec/widget-protocol/1.3/common.schema.json",
+  "title": "Common definitions of the widget protocol",
+  "description": "The definitions the messages to the widget and to the host share: the versions of the protocol and of the state, the seed, the mode, the interface's settings, names and codes, and the parts of a widget with their boxes and its size.",
+  "$defs": {
+    "protocol_version": {
+      "description": "A version of the widget protocol, MAJOR.MINOR, written as a string: \"1.0\". Its major version 0 was the draft of widgets, which no side of this protocol takes.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
+    },
+    "state_version": {
+      "description": "A version of the widget's state: 0 for the scene as given, and one more with each change of the state a check may read.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "seed": {
+      "description": "The widget's seed: an unsigned integer of 64 bits, from 0 to 18446744073709551615, in decimal digits with no leading zero, since a number of JSON read by JavaScript cannot hold it.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,18}|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|18446744073709550[0-9]{3}|18446744073709551[0-5][0-9]{2}|1844674407370955160[0-9]|1844674407370955161[0-4]|18446744073709551615)$"
+    },
+    "mode": {
+      "description": "The mode the widget stands in: child, the AI's handles held to the learner's rights; or grown_up, behind the grown-ups' PIN.",
+      "enum": [
+        "child",
+        "grown_up"
+      ]
+    },
+    "language_tag": {
+      "description": "The interface language as a BCP 47 tag (RFC 5646) of a language subtag, an optional script and an optional region, each in the letter case of the registry: \"en\", \"ru\", \"pt-BR\".",
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$"
+    },
+    "theme": {
+      "description": "The interface's theme, light or dark.",
+      "enum": [
+        "light",
+        "dark"
+      ]
+    },
+    "name": {
+      "description": "A name in snake_case: a widget kind's, a handle's, a scene's in a lesson's segment.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+    },
+    "kind_version": {
+      "description": "A version of a widget kind's scene schema, MAJOR.MINOR, as the schema's $id names it: \"2.0\".",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,3})\\.(0|[1-9][0-9]{0,3})$"
+    },
+    "code": {
+      "description": "A short code in kebab-case for a program to read: why a handle was refused, why a widget failed.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+      "maxLength": 64
+    },
+    "part_id": {
+      "description": "A part's ID, which the kind derives from the scene and the state alone, so that a lesson and a handle can name it: for cells a cell, \"B3\", or a line, \"v2\".",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+    },
+    "part": {
+      "description": "A part of the widget that the host may mark and a handle may highlight.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The part's ID.",
+          "$ref": "#/$defs/part_id"
+        },
+        "label": {
+          "description": "The part's name for a screen reader and the log of calls, in the interface language.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "box": {
+          "description": "The part's box.",
+          "$ref": "#/$defs/box",
+          "unevaluatedProperties": false
+        },
+        "outline": {
+          "description": "Its outline where a box is too coarse — the faces in sight of a part the kind draws in depth, whose box overlaps its neighbours', or a piece of a figure that is no rectangle: one polygon or more in the widget's CSS pixels, within the box, each of an area above 0 and overlapping none of the others. A part with an outline is read against it, not its box: its middle is the centroid of its polygons, their areas taken together, and a point lies on it when it lies within one of them.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/polygon"
+          }
+        },
+        "changed": {
+          "description": "The state's version at which the part last changed; a mark made for version v holds on to it while this is at most v.",
+          "$ref": "#/$defs/state_version"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "box",
+        "changed"
+      ]
+    },
+    "box": {
+      "description": "A rectangle in the widget's CSS pixels, from the top left corner of its document.",
+      "type": "object",
+      "properties": {
+        "x": {
+          "description": "Its left edge.",
+          "type": "number"
+        },
+        "y": {
+          "description": "Its top edge.",
+          "type": "number"
+        },
+        "width": {
+          "description": "Its width.",
+          "type": "number",
+          "minimum": 0
+        },
+        "height": {
+          "description": "Its height.",
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ]
+    },
+    "polygon": {
+      "description": "A polygon in the widget's CSS pixels: its corners in order round it, the last joined to the first, its sides crossing none of the others.",
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 32,
+      "items": {
+        "$ref": "#/$defs/point",
+        "unevaluatedProperties": false
+      }
+    },
+    "point": {
+      "description": "A point in the widget's CSS pixels, from the top left corner of its document.",
+      "type": "object",
+      "properties": {
+        "x": {
+          "description": "Its distance from the left edge.",
+          "type": "number"
+        },
+        "y": {
+          "description": "Its distance from the top edge.",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ]
+    },
+    "size": {
+      "description": "The size the widget wants: its proportions, or its height at a given width.",
+      "type": "object",
+      "properties": {
+        "ratio": {
+          "description": "The proportions, the width over the height.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "width": {
+          "description": "A width in CSS pixels, at which the widget wants the height beside it.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "description": "The height in CSS pixels the widget wants at that width.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "ratio"
+          ]
+        },
+        {
+          "required": [
+            "width",
+            "height"
+          ]
+        }
+      ],
+      "dependentRequired": {
+        "width": [
+          "height"
+        ],
+        "height": [
+          "width"
+        ]
+      }
+    },
+    "file_digest": {
+      "description": "A file's digest, as the listing of a module's device part names a file: sha256: and the SHA-256 of its bytes in 64 lowercase hexadecimal digits.",
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  }
+}

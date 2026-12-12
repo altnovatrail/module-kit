@@ -32,6 +32,10 @@ const (
 	gapsLadder    = "tasks/gaps-ladder-1.yaml"
 	daysLesson    = "lessons/days-and-dates.yaml"
 	gapsLesson    = "lessons/gaps-and-posts.yaml"
+	fenceLesson   = "lessons/posts-on-a-fence.yaml"
+	cardsHTML     = "widgets/cards.html"
+	cardsBundle   = "widgets/cards.bundle.json"
+	cardsHandles  = "widgets/cards.handles.json"
 	campSkills    = "skills:\n  primary: [time-calendar]\n"
 	campItem      = "items:\n  - answer_slots:\n"
 	campSolution  = "leak_phrases:"
@@ -45,10 +49,6 @@ const (
 
 // A picture of a statement whose file the module does not have.
 const missingPicture = "  - picture: pictures/missing.png\n    alt: Nothing.\n    width: 10\n    height: 10\n"
-
-// The essay of the examples of a task, on a skill of base and in its band.
-var essay = file(replaced(string(examplePart("task", "essay").Data),
-	"primary: [paragraphs, endings]\n  supporting: [writing-a-first-sentence]", "primary: [counting-gaps]", "band: whole-essays", "band: grades-3-4"))
 
 // The cases hold each rule of a task and of a lesson at each place it is broken, on a whole module.
 var taskCases = []struct {
@@ -86,12 +86,8 @@ var taskCases = []struct {
 			"skills:\n  primary: [time-clocks]", "skills:\n  primary: [time-calendar]", "band: grades-1-2", "band: grades-3-4",
 			"pictures/clock-quarter-past-three.png", "pictures/fence-posts-and-gaps.png", "trap: answered-other-question", "trap: off-by-one")),
 	}), []string{"tasks/clock-walk-1.yaml #/items/1/answer_slots/0/zone task.zones", "tasks/clock-walk-1.yaml #/items/1/answer_slots/0/zone task.zones"}},
-	{"a verdict on a skill of rubrics", module(fstest.MapFS{"skill-graph.yaml": edit("skill-graph.yaml", timeGraph, strings.Replace(timeGraph, "verdict", "rubric", 1))}),
-		[]string{campDays + " #/skills/primary/0 task.assessability"}},
 	{"a skill not assessed as primary, named once for every item", module(fstest.MapFS{"skill-graph.yaml": edit("skill-graph.yaml", gapsGraph, strings.Replace(gapsGraph, "verdict", "none", 1))}),
 		[]string{gapsLadder + " #/skills/primary/0 task.assessability"}},
-	{"a rubric on a skill of verdicts", module(fstest.MapFS{"tasks/undiscovered-island-1.yaml": essay}),
-		[]string{"tasks/undiscovered-island-1.yaml #/skills/primary/0 task.assessability"}},
 	{"a lesson of skills that the skill graph does not have, of a task it does not train and of one the module does not have", module(fstest.MapFS{
 		daysLesson: edit(daysLesson, "skills: [time-calendar]", "skills: [counting-gaps, gone]", "  - task: camp-days-1\n", "  - task: camp-days-1\n  - task: missing\n"),
 	}), []string{daysLesson + " #/segments/1/task lesson.task-skills", daysLesson + " #/segments/2/task lesson.known-tasks", daysLesson + " #/skills/1 lesson.known-skills"}},
@@ -190,9 +186,7 @@ func TestTaskRuleMessages(t *testing.T) {
 		"task.age-categories: the age category adult is none of the manifest's audience.age_categories",
 		"task.zones: the zone goes past the sheet of 1000 × 1400 units",
 		"task.zones: the zone overlaps the zone at #/items/0/answer_slots/0/zone",
-		"task.assessability: the primary skill time-calendar is of the assessability rubric, and a kind with a verdict checks the item at #/items/0",
 		"task.assessability: the primary skill counting-gaps is of the assessability none, and a kind with a verdict checks the item at #/items/0",
-		"task.assessability: the primary skill counting-gaps is of the assessability verdict, and a rubric checks the item at #/items/0",
 		"lesson.known-skills: the lesson teaches the skill gone, which the skill graph does not have",
 		"lesson.known-skills: the lesson teaches the skill time-calendar, and the module has no skill graph",
 		"lesson.known-tasks: the task missing is no task of the module: it has no file tasks/missing.yaml",
@@ -209,37 +203,19 @@ func TestTaskRuleMessages(t *testing.T) {
 	}
 }
 
-// A module whose only item with a verdict is a box of a workbook has rung templates too, and a cycle
-// of the skill graph gives no order of lessons to break: lesson.order waits for the graph.
+// A cycle of the skill graph gives no order of lessons to break: lesson.order waits for the graph.
 func TestReviewedCases(t *testing.T) {
-	workbook := replaced(string(examplePart("task", "workbook-page").Data), "primary: [times-tables]", "primary: [counting-gaps]",
-		"primary: [division-with-remainder]", "primary: [time-calendar]", "band: grade-3", "band: grades-3-4")
-	for _, trap := range []string{"times-table-slip", "wrong-operation", "reversed-comparison", "remainder-too-big"} {
-		workbook = strings.ReplaceAll(workbook, "trap: "+trap, "trap: off-by-one")
+	report, err := Check(context.Background(), module(fstest.MapFS{
+		"skill-graph.yaml": edit("skill-graph.yaml", gapsGraph, strings.Replace(gapsGraph, "    assessability", "    prerequisites: [time-calendar]\n    assessability", 1)),
+	}))
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, c := range []struct {
-		name    string
-		fsys    fstest.MapFS
-		refused []string
-	}{
-		{"boxes with a verdict and no rung templates", module(fstest.MapFS{
-			manifestPath: file(manifest[:strings.Index(manifest, "rung_templates:")]),
-			campDays:     nil, gapsLadder: nil, daysLesson: nil, gapsLesson: nil,
-			"tasks/tables-and-division-1.yaml": file(workbook),
-		}), []string{"manifest.yaml # manifest.rung-templates"}},
-		{"a cycle of skills under two lessons", module(fstest.MapFS{
-			"skill-graph.yaml": edit("skill-graph.yaml", gapsGraph, strings.Replace(gapsGraph, "    assessability", "    prerequisites: [time-calendar]\n    assessability", 1)),
-		}), []string{
-			"skill-graph.yaml #/skills/counting-gaps/prerequisites skill-graph.acyclic",
-			"skill-graph.yaml #/skills/time-calendar/prerequisites skill-graph.acyclic",
-		}},
-	} {
-		report, err := Check(context.Background(), c.fsys)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if got := shortReport(report); !slices.Equal(got, c.refused) {
-			t.Errorf("%s: refused by\n%s\nwant\n%s\nreport:\n%s", c.name, strings.Join(got, "\n"), strings.Join(c.refused, "\n"), report)
-		}
+	want := []string{
+		"skill-graph.yaml #/skills/counting-gaps/prerequisites skill-graph.acyclic",
+		"skill-graph.yaml #/skills/time-calendar/prerequisites skill-graph.acyclic",
+	}
+	if got := shortReport(report); !slices.Equal(got, want) {
+		t.Errorf("refused by\n%s\nwant\n%s\nreport:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"), report)
 	}
 }

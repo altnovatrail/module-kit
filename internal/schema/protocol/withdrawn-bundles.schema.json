@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://altnovatrail.github.io/spec/widget-protocol/1.3/withdrawn-bundles.schema.json",
+  "title": "The withdrawn bundles",
+  "description": "The bundles of widget kinds that releases of widgets have withdrawn, withdrawn-bundles.json of each release: cumulative, every entry of the release before it kept as it was and in its place, this release's own withdrawals last. A withdrawal is never undone. A host loads no bundle it names, and the build of the module index carries each withdrawal to the module versions whose packages pin the bundle.",
+  "type": "object",
+  "properties": {
+    "withdrawn": {
+      "description": "The withdrawn bundles, the oldest withdrawal first, each digest named once.",
+      "type": "array",
+      "items": {
+        "description": "A withdrawn bundle.",
+        "$ref": "#/$defs/withdrawal",
+        "unevaluatedProperties": false
+      }
+    }
+  },
+  "required": ["withdrawn"],
+  "unevaluatedProperties": false,
+  "$defs": {
+    "withdrawal": {
+      "description": "One bundle a release of widgets published, and why it no longer reaches learners.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "description": "The widget kind of the bundle.",
+          "$ref": "common.schema.json#/$defs/name"
+        },
+        "kind_version": {
+          "description": "The version of the kind's scene schema the bundle reads, as its ready and its bundle's file name it.",
+          "$ref": "common.schema.json#/$defs/kind_version"
+        },
+        "digest": {
+          "description": "The bundle's digest, as its bundle's file and the listing of a module's device part name it.",
+          "$ref": "common.schema.json#/$defs/file_digest"
+        },
+        "reason": {
+          "description": "Why it is withdrawn, a reason of withdrawal of the module index: dangerous_bundle, the kind's code harms the device or the learner while the verdicts beside it stand; wrong_key, its rules or solver led to wrong verdicts; answer_leak, it shows a solution where child mode forbids it; unsuitable_content, its drawings or animations do not suit the learners it may reach.",
+          "enum": ["dangerous_bundle", "wrong_key", "answer_leak", "unsuitable_content"]
+        }
+      },
+      "required": ["kind", "kind_version", "digest", "reason"]
+    }
+  }
+}

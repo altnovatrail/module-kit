@@ -294,7 +294,6 @@ func TestKeyOf(t *testing.T) {
 		{formatv0.Check{Kind: formatv0.CheckKindFraction, Key: new("-3/6")}, "1/2"},
 		{formatv0.Check{Kind: formatv0.CheckKindFraction, Key: new("7")}, ""},
 		{formatv0.Check{Kind: formatv0.CheckKindNumber, Key: new("07")}, ""},
-		{formatv0.Check{Kind: formatv0.CheckKindRubric}, ""},
 		{formatv0.Check{Kind: formatv0.CheckKindPredicate, Key: new("7")}, ""},
 	} {
 		n, ok := keyOf(c.check)

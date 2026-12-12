@@ -43,7 +43,20 @@ func ReadingList(part formatv0.ReadingList) (open.ReadingList, error) {
 	return of[open.ReadingList]("reading-list", part)
 }
 
-// Lesson gives the open view of a lesson, as Manifest does of a manifest.
+// Classes gives the open view of a class catalog, as Manifest does of a manifest: without the tools
+// and the traps of each class, which would tell what solves its tasks.
+func Classes(part formatv0.Classes) (open.Classes, error) {
+	return of[open.Classes]("classes", part)
+}
+
+// Memo gives the open view of a memo, as Manifest does of a manifest: every field of the memo is
+// open, so its open view is the memo whole.
+func Memo(part formatv0.Memo) (open.Memo, error) {
+	return of[open.Memo]("memo", part)
+}
+
+// Lesson gives the open view of a lesson, as Manifest does of a manifest: the keys of its scenes and
+// of the goals of its steps are closed.
 func Lesson(part formatv0.Lesson) (open.Lesson, error) {
 	return of[open.Lesson]("lesson", part)
 }

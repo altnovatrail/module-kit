@@ -204,7 +204,7 @@ ci-lint:
 # of a test's name, and a case's name is its path in spec. A package whose tests come to do so
 # too goes into CLOCK_PACKAGES.
 CLOCK_PACKAGES := "./internal/sandbox ./verdict"
-PREDICATE_CASES := '^TestVectors$/^format$/^vectors$/^verdicts$/^predicate$'
+PREDICATE_CASES := '^TestVectors$/^format$/^vectors$/^verdicts$/^(predicate|state)$'
 
 # The coverage goes into coverage/go.out, one Go profile, which the job coverage of .github's shared
 # go.yml sends to Codecov, as "Go / coverage". Go counts statements and leaves the

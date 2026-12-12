@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.6/common.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.7/common.schema.json",
   "title": "Common definitions",
   "description": "The definitions that the parts of a module share: the format version, IDs and versions, languages, the license, age categories, school grades, subjects, areas, the paths of media files and pictures, texts, the parts of a text that the learner reads, a canvas, and a rectangle of the handwriting sheet.",
   "$defs": {
@@ -16,7 +16,7 @@
       "not": {
         "pattern": "(^|/)(con|prn|aux|nul|com[1-9]|lpt[1-9])(/|$)"
       },
-      "description": "The ID of a module, <publisher>/<name>, each a name in kebab-case that begins with a letter: novatrail/olympiad-math. The publisher owns the namespace its modules' names are in. Neither name is one that Windows reserves for a device, such as con or lpt1, since an ID may name a folder."
+      "description": "The ID of a module, <publisher>/<name>, each a name in kebab-case that begins with a letter: example/number-puzzles. The publisher owns the namespace its modules' names are in. Neither name is one that Windows reserves for a device, such as con or lpt1, since an ID may name a folder."
     },
     "module_version": {
       "type": "string",
@@ -47,6 +47,10 @@
     "technique_id": {
       "$ref": "#/$defs/local_id",
       "description": "The local ID of a technique."
+    },
+    "class_id": {
+      "$ref": "#/$defs/local_id",
+      "description": "The local ID of a class of problems."
     },
     "lesson_id": {
       "$ref": "#/$defs/local_id",
@@ -100,6 +104,61 @@
         "science"
       ],
       "description": "The code of an area: a group of skills of any subject that the cognitive map shows together, of the closed list that format/areas.yaml gives a title in each language of the interface."
+    },
+    "glyph": {
+      "enum": [
+        "star",
+        "checklist",
+        "scales",
+        "die",
+        "clock",
+        "back-arrow",
+        "pigeonholes",
+        "checkerboard",
+        "trophy",
+        "medal",
+        "puzzle",
+        "bulb",
+        "summit",
+        "clipboard",
+        "compass",
+        "signpost",
+        "entrance"
+      ],
+      "description": "The code of a glyph: a line drawing of the closed list that format/icons.yaml draws, which an icon shows."
+    },
+    "colour": {
+      "enum": [
+        "blue",
+        "grey",
+        "pink",
+        "orange",
+        "green",
+        "teal",
+        "indigo",
+        "purple"
+      ],
+      "description": "The code of an icon colour of the closed list that format/icons.yaml gives: the gradient an icon stands on, and its ink on white."
+    },
+    "icon": {
+      "type": "object",
+      "properties": {
+        "glyph": {
+          "$ref": "#/$defs/glyph",
+          "description": "The glyph the icon shows, white on its colour.",
+          "x-open": true
+        },
+        "colour": {
+          "$ref": "#/$defs/colour",
+          "description": "The icon colour the glyph stands on.",
+          "x-open": true
+        }
+      },
+      "required": [
+        "glyph",
+        "colour"
+      ],
+      "description": "The icon of a module or of a course: a glyph of the closed list on a colour of it, which the learner's app draws on its tile in place of the first letter of its title."
     },
     "media_path": {
       "type": "string",
@@ -205,6 +264,42 @@
       },
       "description": "A part of a text that the learner reads — a statement, a solution, the statement of a worked example, or a paragraph or a picture of an explanation, which the lesson's own explanation_part repeats: a paragraph, or a picture with what it shows and its size."
     },
+    "picture": {
+      "type": "object",
+      "properties": {
+        "picture": {
+          "$ref": "#/$defs/picture_path",
+          "description": "The picture, by its path from media/.",
+          "x-open": true
+        },
+        "alt": {
+          "type": "string",
+          "description": "What the picture shows, in words: a screen reader reads it, and it stands in the picture's place until the picture comes. Empty for a picture that only decorates.",
+          "x-open": true
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "The width the picture is shown at, in CSS px; narrower when the text it stands in is.",
+          "x-open": true
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "The height the picture is shown at, in CSS px, in proportion to its width.",
+          "x-open": true
+        }
+      },
+      "required": [
+        "picture",
+        "alt",
+        "width",
+        "height"
+      ],
+      "description": "A picture alone, beside a text: its path from media/, what it shows and its size, as a picture of a statement has them."
+    },
     "canvas": {
       "type": "object",
       "properties": {
@@ -305,6 +400,17 @@
         "height"
       ],
       "description": "A rectangle of the handwriting sheet, in its units of 1000 × 1400 from the top left corner."
+    },
+    "widget_name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,63}$",
+      "description": "A name in snake_case, as the widget protocol names it: a widget kind's, a handle's, a scene's in an interactive segment."
+    },
+    "scene_schema": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9999,
+      "description": "The major version of a widget kind's scene schema: the major part of the kind_version of its bundle."
     }
   }
 }

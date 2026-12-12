@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.6/page-vector.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.7/page-vector.schema.json",
   "title": "Page vector",
   "description": "A test vector of the workbook's page: the lines of a task's items, as the open view holds them, and either the page that the layout makes of them or the item at whose row it has no room. An implementation lays the page out by format/page.yaml and gets exactly these.",
   "type": "object",

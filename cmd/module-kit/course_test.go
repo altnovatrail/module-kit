@@ -34,7 +34,7 @@ func TestCheckCourse(t *testing.T) {
 		file := courseFile(t, name)
 		var stdout, stderr bytes.Buffer
 		status := run(context.Background(), []string{"check-course", file}, &stdout, &stderr)
-		if want := file + ": the course breaks no rule of the format 0.6\n"; status != statusAccepted || stdout.String() != want || stderr.Len() > 0 {
+		if want := file + ": the course breaks no rule of the format 0.7\n"; status != statusAccepted || stdout.String() != want || stderr.Len() > 0 {
 			t.Errorf("%s: status %d, stdout %q, stderr %q; want 0 and %q", name, status, stdout.String(), stderr.String(), want)
 		}
 	}
@@ -49,7 +49,7 @@ func TestCheckCourse(t *testing.T) {
 		status := run(context.Background(), []string{"check-course", file}, &stdout, &stderr)
 		lines := strings.Split(strings.TrimSuffix(stdout.String(), "\n"), "\n")
 		if status != statusRefused || len(lines) != 2 || stderr.Len() > 0 || !strings.HasPrefix(lines[0], file+" #/grades/") ||
-			!strings.Contains(lines[0], ": "+rule+": ") || lines[1] != file+": the format 0.6 refuses the course: 1 breach" {
+			!strings.Contains(lines[0], ": "+rule+": ") || lines[1] != file+": the format 0.7 refuses the course: 1 breach" {
 			t.Errorf("%s: status %d, stdout %q, stderr %q; want 1 and a breach of %s", name, status, stdout.String(), stderr.String(), rule)
 		}
 	}

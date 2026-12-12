@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://altnovatrail.github.io/spec/format/0.7/mark-vector.schema.json",
+  "title": "Mark vector",
+  "description": "A test vector of the reading of marks, vectors/marks/<case>.yaml: the words of a step's statement and the learner's strokes, in the paper's units, and the words that the strokes mark. It describes no part of a module.",
+  "type": "object",
+  "properties": {
+    "words": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/word",
+        "unevaluatedProperties": false,
+        "description": "A word."
+      },
+      "minItems": 1,
+      "description": "The words of the statement that the strokes are read against, each ID once."
+    },
+    "strokes": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/point"
+        },
+        "minItems": 1,
+        "description": "A stroke: its points in the order they were written."
+      },
+      "minItems": 1,
+      "description": "The learner's strokes, in the order they were drawn."
+    },
+    "marked": {
+      "type": "array",
+      "items": {
+        "$ref": "lesson.schema.json#/$defs/place_id",
+        "description": "A word, by its ID."
+      },
+      "uniqueItems": true,
+      "description": "Every word that the strokes mark, each once, in any order."
+    }
+  },
+  "required": [
+    "words",
+    "strokes",
+    "marked"
+  ],
+  "unevaluatedProperties": false,
+  "$defs": {
+    "word": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "lesson.schema.json#/$defs/place_id",
+          "description": "The word's ID."
+        },
+        "box": {
+          "$ref": "#/$defs/box",
+          "unevaluatedProperties": false,
+          "description": "Its box."
+        }
+      },
+      "required": [
+        "id",
+        "box"
+      ],
+      "description": "A word of the step's statement as the reading takes it: its ID and its box."
+    },
+    "box": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number",
+          "description": "Its left edge."
+        },
+        "y": {
+          "type": "number",
+          "description": "Its top edge."
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Its width."
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Its height."
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "description": "A rectangle in the paper's units, from its top left corner."
+    },
+    "point": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "A point in the paper's units, [x, y]: its distance from the left edge, then from the top edge."
+    }
+  }
+}

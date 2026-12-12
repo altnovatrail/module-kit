@@ -35,7 +35,7 @@ const (
 
 // Rules lists the rules of the module index, in the order the format lists them.
 var Rules = []string{RuleEntriesKept, RuleOnePackage, RuleKnownWithdrawals, RuleVersionAbove, RuleOneCourse, RuleCourseVersion,
-	RuleCourseModules, RuleCourseID}
+	RuleCourseModules, RuleCourseID, RuleBundlesNotWithdrawn}
 
 // The reasons Build builds no index other than the rules of the index, which its error wraps.
 var (
@@ -48,7 +48,8 @@ var (
 	// ErrRelease is a release of which no index can be built: a tag that is not one of a release of
 	// modules, withdrawals not in the form of $defs/withdrawals, a package that package
 	// modulepackage did not build or read, a course that package course does not accept, or no
-	// version at all to name.
+	// version at all to name, or a version that pins a widget bundle with no list of withdrawn
+	// bundles.
 	ErrRelease = errors.New("not a release whose index can be built")
 )
 
@@ -62,18 +63,23 @@ type Release struct {
 	First    bool
 	// Tag is the tag of the release, vX.Y.Z, which each new entry names.
 	Tag formatv0.Release
-	// Packages are the packages of the release, as package modulepackage built or read them. A
-	// release may build every module or only those that changed: a package of a version that the
-	// previous index names keeps its entry.
+	// Packages are the packages of the release, as package modulepackage built or read them: one of
+	// every module the release holds, since a module it builds none of has left modules. A package of
+	// a version that the previous index names keeps its entry.
 	Packages []*modulepackage.Package
 	// Withdrawals are the versions that the release withdraws from publication, by module ID and
 	// version, each with its reason, as $defs/withdrawals of module-index.schema.json gives them.
 	// A release that withdraws none has nil.
 	Withdrawals formatv0.Withdrawals
 	// Courses are the course files of the release, each as package course reads it: the value of
-	// the file, with no default filled in. A release may hold the files of every course or only of
-	// those that changed: a course file of a version that the previous index names keeps its entry.
+	// the file, with no default filled in: one of every course the release publishes, since a course
+	// it holds no file of leaves the index. A course file of a version that the previous index names
+	// keeps its entry.
 	Courses []formatv0.Course
+	// WithdrawnBundles is the list of withdrawn bundles of the release of widgets that the modules
+	// pin, as ReadWithdrawnBundles reads it: nil when the build is given none, which a release
+	// whose index names no version that pins a widget bundle may be.
+	WithdrawnBundles *WithdrawnBundles
 }
 
 // A Breach is a rule of the module index that the build of a release breaks, at the version of a
@@ -106,11 +112,13 @@ func (r *Refusal) Error() string {
 
 // Build builds the module index of a release by the format version module-kit reads,
 // FormatVersion of package module, and gives its file, module-index.json: the canonical text of the
-// index. Every entry of the previous index stands in the new one as it was; a
+// index. Every entry of the previous index of a module that the release builds a package of stands
+// in the new one as it was, and a module it builds none of has left modules, its entries with it; a
 // package of a version that the previous index names keeps that entry, its release among it; every
 // other package gets a new entry, which names the release's tag; the courses go the same way, every
-// course entry of the previous index kept and a course file of a version that it does not name given
-// a new entry; and last, the release's withdrawals are marked.
+// course entry of the previous index of a course that the release holds a file of kept, the others
+// gone, and a course file of a version that it does not name given a new entry; the release's withdrawals are marked; and last, the withdrawn bundles are carried to
+// every entry not withdrawn that pins one.
 //
 // A release that breaks a rule of the index gives a *Refusal, with every breach in the order of the
 // module or course, the version and the rule; the build is refused, rather than an index built without what
@@ -138,7 +146,11 @@ func Build(r Release) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	modules := previous.Modules
+	modules := held(previous.Modules, func(yield func(formatv0.ModuleID)) {
+		for _, p := range packages {
+			yield(p.id)
+		}
+	})
 	// The versions of each module that the previous index names, withdrawn ones too, which a new
 	// version stands above. Its versions passed its schema, so each is in the form X.Y.Z.
 	published := map[formatv0.ModuleID][]semver.Version{}
@@ -148,6 +160,7 @@ func Build(r Release) ([]byte, error) {
 		}
 	}
 	var breaches []Breach
+	var fresh []releasedPackage
 	// The digest of each version that a package of the release gives.
 	built := map[formatv0.ModuleID]map[formatv0.ModuleVersion]formatv0.Digest{}
 	for _, p := range packages {
@@ -186,14 +199,21 @@ func Build(r Release) ([]byte, error) {
 			modules[id] = map[formatv0.ModuleVersion]formatv0.Entry{}
 		}
 		modules[id][version] = p.entry
+		fresh = append(fresh, p)
 	}
-	courseEntries := previous.Courses
-	if courseEntries == nil {
-		courseEntries = map[formatv0.ModuleID]map[formatv0.ModuleVersion]formatv0.CourseEntry{}
-	}
+	courseEntries := held(previous.Courses, func(yield func(formatv0.ModuleID)) {
+		for _, c := range courses {
+			yield(c.course.ID)
+		}
+	})
 	breaches = append(breaches, addCourses(courseEntries, courses, r.Tag)...)
 	breaches = append(breaches, againstModules(courseEntries, modules)...)
 	breaches = append(breaches, withdraw(modules, r.Withdrawals)...)
+	carried, err := carryBundles(modules, fresh, r.WithdrawnBundles)
+	if err != nil {
+		return nil, err
+	}
+	breaches = append(breaches, carried...)
 	if len(breaches) > 0 {
 		slices.SortFunc(breaches, func(a, b Breach) int {
 			return cmp.Or(strings.Compare(string(a.Module), string(b.Module)), mustParse(a.Version).Compare(mustParse(b.Version)),
@@ -202,7 +222,7 @@ func Build(r Release) ([]byte, error) {
 		return nil, &Refusal{Breaches: breaches}
 	}
 	if len(modules) == 0 {
-		return nil, fmt.Errorf("moduleindex: the release is the first and builds no package, and an index names at least one version: %w", ErrRelease)
+		return nil, fmt.Errorf("moduleindex: the release builds no package, and an index names at least one version: %w", ErrRelease)
 	}
 	index := formatv0.ModuleIndex{ModuleFormatVersion: module.FormatVersion, Modules: modules}
 	if len(courseEntries) > 0 {
@@ -214,6 +234,18 @@ func Build(r Release) ([]byte, error) {
 		panic(fmt.Sprintf("moduleindex: the canonical text of an index: %v", err))
 	}
 	return text, nil
+}
+
+// held gives the entries of before under the IDs that each yields, each as it was, and drops the
+// others: a module or a course that the release does not hold has left modules. It is never nil.
+func held[E any](before map[formatv0.ModuleID]map[formatv0.ModuleVersion]E, each func(yield func(formatv0.ModuleID))) map[formatv0.ModuleID]map[formatv0.ModuleVersion]E {
+	out := map[formatv0.ModuleID]map[formatv0.ModuleVersion]E{}
+	each(func(id formatv0.ModuleID) {
+		if versions, ok := before[id]; ok {
+			out[id] = versions
+		}
+	})
+	return out
 }
 
 // readPrevious reads the index of the release before, or gives an empty one to the first release.
@@ -256,6 +288,10 @@ func readPrevious(r Release) (formatv0.ModuleIndex, error) {
 	for id, versions := range index.Modules {
 		for version, entry := range versions {
 			// The schema holds the items unique, so in order is strictly ascending.
+			if !slices.IsSorted(entry.Bundles) {
+				return formatv0.ModuleIndex{}, fmt.Errorf("moduleindex: in the previous index, the bundles of %s %s are not in the order of their code units: %w",
+					id, version, ErrPrevious)
+			}
 			if !slices.IsSorted(entry.Teaches) {
 				return formatv0.ModuleIndex{}, fmt.Errorf("moduleindex: in the previous index, the teaches of %s %s are not in the order of the code units of their IDs: %w",
 					id, version, ErrPrevious)
@@ -424,6 +460,7 @@ func entryOf(pkg *modulepackage.Package, tag formatv0.Release) formatv0.Entry {
 		PackageDigest:       pkg.Digest,
 		Release:             tag,
 		Teaches:             teachesOf(pkg.View),
+		Bundles:             bundlesOf(pkg),
 	}
 }
 

@@ -1,6 +1,7 @@
 package module
 
 import (
+	"context"
 	"fmt"
 	"maps"
 	"slices"
@@ -39,6 +40,9 @@ var partRules = []string{
 	RuleTaskTemplateNames, RuleTaskTemplateExpressions, RuleTaskPlaceholders, RuleTaskTemplateInstances, RuleTaskTemplateSolver,
 	RuleTaskInstances,
 	RuleReadingListKnownSkills, RuleReadingListUniqueBooks,
+	RuleClassesKnownTechniques, RuleClassesKnownTraps, RuleTaskKnownClass, RuleLessonKnownClass, RuleLessonKnownTechnique,
+	RuleTechniquesKnownPictures, RuleMemoKnownPictures, RuleLessonSceneNames, RuleLessonStepPlaces, RuleLessonForkRight,
+	RuleTaskOptionKeys, RuleTaskSceneVectors, RuleTaskStatePredicate,
 }
 
 // typed reads the value of a file of a part that passed its schema into the type of formatv0 that
@@ -59,27 +63,30 @@ func at(tokens ...string) string {
 // A module's parts that passed their schemas, read into their types once for every rule: a part
 // the module does not have, or whose file did not pass, is nil; the tasks, the lessons and the
 // expansions of templates stand by their paths, the expansions set by expandAll once every part is
-// added; media holds the paths of the files in media/. file is true for the file of CheckFile, which
-// has no path.
+// added; the scene vectors stand by their paths; media holds the paths of the files in media/. file
+// is true for the file of CheckFile, which has no path.
 type parts struct {
-	file        bool
-	manifest    *formatv0.Manifest
-	skillGraph  *formatv0.SkillGraph
-	traps       *formatv0.Traps
-	techniques  *formatv0.Techniques
-	steps       *formatv0.SolvingSteps
-	readingList *formatv0.ReadingList
-	tasks       map[string]formatv0.Task
-	templates   map[string]*expansion
-	lessons     map[string]formatv0.Lesson
-	media       map[string]bool
+	file         bool
+	manifest     *formatv0.Manifest
+	skillGraph   *formatv0.SkillGraph
+	traps        *formatv0.Traps
+	techniques   *formatv0.Techniques
+	classes      *formatv0.Classes
+	steps        *formatv0.SolvingSteps
+	readingList  *formatv0.ReadingList
+	memo         *formatv0.Memo
+	tasks        map[string]formatv0.Task
+	templates    map[string]*expansion
+	lessons      map[string]formatv0.Lesson
+	sceneVectors map[string]formatv0.SceneVectors
+	media        map[string]bool
 	// The skills of the skill graph that teach each anchor skill, none when there is no graph.
 	teachers map[formatv0.SharedTaxonomy][]string
 }
 
 func newParts(file bool) parts {
 	return parts{file: file, tasks: map[string]formatv0.Task{}, templates: map[string]*expansion{}, lessons: map[string]formatv0.Lesson{},
-		media: map[string]bool{}}
+		sceneVectors: map[string]formatv0.SceneVectors{}, media: map[string]bool{}}
 }
 
 // add puts the value of a file that passed its schema among the parts; a part that no rule reads is
@@ -95,6 +102,12 @@ func (p *parts) add(path, part string, value any) {
 		p.traps = new(typed[formatv0.Traps](value))
 	case partTechniques:
 		p.techniques = new(typed[formatv0.Techniques](value))
+	case partClasses:
+		p.classes = new(typed[formatv0.Classes](value))
+	case partMemo:
+		p.memo = new(typed[formatv0.Memo](value))
+	case partSceneVectors:
+		p.sceneVectors[path] = typed[formatv0.SceneVectors](value)
 	case partSteps:
 		p.steps = new(typed[formatv0.SolvingSteps](value))
 	case partReadingList:
@@ -143,15 +156,26 @@ func (c *checker) withinPart(p parts) {
 		c.areas(path, lesson)
 		c.exampleFills(path, lesson)
 		c.exampleOnPage(path, lesson)
+		c.interactive(path, lesson)
 	}
 }
 
 // betweenParts checks the rules between parts. They run only when every file of a part passed, as
 // format-check of spec has it, so that a file that its schema refuses breaks that and nothing more;
-// the manifest is then among them.
-func (c *checker) betweenParts(p parts) {
+// the manifest is then among them. The predicates of the scene vectors run with ctx, and its error
+// is that of ctx done, or of a file of widgets/ that could not be read.
+func (c *checker) betweenParts(ctx context.Context, p parts) error {
 	c.fixedSet(p)
 	c.examples(p)
+	if err := c.widgets(p); err != nil {
+		return err
+	}
+	c.widgetNumbers()
+	c.classTools(p)
+	c.catalogPictures(p)
+	if err := c.sceneVectors(ctx, p); err != nil {
+		return err
+	}
 	c.dependencies(p)
 	c.rungTemplates(p)
 	c.trapSkills(p)
@@ -159,6 +183,7 @@ func (c *checker) betweenParts(p parts) {
 	for path, task := range p.tasks {
 		c.knownTraps(path, task, p.traps)
 		c.knownTechniques(path, task, p.techniques)
+		c.knownClass(path, task, p.classes)
 		c.taskRules(path, task, p)
 		if e, ok := p.templates[path]; ok {
 			c.onInstances(e, func(sub *checker, i instance) {
@@ -174,9 +199,11 @@ func (c *checker) betweenParts(p parts) {
 	}
 	for path, lesson := range p.lessons {
 		c.lessonRules(path, lesson, p)
+		c.lessonCatalogs(path, lesson, p)
 		c.lessonLeaks(path, lesson, p)
 	}
 	c.order(p.lessons, p.skillGraph)
+	return nil
 }
 
 // bands checks manifest.bands: when the manifest has bands, their IDs differ; in a module that names
@@ -264,12 +291,6 @@ func (c *checker) dependencies(p parts) {
 	}
 }
 
-// The check kinds that give a verdict: an item whose answer slots they check is an item with a
-// verdict.
-var verdictKinds = []formatv0.CheckKind{
-	formatv0.CheckKindNumber, formatv0.CheckKindFraction, formatv0.CheckKindChoice, formatv0.CheckKindPredicate,
-}
-
 // checks gives the check of each answer slot of an item, with its place in the task: an answer slot
 // of a handwriting sheet, and a box of a workbook's line.
 func checks(item formatv0.Item, i int) (found []formatv0.Check, places [][]string) {
@@ -279,20 +300,6 @@ func checks(item formatv0.Item, i int) (found []formatv0.Check, places [][]strin
 		places = append(places, slices.Concat(slotPlaces[n], []string{"check"}))
 	}
 	return found, places
-}
-
-// hasVerdict says whether a task has an item with a verdict: one with an answer slot that a kind
-// with a verdict checks, as format-check of spec reads it.
-func hasVerdict(task formatv0.Task) bool {
-	for i, item := range task.Items {
-		found, _ := checks(item, i)
-		for _, check := range found {
-			if slices.Contains(verdictKinds, check.Kind) {
-				return true
-			}
-		}
-	}
-	return false
 }
 
 // SelectionOf gives how the platform gives the tasks of the module whose manifest is m: the
@@ -346,19 +353,13 @@ func (c *checker) examples(p parts) {
 	}
 }
 
-// rungTemplates checks manifest.rung-templates: a module with an item with a verdict has rung
-// templates.
+// rungTemplates checks manifest.rung-templates: a module with a task has rung templates.
 func (c *checker) rungTemplates(p parts) {
-	if len(p.manifest.RungTemplates) > 0 {
+	if len(p.manifest.RungTemplates) > 0 || len(p.tasks) == 0 {
 		return
 	}
-	for _, path := range slices.Sorted(maps.Keys(p.tasks)) {
-		if hasVerdict(p.tasks[path]) {
-			c.add(RuleManifestRungTemplates, manifestPath, 0, 0, at(),
-				fmt.Sprintf("the manifest has no rung_templates, and %s has an item with a verdict", path))
-			return
-		}
-	}
+	c.add(RuleManifestRungTemplates, manifestPath, 0, 0, at(),
+		fmt.Sprintf("the manifest has no rung_templates, and the module has the task %s", slices.Min(slices.Collect(maps.Keys(p.tasks)))))
 }
 
 // trapSkills checks traps.known-skills: every skill of a trap is a skill of the module's skill graph.

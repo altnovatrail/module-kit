@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://altnovatrail.github.io/spec/format/0.7/memo.schema.json",
+  "title": "Memo",
+  "description": "The memo of a module, memo.yaml at the root of its folder: how an adult helps a learner with any task of the module, in parts as a lesson's explanation is, in the module's explanation language. The adult's card of each lesson links to it. Every field is open.",
+  "type": "object",
+  "properties": {
+    "parts": {
+      "type": "array",
+      "items": {
+        "$ref": "lesson.schema.json#/$defs/explanation_part",
+        "unevaluatedProperties": false
+      },
+      "minItems": 1,
+      "description": "The parts of the memo in order: paragraphs, pictures and numbered lists, as a lesson's explanation has them.",
+      "x-open": true
+    }
+  },
+  "required": [
+    "parts"
+  ],
+  "unevaluatedProperties": false
+}

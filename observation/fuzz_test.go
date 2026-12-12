@@ -132,8 +132,7 @@ func FuzzJoin(f *testing.F) {
 }
 
 // FuzzObservation reads any bytes as an observation of the tasks of the vectors: Validate, Join,
-// Verdicts and Essay never panic, and a valid observation joins with itself and gets a verdict,
-// or an end of its essay.
+// and Verdicts never panic, and a valid observation joins with itself and gets a verdict.
 func FuzzObservation(f *testing.F) {
 	tasks, observations := vectorTasks(f)
 	for _, o := range observations {
@@ -152,13 +151,6 @@ func FuzzObservation(f *testing.F) {
 			err := Validate(items, o)
 			if err != nil && !errors.Is(err, ErrNotValid) {
 				t.Fatalf("Validate gives %v", err)
-			}
-			if taskOf(items).essay {
-				end, essayErr := Essay(items, o)
-				if (err == nil) != (essayErr == nil) || err == nil && end == "" {
-					t.Fatalf("an essay valid by %v ends %q, %v", err, end, essayErr)
-				}
-				continue
 			}
 			joined, joinErr := Join(items, o, o)
 			if (err == nil) != (joinErr == nil) {

@@ -1,7 +1,10 @@
 package leak
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
+	"maps"
 	"math/big"
 	"slices"
 	"strings"
@@ -41,7 +44,9 @@ var ErrTemplate = errors.New("leak: a template is searched through its instances
 
 // Search is what the leak check searches a text for, for one task: the key of every check of a
 // number, a fraction, a choice and a time, in every item, but a key that the same search finds in a
-// text that the learner sees with its item; and every leak phrase. It holds nothing that changes,
+// text that the learner sees with its item — its statement, the item's own texts, and every string
+// of the scene of the task's widget, which the widget may draw —; and every leak phrase. It holds
+// nothing that changes,
 // so one Search searches texts from many goroutines at once.
 type Search struct {
 	needles []needle
@@ -65,6 +70,11 @@ func For(task formatv0.Task) (*Search, error) {
 	}
 	s := &Search{}
 	statement := statementTexts(task.Statement)
+	if task.Widget != nil {
+		for _, text := range Strings(task.Widget.Scene) {
+			statement = append(statement, searchedOf(text))
+		}
+	}
 	for i, item := range task.Items {
 		slots := verdict.AnswerSlots(item)
 		own := append(slices.Clone(statement), itemTexts(item, slots)...)
@@ -93,6 +103,52 @@ func (s *Search) In(text string) []Leak {
 	for _, n := range s.needles {
 		if n.in(t) {
 			found = append(found, n.leak)
+		}
+	}
+	return found
+}
+
+// InExcept gives what In gives, but a key of a number or a fraction whose magnitude is one of own:
+// in the texts of a step of a walkthrough, a number of the step's own key — its scene's and its
+// goal's — is no task's key, since the gate keeps every task's scene out of a walkthrough's reach.
+func (s *Search) InExcept(text string, own []*big.Rat) []Leak {
+	t := searchedOf(text)
+	var found []Leak
+	for _, n := range s.needles {
+		if n.magnitude != nil && slices.ContainsFunc(own, func(v *big.Rat) bool { return v.Cmp(n.magnitude) == 0 }) {
+			continue
+		}
+		if n.in(t) {
+			found = append(found, n.leak)
+		}
+	}
+	return found
+}
+
+// Strings gives every string of a JSON value, a widget's scene, which the widget may draw: its
+// members' names left out, an object's members in the order of their names. A value that is no
+// JSON gives none.
+func Strings(value json.RawMessage) []string {
+	decoder := json.NewDecoder(bytes.NewReader(value))
+	decoder.UseNumber()
+	var v any
+	if decoder.Decode(&v) != nil {
+		return nil
+	}
+	return stringsOf(v, nil)
+}
+
+func stringsOf(value any, found []string) []string {
+	switch v := value.(type) {
+	case string:
+		return append(found, v)
+	case []any:
+		for _, member := range v {
+			found = stringsOf(member, found)
+		}
+	case map[string]any:
+		for _, name := range slices.Sorted(maps.Keys(v)) {
+			found = stringsOf(v[name], found)
 		}
 	}
 	return found

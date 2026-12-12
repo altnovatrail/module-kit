@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://altnovatrail.github.io/spec/format/0.7/classes.schema.json",
+  "title": "Class catalog",
+  "description": "The class catalog of a module, classes.yaml at the root of its folder: the classes of problems that the module teaches to recognize, each under its local ID, with its title, its signals in a statement, its tools — techniques of the module — and its traps. A task names its class, and which class that is is closed, in the task; a lesson names the class it teaches openly. The title, description and signals of a class are open; its tools and traps are closed.",
+  "type": "object",
+  "properties": {
+    "classes": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/class_id"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "$ref": "common.schema.json#/$defs/text",
+            "description": "What the class is called, in the module's explanation language.",
+            "x-open": true
+          },
+          "description": {
+            "$ref": "common.schema.json#/$defs/text",
+            "description": "What problems of the class have in common, in the module's explanation language.",
+            "x-open": true
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/text"
+            },
+            "minItems": 1,
+            "uniqueItems": true,
+            "description": "The signals of the class in a statement, each a short text in the module's explanation language, by which a learner tells a problem of the class among others: \"several signs at once\", \"a no among them\".",
+            "x-open": true
+          },
+          "techniques": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/technique_id"
+            },
+            "minItems": 1,
+            "uniqueItems": true,
+            "description": "The tools of the class: the techniques of the module's technique catalog that solve its problems, by local ID. Closed: the class of a lesson is open, and its tools would tell how to solve the lesson's tasks."
+          },
+          "traps": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/trap_id"
+            },
+            "minItems": 1,
+            "uniqueItems": true,
+            "description": "The typical mistakes on problems of the class: traps of the module's trap catalog, by local ID. Closed, as the trap catalog is."
+          }
+        },
+        "required": [
+          "title",
+          "signals"
+        ],
+        "unevaluatedProperties": false,
+        "description": "A class of problems of the module, under its local ID.",
+        "x-open": true
+      },
+      "minProperties": 1,
+      "description": "The module's classes of problems, each under its local ID. Their order carries no meaning.",
+      "x-open": true
+    }
+  },
+  "required": [
+    "classes"
+  ],
+  "unevaluatedProperties": false
+}

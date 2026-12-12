@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.6/lesson.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.7/lesson.schema.json",
   "title": "Lesson",
-  "description": "A lesson of a module: a sequence that its author made — explanations, worked examples and tasks, in order — and the skills of the module that it teaches. The skill graph orders the lessons.",
+  "description": "A lesson of a module: a sequence that its author made — explanations, worked examples, tasks and walkthroughs over a widget, in order — and the skills of the module that it teaches. The skill graph orders the lessons.",
   "type": "object",
   "properties": {
     "id": {
@@ -24,6 +24,16 @@
       "uniqueItems": true,
       "description": "The skills of the module, by local ID, that the lesson teaches. Every task of the lesson trains one of them as a primary skill."
     },
+    "class": {
+      "$ref": "common.schema.json#/$defs/class_id",
+      "description": "The class of problems that the lesson teaches to recognize, from the module's class catalog, by local ID. Open: its signals are how the adult's card says to spot such a task, and what the stage that recognizes the class shows.",
+      "x-open": true
+    },
+    "technique": {
+      "$ref": "common.schema.json#/$defs/technique_id",
+      "description": "The technique that the lesson gives, from the module's technique catalog, by local ID: the learner keeps it in the box of techniques once the lesson is passed. Open.",
+      "x-open": true
+    },
     "age_categories": {
       "type": "array",
       "items": {
@@ -41,7 +51,13 @@
       },
       "minItems": 1,
       "uniqueItems": true,
-      "description": "The segments of the lesson, in the author's order: explanations, worked examples and tasks. No two are the same.",
+      "description": "The segments of the lesson, in the author's order: explanations, worked examples, tasks and interactive segments. No two are the same.",
+      "x-open": true
+    },
+    "for_adult": {
+      "$ref": "#/$defs/for_adult",
+      "unevaluatedProperties": false,
+      "description": "The adult's card: how the adult beside the learner helps with the lesson, in fixed parts. Open.",
       "x-open": true
     }
   },
@@ -76,11 +92,17 @@
           "$ref": "common.schema.json#/$defs/task_id",
           "description": "A task of the module, by its local ID. The next segment begins when the task ends.",
           "x-open": true
+        },
+        "interactive": {
+          "$ref": "#/$defs/interactive",
+          "unevaluatedProperties": false,
+          "description": "An interactive segment: a widget on the handwriting sheet and the walkthrough over it, whose steps the learner's device judges, with no evidence.",
+          "x-open": true
         }
       },
       "minProperties": 1,
       "maxProperties": 1,
-      "description": "A segment of a lesson: an explanation, a worked example or a task, by its one field."
+      "description": "A segment of a lesson: an explanation, a worked example, a task or an interactive segment, by its one field."
     },
     "explanation_part": {
       "type": "object",
@@ -508,6 +530,706 @@
         "box"
       ],
       "description": "A box of a worked example's lines, by its line and its place in it."
+    },
+    "interactive": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "common.schema.json#/$defs/widget_name",
+          "description": "The widget kind, by its name in widgets: the program that draws the segment's scenes, takes the learner's moves and proves their keys.",
+          "x-open": true
+        },
+        "scene_schema": {
+          "$ref": "common.schema.json#/$defs/scene_schema",
+          "description": "The major version of the kind's scene schema that the segment's scenes, states, moves and goals are written by: the major part of its kind_version.",
+          "x-open": true
+        },
+        "scenes": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/interactive_scene",
+            "unevaluatedProperties": false,
+            "description": "A scene of the segment.",
+            "x-open": true
+          },
+          "propertyNames": {
+            "$ref": "common.schema.json#/$defs/widget_name"
+          },
+          "minProperties": 1,
+          "description": "The segment's scenes by their names, local to the segment, in snake_case.",
+          "x-open": true
+        },
+        "walkthrough": {
+          "$ref": "#/$defs/walkthrough",
+          "unevaluatedProperties": false,
+          "description": "The walkthrough: the steps the learner takes over the widget, in order.",
+          "x-open": true
+        }
+      },
+      "required": [
+        "kind",
+        "scene_schema",
+        "scenes",
+        "walkthrough"
+      ],
+      "description": "An interactive segment of a lesson: one widget kind, its scenes and the walkthrough over them. It stands on the handwriting sheet, the widget in one panel under the tracing paper; the learner draws marks over it with the pen and taps. A step is judged on the device by the lesson's data, gives no evidence and has no hint ladder."
+    },
+    "place_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+      "description": "A place's ID: a part of the widget, by the ID its kind derives from the scene and the state, or a word of the step's statement, by the ID the statement gives it."
+    },
+    "interactive_scene": {
+      "type": "object",
+      "properties": {
+        "scene": {
+          "description": "The scene, by the kind's scene schema: what the widget draws and what the learner may change, with its goal where it has one.",
+          "x-open": true
+        },
+        "key": {
+          "description": "The scene's key, where it has a goal: the proof of the kind solver, in the form the kind's scene schema declares — a whole number, a list of them, the sorted IDs of the parts that meet the goal, \"unreachable\" or \"untold\". modules' gate compares it with the proof as it is."
+        }
+      },
+      "required": [
+        "scene"
+      ],
+      "description": "A scene of an interactive segment, with its key."
+    },
+    "walkthrough": {
+      "type": "object",
+      "properties": {
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/walkthrough_step",
+            "unevaluatedProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 64,
+          "description": "The steps of the walkthrough, in order, each named by its place, from 1.",
+          "x-open": true
+        }
+      },
+      "required": [
+        "steps"
+      ],
+      "description": "The walkthrough of a solution over the widget: its steps in order."
+    },
+    "walkthrough_step": {
+      "type": "object",
+      "properties": {
+        "stage": {
+          "enum": [
+            "riddle",
+            "key",
+            "fork",
+            "recognize",
+            "box"
+          ],
+          "description": "The lesson stage the step stands in, which the learner's app names in the interface's language: riddle, a guess with no score; key, the way of solving taken step by step; fork, the way chosen; recognize, the class of a problem told among others; box, the technique kept. The stage of practice is the lesson's task segments.",
+          "x-open": true
+        },
+        "role": {
+          "enum": [
+            "notice",
+            "try",
+            "conclude",
+            "record"
+          ],
+          "description": "What the step does in its stage, which the learner's app shows as its chip: notice what the statement gives, try a sign, conclude, record it as in a notebook.",
+          "x-open": true
+        },
+        "statement": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/step_statement_part",
+            "unevaluatedProperties": false
+          },
+          "minItems": 1,
+          "description": "What the step asks, on the tracing paper, in pieces of text in order: a piece that is a place has its ID, so that a mark is read against it.",
+          "x-open": true
+        },
+        "instruction": {
+          "$ref": "common.schema.json#/$defs/text",
+          "description": "What the learner does with the pen or by a tap, beside the statement: \"Cross out every creature without horns.\"",
+          "x-open": true
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/text"
+          },
+          "minItems": 1,
+          "description": "The buddy's lines that lead the step, in order.",
+          "x-open": true
+        },
+        "leading_question": {
+          "$ref": "common.schema.json#/$defs/text",
+          "description": "The step's leading question, which Hint gives once, before or after a wrong mark.",
+          "x-open": true
+        },
+        "praise": {
+          "$ref": "common.schema.json#/$defs/text",
+          "description": "What the buddy says when the step is right.",
+          "x-open": true
+        },
+        "view": {
+          "$ref": "#/$defs/step_view",
+          "unevaluatedProperties": false,
+          "description": "What the step lays on the widget.",
+          "x-open": true
+        },
+        "hint": {
+          "$ref": "#/$defs/hint_call",
+          "unevaluatedProperties": false,
+          "description": "What Hint shows on the widget: one call of a handle of the class show.",
+          "x-open": true
+        },
+        "marks": {
+          "$ref": "#/$defs/expected_marks",
+          "unevaluatedProperties": false,
+          "description": "The learner's marks the step expects, read at Check, with words for each wrong mark.",
+          "x-open": true
+        },
+        "state": {
+          "$ref": "#/$defs/expected_state",
+          "unevaluatedProperties": false,
+          "description": "The widget's state the step expects, with words for each wrong state.",
+          "x-open": true
+        },
+        "fork": {
+          "$ref": "#/$defs/fork",
+          "unevaluatedProperties": false,
+          "description": "The step's fork: options the learner picks one of, or all the right ones of, each with its words.",
+          "x-open": true
+        }
+      },
+      "required": [
+        "stage",
+        "lines",
+        "view"
+      ],
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "marks",
+              "state"
+            ]
+          },
+          {
+            "required": [
+              "marks",
+              "fork"
+            ]
+          },
+          {
+            "required": [
+              "state",
+              "fork"
+            ]
+          }
+        ]
+      },
+      "description": "A step of a walkthrough: its texts, its view of the widget, its hint and what it expects — marks, a state of the widget or a pick of its fork's options, or nothing, as a guess with no score. Its verdict is given on the device at once and goes nowhere."
+    },
+    "step_statement_part": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "$ref": "common.schema.json#/$defs/text",
+          "description": "A piece of the statement, as plain text, its spaces kept.",
+          "x-open": true
+        },
+        "word": {
+          "$ref": "#/$defs/place_id",
+          "description": "Of a piece that is a place: its ID, by which an expected mark and the words for a wrong one name it.",
+          "x-open": true
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "description": "A piece of a step's statement: a text, and the ID of a word or phrase that a mark is read against."
+    },
+    "step_view": {
+      "type": "object",
+      "properties": {
+        "scene": {
+          "$ref": "common.schema.json#/$defs/widget_name",
+          "description": "The scene, by its name in the segment.",
+          "x-open": true
+        },
+        "moves": {
+          "type": "array",
+          "items": {
+            "description": "A move, by the kind's schema."
+          },
+          "description": "The position: the moves, by the kind's schema, played from the scene in order.",
+          "x-open": true
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "description": "A move, by the kind's schema."
+          },
+          "minItems": 1,
+          "description": "The author's moves, which the kind's drawing may show played in turn from the position — a greedy path the author warns of —: they change no state.",
+          "x-open": true
+        },
+        "solver": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "best_path",
+              "graph",
+              "distance"
+            ]
+          },
+          "uniqueItems": true,
+          "description": "What the widget shows of the kind solver's state graph, on a scene with a goal only: best_path, the best path from the current state; graph, the graph by layers; distance, the current state's distance to the goal.",
+          "x-open": true
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/place_id"
+          },
+          "uniqueItems": true,
+          "description": "The parts highlighted, by their IDs.",
+          "x-open": true
+        },
+        "hidden": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/place_id"
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "The parts the step does not lay, by their IDs: which of its parts a kind can hide, and what else goes with one, the kind says.",
+          "x-open": true
+        }
+      },
+      "required": [
+        "scene",
+        "moves"
+      ],
+      "description": "What a step lays on the widget, as the widget protocol's view of a step: the scene, the position, what to show, the parts highlighted and the parts hidden."
+    },
+    "hint_call": {
+      "type": "object",
+      "properties": {
+        "handle": {
+          "$ref": "common.schema.json#/$defs/widget_name",
+          "description": "The handle, by its name in the kind's handles file: one of the class show.",
+          "x-open": true
+        },
+        "arguments": {
+          "description": "The handle's arguments, by the JSON Schema of its handles file.",
+          "x-open": true
+        }
+      },
+      "required": [
+        "handle",
+        "arguments"
+      ],
+      "description": "A call of a widget's handle that a step's Hint sends, as a batch of its own."
+    },
+    "expected_marks": {
+      "type": "object",
+      "properties": {
+        "places": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/expected_mark",
+            "unevaluatedProperties": false
+          },
+          "minItems": 1,
+          "description": "Each place the step expects a mark on, with the mark: a word, by the pen; a part, by a tap. A place stands once.",
+          "x-open": true
+        },
+        "others": {
+          "enum": [
+            "wrong",
+            "ignored"
+          ],
+          "default": "wrong",
+          "description": "A mark on a place that places does not name: wrong, so that the step is not yet right; or ignored, as the cells of a table that it does not judge.",
+          "x-open": true
+        },
+        "wrong": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/wrong_mark",
+            "unevaluatedProperties": false
+          },
+          "description": "The words for a wrong mark, in order: the first that matches a wrong place gives the step's words.",
+          "x-open": true
+        },
+        "tap": {
+          "enum": [
+            "cross_out",
+            "loop",
+            "tick"
+          ],
+          "description": "The mark a tap puts on a part of the widget on this step, which a step that expects a new mark on a part has, with tap_on: a tap on a part of tap_on that holds no other place puts it on — a cross, or a ring round it —, a second takes it off, and any number of parts may hold it; with tick, a tap puts ✓, a second turns it to ✗, cross, and a third takes it off, as a cell of a table is filled in. No stroke on a part is read, on this step or any, as scratch; a stroke on a word marks it. The marks a tap put or the program laid on an earlier step of the stage stay, and take no tap.",
+          "x-open": true
+        },
+        "tap_on": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/place_id"
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Of a step with tap: the parts of the widget that take a tap, by their IDs — each part named, and each part whose middle it holds, as a group its cards or a column its cells. A tap on any other part does nothing, so a card shown as a clue is never crossed out.",
+          "x-open": true
+        },
+        "lays": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/laid_mark",
+            "unevaluatedProperties": false
+          },
+          "minItems": 1,
+          "description": "Of a step with tap of cross_out or tick: the marks the program lays on parts once the step is right, as a ring round the one card left, which stay for the stage as the tapped marks do.",
+          "x-open": true
+        },
+        "otherwise": {
+          "$ref": "common.schema.json#/$defs/text",
+          "description": "The words when no entry of wrong matches: \"Some cells are still empty.\"",
+          "x-open": true
+        }
+      },
+      "required": [
+        "places",
+        "otherwise"
+      ],
+      "dependentRequired": {
+        "tap": [
+          "tap_on"
+        ],
+        "tap_on": [
+          "tap"
+        ]
+      },
+      "description": "The check marks: the marks a step expects on its places, open data of the lesson, and the words for each wrong mark. The step is right when each place named holds its mark and no other, and, unless others are ignored, no other place holds a mark."
+    },
+    "expected_mark": {
+      "type": "object",
+      "properties": {
+        "place": {
+          "$ref": "#/$defs/place_id",
+          "description": "The place, by its ID.",
+          "x-open": true
+        },
+        "mark": {
+          "$ref": "#/$defs/mark",
+          "description": "The mark expected.",
+          "x-open": true
+        }
+      },
+      "required": [
+        "place",
+        "mark"
+      ],
+      "description": "A mark a step expects on one place."
+    },
+    "mark": {
+      "enum": [
+        "loop",
+        "cross_out",
+        "mark",
+        "tick",
+        "cross"
+      ],
+      "description": "A mark on a place: mark, any stroke of the pen on a word — under it, over it, round it or across it —, the one mark a word takes, as canvas reads it; and the marks a tap puts on a part, which the program draws: cross_out, the part faded under a cross; loop, a ring round it; tick, ✓, and cross, ✗, in a cell."
+    },
+    "wrong_mark": {
+      "type": "object",
+      "properties": {
+        "place": {
+          "$ref": "#/$defs/place_id",
+          "description": "The place.",
+          "x-open": true
+        },
+        "mark": {
+          "enum": [
+            "loop",
+            "cross_out",
+            "mark",
+            "tick",
+            "cross",
+            "none"
+          ],
+          "description": "The mark the learner put on it, or none for the mark expected there and missing. Left out, any wrong mark on the place matches.",
+          "x-open": true
+        },
+        "text": {
+          "$ref": "common.schema.json#/$defs/text",
+          "description": "What the buddy says: it names the mistake rather than the answer.",
+          "x-open": true
+        },
+        "trap": {
+          "type": "boolean",
+          "description": "Whether the mistake is the trap of the step, which the app shows on the step's chip.",
+          "x-open": true
+        }
+      },
+      "required": [
+        "place",
+        "text"
+      ],
+      "description": "The words for a wrong mark on a place. A ring goes round each place that holds a wrong mark, whichever words are shown, and none round a place that only lacks its mark."
+    },
+    "laid_mark": {
+      "type": "object",
+      "properties": {
+        "place": {
+          "$ref": "#/$defs/place_id",
+          "description": "The part, by its ID.",
+          "x-open": true
+        },
+        "mark": {
+          "const": "loop",
+          "description": "The mark laid: a ring round the part.",
+          "x-open": true
+        }
+      },
+      "required": [
+        "place",
+        "mark"
+      ],
+      "description": "A mark the program lays on a part once its step is right."
+    },
+    "expected_state": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "description": "The state the step expects, by the kind's state schema, compared with the state the widget reports as JSON.",
+          "x-open": true
+        },
+        "goal": {
+          "description": "The step's own goal, by the kind's scene schema, where the state it expects meets no goal of its scene or breaks its scene's rule.",
+          "x-open": true
+        },
+        "key": {
+          "description": "The key of the step's goal, in the form the kind's scene schema declares, as a scene's."
+        },
+        "wrong": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/wrong_state",
+            "unevaluatedProperties": false
+          },
+          "description": "The words for a wrong state, in order: the first equal to the state reported gives the step's words.",
+          "x-open": true
+        },
+        "otherwise": {
+          "$ref": "common.schema.json#/$defs/text",
+          "description": "The words for any other state that is not the one expected.",
+          "x-open": true
+        }
+      },
+      "required": [
+        "state",
+        "otherwise"
+      ],
+      "dependentRequired": {
+        "goal": [
+          "key"
+        ],
+        "key": [
+          "goal"
+        ]
+      },
+      "description": "A state of the widget that a step expects."
+    },
+    "wrong_state": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "description": "A wrong state, by the kind's state schema.",
+          "x-open": true
+        },
+        "text": {
+          "$ref": "common.schema.json#/$defs/text",
+          "description": "What the buddy says on it.",
+          "x-open": true
+        }
+      },
+      "required": [
+        "state",
+        "text"
+      ],
+      "description": "The words for a wrong state."
+    },
+    "fork": {
+      "type": "object",
+      "properties": {
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fork_option",
+            "unevaluatedProperties": false
+          },
+          "minItems": 2,
+          "maxItems": 64,
+          "description": "The options, in the order shown: one is right at least.",
+          "x-open": true
+        },
+        "pick": {
+          "enum": [
+            "one",
+            "all"
+          ],
+          "default": "one",
+          "description": "one: the learner picks one option, and the step is right on a right one; all: the learner picks options until every right one is picked, as options that are right together. A pick of an option that is not right shows its feedback and leaves the step open.",
+          "x-open": true
+        }
+      },
+      "required": [
+        "options"
+      ],
+      "description": "A fork of a step: options the learner picks, each a text and, of a fork of moves, the move the widget plays from the step's position."
+    },
+    "fork_option": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "$ref": "common.schema.json#/$defs/text",
+          "description": "What the option says.",
+          "x-open": true
+        },
+        "move": {
+          "description": "Of a fork of moves: the move, by the kind's schema, that the widget plays from the step's position when the option is picked.",
+          "x-open": true
+        },
+        "right": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether the option is right.",
+          "x-open": true
+        },
+        "feedback": {
+          "$ref": "common.schema.json#/$defs/text",
+          "description": "What the buddy says when the option is picked.",
+          "x-open": true
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "description": "An option of a fork."
+    },
+    "for_adult": {
+      "type": "object",
+      "properties": {
+        "idea": {
+          "$ref": "common.schema.json#/$defs/text",
+          "description": "Today's idea: what the lesson teaches, in a few sentences for the adult.",
+          "x-open": true
+        },
+        "drawing": {
+          "$ref": "#/$defs/adult_drawing",
+          "unevaluatedProperties": false,
+          "description": "How to draw the idea on paper, as the learner draws it in the lesson.",
+          "x-open": true
+        },
+        "ask": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/text"
+          },
+          "minItems": 1,
+          "description": "Ask, don't tell: the questions that lead the learner through the idea, in order.",
+          "x-open": true
+        },
+        "mistakes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/adult_mistake",
+            "unevaluatedProperties": false
+          },
+          "minItems": 1,
+          "description": "Frequent mistakes, each with what to say to it.",
+          "x-open": true
+        },
+        "avoid": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/text"
+          },
+          "minItems": 1,
+          "description": "What not to do: what the adult should not say or do, as pointing at the answer.",
+          "x-open": true
+        },
+        "game": {
+          "$ref": "common.schema.json#/$defs/text",
+          "description": "A game of a few minutes with no screen that practises the idea.",
+          "x-open": true
+        },
+        "praise": {
+          "$ref": "common.schema.json#/$defs/text",
+          "description": "How to praise: words that praise the way of solving, not the learner.",
+          "x-open": true
+        }
+      },
+      "required": [
+        "idea",
+        "drawing",
+        "ask",
+        "mistakes",
+        "avoid",
+        "game",
+        "praise"
+      ],
+      "description": "The adult's card of a lesson, in the module's explanation language, its parts fixed so that an app lays them out alike for every lesson. How to spot such a task is no part of it: it is the signals of the lesson's class."
+    },
+    "adult_drawing": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "$ref": "common.schema.json#/$defs/text",
+          "description": "How to draw it, in words.",
+          "x-open": true
+        },
+        "picture": {
+          "$ref": "common.schema.json#/$defs/picture",
+          "unevaluatedProperties": false,
+          "description": "The drawing, when the card shows one.",
+          "x-open": true
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "description": "How to draw a lesson's idea on paper: words, and a picture of it when given."
+    },
+    "adult_mistake": {
+      "type": "object",
+      "properties": {
+        "mistake": {
+          "$ref": "common.schema.json#/$defs/text",
+          "description": "The mistake, as the adult sees it.",
+          "x-open": true
+        },
+        "say": {
+          "$ref": "common.schema.json#/$defs/text",
+          "description": "What to say to it: a question, not the answer.",
+          "x-open": true
+        }
+      },
+      "required": [
+        "mistake",
+        "say"
+      ],
+      "description": "A frequent mistake of a lesson's idea and what the adult says to it."
     }
+  },
+  "dependentRequired": {
+    "for_adult": [
+      "class"
+    ]
   }
 }

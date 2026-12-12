@@ -63,7 +63,7 @@ func writeTemp(t *testing.T, name string, data []byte) string {
 // Each test vector of the module index, run through the command as the release of modules runs it:
 // its modules built as packages, its previous index a file of its canonical text or --first, its
 // withdrawals a YAML file or --no-withdrawals, its course files a folder of YAML files or
-// --no-courses. The index written is the canonical text of the
+// --no-courses, and its withdrawn bundles a JSON file or --no-withdrawn-bundles. The index written is the canonical text of the
 // vector's, byte for byte, and a refusal exits 1 with the vector's rule on every line.
 func TestIndexVectors(t *testing.T) {
 	cases, err := fs.ReadDir(spec.Format, "vectors/indexes")
@@ -109,6 +109,15 @@ func TestIndexVectors(t *testing.T) {
 				args = append(args, "--courses", folder)
 			} else {
 				args = append(args, "--no-courses")
+			}
+			if list, ok := vector["withdrawn_bundles"]; ok {
+				data, err := canonical.Text(list)
+				if err != nil {
+					t.Fatal(err)
+				}
+				args = append(args, "--withdrawn-bundles", writeTemp(t, "withdrawn-bundles.json", data))
+			} else {
+				args = append(args, "--no-withdrawn-bundles")
 			}
 			out := filepath.Join(t.TempDir(), "module-index.json")
 			args = append(append(args, "--out", out), buildPackages(t, path.Join(root, "modules"))...)

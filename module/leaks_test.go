@@ -58,7 +58,7 @@ var leakCases = []struct {
 		gapsLadder + " #/items/0/answer_slots/0/check/trap_values/0/trap task.no-leaks", gapsLadder + " #/techniques/0 task.no-leaks",
 		gapsLadder + " #/techniques/1 task.no-leaks", gapsLadder + " #/traps/0 task.no-leaks",
 	}},
-	{"a rung template, for each task with an item with a verdict that it gives away", module(fstest.MapFS{
+	{"a rung template, for each task that it gives away", module(fstest.MapFS{
 		manifestPath: edit(manifestPath, firstRung, "Which step of your work gave you 9?"),
 	}), []string{campDays + " # task.no-leaks"}},
 	{"the tagline and the description of the manifest, for every task that they give away", module(fstest.MapFS{

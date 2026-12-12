@@ -15,30 +15,36 @@ import (
 // timesCourse is a course of the two modules of the first release, at version.
 func timesCourse(version formatv0.ModuleVersion) formatv0.Course {
 	return formatv0.Course{
-		ModuleFormatVersion: "0.6", ID: "example/times-course", Version: version, Title: "Times tables",
+		ModuleFormatVersion: "0.7", ID: "example/times-course", Version: version, Title: "Times tables",
 		Description: "The smallest module first, then the times tables.", Subject: "mathematics",
 		Languages: formatv0.CourseLanguages{Explanation: "en"},
 		Grades:    []formatv0.CourseGrade{{Grade: 1, Module: "example/smallest"}, {Grade: 2, Module: "example/times-tables"}},
 	}
 }
 
+// firstRelease is the index of the first release, of the two modules of the vector first-release
+// and courses.
 func firstRelease(t *testing.T, courses ...formatv0.Course) []byte {
 	t.Helper()
-	text, err := Build(Release{First: true, Tag: "v0.1.0", Packages: []*modulepackage.Package{smallest(t), timesTables(t)}, Courses: courses})
+	text, err := Build(Release{First: true, Tag: "v0.1.0", Packages: bothModules(t), Courses: courses})
 	if err != nil {
 		t.Fatal(err)
 	}
 	return text
 }
 
+func bothModules(t *testing.T) []*modulepackage.Package {
+	return []*modulepackage.Package{smallest(t), timesTables(t)}
+}
+
 // A course file gets an entry that names the release and holds the course as it is, with no
-// default filled in; the next release keeps it as it was, whether its file comes again or not, and
-// gives a new version an entry of its own. Two files of one course and version that are the same
-// course are one.
+// default filled in; the next release that holds a file of the course keeps it as it was, whether
+// the file of its version comes again or not, and gives a new version an entry of its own. Two
+// files of one course and version that are the same course are one.
 func TestBuildCourses(t *testing.T) {
 	first := mustRead(t, firstRelease(t, timesCourse("0.1.0"), timesCourse("0.1.0")))
 	want := map[formatv0.ModuleID]map[formatv0.ModuleVersion]formatv0.CourseEntry{
-		"example/times-course": {"0.1.0": {ModuleFormatVersion: "0.6", Release: "v0.1.0", Course: timesCourse("0.1.0")}},
+		"example/times-course": {"0.1.0": {ModuleFormatVersion: "0.7", Release: "v0.1.0", Course: timesCourse("0.1.0")}},
 	}
 	if !reflect.DeepEqual(first.Courses, want) {
 		t.Errorf("the courses of the first release are %+v; want %+v", first.Courses, want)
@@ -46,17 +52,48 @@ func TestBuildCourses(t *testing.T) {
 	evolving := timesCourse("0.2.0")
 	evolving.Evolving = new(true)
 	for _, courses := range [][]formatv0.Course{{evolving}, {evolving, timesCourse("0.1.0")}} {
-		text, err := Build(Release{Previous: firstRelease(t, timesCourse("0.1.0")), Tag: "v0.2.0", Courses: courses})
+		text, err := Build(Release{Previous: firstRelease(t, timesCourse("0.1.0")), Tag: "v0.2.0", Packages: bothModules(t), Courses: courses})
 		if err != nil {
 			t.Fatal(err)
 		}
-		want["example/times-course"]["0.2.0"] = formatv0.CourseEntry{ModuleFormatVersion: "0.6", Release: "v0.2.0", Course: evolving}
+		want["example/times-course"]["0.2.0"] = formatv0.CourseEntry{ModuleFormatVersion: "0.7", Release: "v0.2.0", Course: evolving}
 		if got := mustRead(t, text); !reflect.DeepEqual(got.Courses, want) {
 			t.Errorf("the courses of the next release are %+v; want %+v", got.Courses, want)
 		}
 	}
 	if index := mustRead(t, firstRelease(t)); index.Courses != nil {
 		t.Errorf("a release with no course file has the courses %+v", index.Courses)
+	}
+}
+
+// A course that the release holds no file of leaves the index with every version, and the index
+// then has no courses; a course that stays and names a module that left breaks
+// module-index.course-modules at each of its versions.
+func TestBuildCourseLeft(t *testing.T) {
+	previous := firstRelease(t, timesCourse("0.1.0"), timesCourse("0.2.0"))
+	text, err := Build(Release{Previous: previous, Tag: "v0.2.0", Packages: bothModules(t)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := string(text), string(firstRelease(t)); got != want {
+		t.Errorf("Build = %s; want %s", got, want)
+	}
+	_, err = Build(Release{Previous: previous, Tag: "v0.2.0", Packages: []*modulepackage.Package{timesTables(t)},
+		Courses: []formatv0.Course{timesCourse("0.2.0")}})
+	var refusal *Refusal
+	if !errors.As(err, &refusal) {
+		t.Fatalf("Build = %v; want a refusal", err)
+	}
+	var got []string
+	for _, b := range refusal.Breaches {
+		got = append(got, b.String())
+	}
+	want := []string{
+		"module-index.course-modules: example/times-course 0.1.0: grade 1 names the module example/smallest, which the index does not name",
+		"module-index.course-modules: example/times-course 0.2.0: grade 1 names the module example/smallest, which the index does not name",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("the breaches are\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
 
@@ -73,7 +110,8 @@ func TestBuildRefusesCourses(t *testing.T) {
 	asModule.ID = "example/smallest"
 	twice, again := timesCourse("0.4.0"), timesCourse("0.4.0")
 	again.Description = "Another description."
-	_, err := Build(Release{Previous: previous, Tag: "v0.2.0", Courses: []formatv0.Course{changed, below, unknown, asModule, twice, again}})
+	_, err := Build(Release{Previous: previous, Tag: "v0.2.0", Packages: bothModules(t),
+		Courses: []formatv0.Course{changed, below, unknown, asModule, twice, again}})
 	var refusal *Refusal
 	if !errors.As(err, &refusal) {
 		t.Fatalf("Build = %v; want a refusal", err)
@@ -104,7 +142,7 @@ func TestBuildCourseErrors(t *testing.T) {
 	noGrades := timesCourse("0.1.0")
 	noGrades.Grades = nil
 	noVersion := timesCourse("0.1")
-	packages := []*modulepackage.Package{smallest(t), timesTables(t)}
+	packages := bothModules(t)
 	for name, c := range map[string]formatv0.Course{"another format version": otherFormat, "grades that descend": descending,
 		"no grades": noGrades, "no version": noVersion} {
 		if text, err := Build(Release{First: true, Tag: "v0.1.0", Packages: packages, Courses: []formatv0.Course{c}}); !errors.Is(err, ErrRelease) {
@@ -140,24 +178,24 @@ func TestReadCourses(t *testing.T) {
 		return `{"module_format_version":"` + format + `","release":"` + release + `","course":{"module_format_version":"` + format +
 			`","id":"example/c","version":"9.0.0","signed_by":"registry"}}`
 	}
-	modules := `"modules":{"example/smallest":{"0.1.0":{"module_format_version":"0.6","package_digest":"sha256:fcbe6e68430776b0506c93ab51b155f8e7f92e2b3ecbe03e34e2afb91b4d4d08","release":"v0.1.0"}}}`
+	modules := `"modules":{"example/smallest":{"0.1.0":{"module_format_version":"0.7","package_digest":"sha256:fcbe6e68430776b0506c93ab51b155f8e7f92e2b3ecbe03e34e2afb91b4d4d08","release":"v0.1.0"}}}`
 	first := string(firstRelease(t, timesCourse("0.1.0")))
-	later := strings.Replace(first, `"courses":{`, `"courses":{"example/later":{"9.0.0":`+entry("0.7", "v9.0.0")+`},`, 1)
+	later := strings.Replace(first, `"courses":{`, `"courses":{"example/later":{"9.0.0":`+entry("0.8", "v9.0.0")+`},`, 1)
 	if got, want := mustRead(t, []byte(later)), mustRead(t, []byte(first)); !reflect.DeepEqual(got, want) {
 		t.Errorf("Read with a course of a later version = %+v; want %+v", got, want)
 	}
-	if index := mustRead(t, []byte(`{"module_format_version":"0.7",`+modules+`,"courses":{"example/c":{"9.0.0":`+entry("0.7", "v9.0.0")+`}}}`)); index.Courses != nil {
+	if index := mustRead(t, []byte(`{"module_format_version":"0.8",`+modules+`,"courses":{"example/c":{"9.0.0":`+entry("0.8", "v9.0.0")+`}}}`)); index.Courses != nil {
 		t.Errorf("Read keeps the courses %+v of a later version", index.Courses)
 	}
 	for _, text := range []string{
-		`{"module_format_version":"0.7",` + modules + `,"courses":{"example/c":{"9.0.0":` + entry("0.7", "9.0.0") + `}}}`,
-		`{"module_format_version":"0.7",` + modules + `,"courses":{"example/c":{"9.0.0":` + entry("6", "v9.0.0") + `}}}`,
-		`{"module_format_version":"0.6",` + modules + `,"courses":{"example/c":{"9.0.0":` + entry("0.6", "v9.0.0") + `}}}`,
-		`{"module_format_version":"0.6",` + modules + `,"courses":{"example/c":[]}}`,
-		`{"module_format_version":"0.6",` + modules + `,"courses":{"example/c":{"9.0.0":[]}}}`,
-		`{"module_format_version":"0.6",` + modules + `,"courses":[]}`,
-		`{"module_format_version":"0.6",` + modules + `,"courses":{}}`,
-		`{"module_format_version":"0.6",` + modules + `,"courses":{"example/c":{}}}`,
+		`{"module_format_version":"0.8",` + modules + `,"courses":{"example/c":{"9.0.0":` + entry("0.8", "9.0.0") + `}}}`,
+		`{"module_format_version":"0.8",` + modules + `,"courses":{"example/c":{"9.0.0":` + entry("6", "v9.0.0") + `}}}`,
+		`{"module_format_version":"0.7",` + modules + `,"courses":{"example/c":{"9.0.0":` + entry("0.7", "v9.0.0") + `}}}`,
+		`{"module_format_version":"0.7",` + modules + `,"courses":{"example/c":[]}}`,
+		`{"module_format_version":"0.7",` + modules + `,"courses":{"example/c":{"9.0.0":[]}}}`,
+		`{"module_format_version":"0.7",` + modules + `,"courses":[]}`,
+		`{"module_format_version":"0.7",` + modules + `,"courses":{}}`,
+		`{"module_format_version":"0.7",` + modules + `,"courses":{"example/c":{}}}`,
 		strings.Replace(first, `"id":"example/times-course"`, `"id":"example/other-course"`, 1),
 		strings.Replace(first, `"version":"0.1.0"`, `"version":"0.1.1"`, 1),
 	} {
@@ -174,7 +212,7 @@ func TestNewestCourse(t *testing.T) {
 		return formatv0.CourseEntry{ModuleFormatVersion: format, Release: "v0.1.0"}
 	}
 	index := formatv0.ModuleIndex{Courses: map[formatv0.ModuleID]map[formatv0.ModuleVersion]formatv0.CourseEntry{
-		"example/a": {"1.2.0": entry("0.6"), "1.10.0": entry("0.6"), "1.9.0": entry("0.6"), "2.0.0": entry("0.7"), "1.11": entry("0.6")},
+		"example/a": {"1.2.0": entry("0.7"), "1.10.0": entry("0.7"), "1.9.0": entry("0.7"), "2.0.0": entry("0.8"), "1.11": entry("0.7")},
 		"example/b": {"0.1.0": entry("0.4")},
 	}}
 	for id, want := range map[formatv0.ModuleID]formatv0.ModuleVersion{"example/a": "1.10.0", "example/b": "", "example/none": ""} {

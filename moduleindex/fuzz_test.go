@@ -95,16 +95,21 @@ func FuzzRead(f *testing.F) {
 }
 
 // On any previous index, Build of a release gives an index, a refusal or an error of ErrPrevious,
-// without a panic; and an index that it builds holds every entry of the previous index as it was,
-// and the entries of the packages of the release. The release is that of the vector next-release,
-// and it withdraws the smallest module 0.1.0, so that a previous index that withdraws it for
-// another reason is refused.
+// without a panic. An index that it builds holds every entry of the previous index of a module that
+// the release builds a package of, and of a course that it holds a file of, as it was, and no other
+// module or course of the previous index; and the entries of the packages and course files of the
+// release. The release is that of the vector next-release with the module with widgets of the vector
+// bundle-withdrawn and a course of a version no vector names, and it withdraws the smallest module
+// 0.1.0, so that a previous index that withdraws it for another reason is refused. It is given an
+// empty list of withdrawn bundles, so that a previous index whose entry pins a bundle builds too.
 func FuzzBuildPrevious(f *testing.F) {
 	corpus(f)
-	packages := []*modulepackage.Package{smallest(f), timesTables020(f)}
+	packages := []*modulepackage.Package{smallest(f), timesTables020(f), pkg(f, "bundle-withdrawn", "with-a-widget")}
+	course := timesCourse("9.0.0")
 	withdrawals := formatv0.Withdrawals{"example/smallest": {"0.1.0": "unsuitable_content"}}
 	f.Fuzz(func(t *testing.T, previous []byte) {
-		text, err := Build(Release{Previous: previous, Tag: "v0.2.0", Packages: packages, Withdrawals: withdrawals})
+		text, err := Build(Release{Previous: previous, Tag: "v0.2.0", Packages: packages, Withdrawals: withdrawals,
+			Courses: []formatv0.Course{course}, WithdrawnBundles: &WithdrawnBundles{}})
 		var refusal *Refusal
 		switch {
 		case errors.As(err, &refusal):
@@ -122,7 +127,17 @@ func FuzzBuildPrevious(f *testing.F) {
 		if built.ModuleFormatVersion != module.FormatVersion {
 			t.Fatalf("the index names the format version %s", built.ModuleFormatVersion)
 		}
+		held := map[formatv0.ModuleID]bool{}
+		for _, p := range packages {
+			held[p.Inventory.ID] = true
+		}
 		for id, versions := range before.Modules {
+			if !held[id] {
+				if _, ok := built.Modules[id]; ok {
+					t.Fatalf("the index names %s, which the release builds no package of", id)
+				}
+				continue
+			}
 			for v, entry := range versions {
 				got := built.Modules[id][v]
 				if id == "example/smallest" && v == "0.1.0" && entry.Withdrawn == nil {
@@ -139,9 +154,25 @@ func FuzzBuildPrevious(f *testing.F) {
 			}
 		}
 		for id := range maps.Keys(built.Modules) {
-			if _, ok := before.Modules[id]; !ok && id != "example/smallest" && id != "example/times-tables" {
-				t.Fatalf("the index names %s, which neither the previous index nor the release does", id)
+			if !held[id] {
+				t.Fatalf("the index names %s, which the release builds no package of", id)
 			}
+		}
+		for id, versions := range before.Courses {
+			if id != course.ID {
+				if _, ok := built.Courses[id]; ok {
+					t.Fatalf("the index names the course %s, which the release holds no file of", id)
+				}
+				continue
+			}
+			for v, entry := range versions {
+				if got := built.Courses[id][v]; !reflect.DeepEqual(got, entry) {
+					t.Fatalf("the entry of the course %s %s is %+v, and the previous index has %+v", id, v, got, entry)
+				}
+			}
+		}
+		if got := built.Courses[course.ID][course.Version]; len(built.Courses) != 1 || !reflect.DeepEqual(got.Course, course) {
+			t.Fatalf("the index has the courses %+v, and the release holds the course %s %s alone", built.Courses, course.ID, course.Version)
 		}
 	})
 }

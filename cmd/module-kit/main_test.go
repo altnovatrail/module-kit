@@ -51,7 +51,7 @@ func TestRun(t *testing.T) {
 		{"open with no flags", []string{"open"}, 2, "", usage},
 		{"a flag diff does not take", []string{"diff", "--colour"}, 2, "",
 			"module-kit diff: flag provided but not defined: -colour\n" + usage},
-		{"an empty --previous", []string{"index", "--previous", "", "--tag", "v0.1.0", "--no-withdrawals", "--no-courses", "--out", "o", "p"}, 2, "",
+		{"an empty --previous", []string{"index", "--previous", "", "--tag", "v0.1.0", "--no-withdrawals", "--no-withdrawn-bundles", "--no-courses", "--out", "o", "p"}, 2, "",
 			"module-kit index: an empty path names no file: say that there is none by its own flag\n" + usage},
 	}
 	for _, tt := range tests {
@@ -84,7 +84,7 @@ func TestRunNamesTheCommandThatFailed(t *testing.T) {
 	}{
 		{[]string{"check", file}, "module-kit check: " + notFolder},
 		{[]string{"build", file, out}, "module-kit build: " + notFolder},
-		{[]string{"index", "--first", "--tag", "v0.1.0", "--no-withdrawals", "--no-courses", "--out", out, file}, "module-kit index: " + notFolder},
+		{[]string{"index", "--first", "--tag", "v0.1.0", "--no-withdrawals", "--no-withdrawn-bundles", "--no-courses", "--out", out, file}, "module-kit index: " + notFolder},
 		{[]string{"diff", "--first", file}, "module-kit diff: " + notFolder},
 		{[]string{"open", "--index", file, "--latest", file, "--seed", "1", "--out", out}, "module-kit open: the index, " + file + ": "},
 	}

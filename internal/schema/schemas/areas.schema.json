@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.6/areas.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.7/areas.schema.json",
   "title": "Areas",
   "description": "The closed list of areas, format/areas.yaml: the title of each area in each language of the interface, and the fallback area of each subject, the area of a skill that names none. Its codes are the area of common.schema.json, and the file names each of them, and each subject, once.",
   "type": "object",

@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://altnovatrail.github.io/spec/format/0.7/scene-vectors.schema.json",
+  "title": "Scene vectors",
+  "description": "The scene vectors of a task on a widget whose answer slot is bound widget, scene-vectors/<id>.yaml in its module's folder, named by the task's local ID: states of the task's scene, each marked whether it meets the scene's goal, which modules' gate writes by the kind solver and module-kit runs the task's predicate on. No field is open: the learner's app never gets them, and the package holds none.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "$ref": "common.schema.json#/$defs/task_id",
+      "description": "The local ID of the task whose scene the states are of, as the name of the file holds it."
+    },
+    "states": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/scene_vector",
+        "unevaluatedProperties": false
+      },
+      "minItems": 2,
+      "allOf": [
+        {
+          "contains": {
+            "$ref": "#/$defs/scene_vector",
+            "properties": {
+              "meets": {
+                "const": true,
+                "description": "A state that meets the goal."
+              }
+            },
+            "unevaluatedProperties": false
+          }
+        },
+        {
+          "contains": {
+            "$ref": "#/$defs/scene_vector",
+            "properties": {
+              "meets": {
+                "const": false,
+                "description": "A state that does not."
+              }
+            },
+            "unevaluatedProperties": false
+          }
+        }
+      ],
+      "description": "The states, in the order the gate writes them: at least one that meets the goal and one that does not."
+    }
+  },
+  "required": [
+    "id",
+    "states"
+  ],
+  "unevaluatedProperties": false,
+  "$defs": {
+    "scene_vector": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "description": "A state of the widget on the task's scene, by the kind's state schema."
+        },
+        "meets": {
+          "type": "boolean",
+          "description": "Whether the state meets the scene's goal, as the kind solver tells: the predicate gives True on it exactly when it does."
+        }
+      },
+      "required": [
+        "state",
+        "meets"
+      ],
+      "description": "A state of the task's scene, and whether it meets the goal."
+    }
+  }
+}

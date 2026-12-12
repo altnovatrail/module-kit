@@ -76,7 +76,7 @@ func indexText(t *testing.T, entries map[string]map[string]entry) []byte {
 				digest = string(canonical.Digest(inventory))
 			}
 			if format == "" {
-				format = "0.6"
+				format = "0.7"
 			}
 			value := map[string]any{"module_format_version": format, "package_digest": digest, "release": "v0.1.0"}
 			if e.withdrawn != "" {
@@ -86,7 +86,7 @@ func indexText(t *testing.T, entries map[string]map[string]entry) []byte {
 		}
 		modules[id] = m
 	}
-	text, err := canonical.Text(map[string]any{"module_format_version": "0.6", "modules": modules})
+	text, err := canonical.Text(map[string]any{"module_format_version": "0.7", "modules": modules})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,7 +168,7 @@ func TestOpenPackages(t *testing.T) {
 		t.Fatalf("status %d, %s%s", status, stdout, stderr)
 	}
 	views := openViewsOf(t, out)
-	if views["format"] != openViewsFormat || views["version"] != int64(openViewsVersion) || views["module_format_version"] != "0.6" {
+	if views["format"] != openViewsFormat || views["version"] != int64(openViewsVersion) || views["module_format_version"] != "0.7" {
 		t.Errorf("the root is %v, %v, %v", views["format"], views["version"], views["module_format_version"])
 	}
 	modules := views["modules"].([]any)
@@ -189,7 +189,7 @@ func TestOpenPackages(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if module["version"] != string(pkg.Inventory.Version) || module["module_format_version"] != "0.6" ||
+		if module["version"] != string(pkg.Inventory.Version) || module["module_format_version"] != "0.7" ||
 			module["release"] != "v0.1.0" || module["package_digest"] != string(pkg.Digest) {
 			t.Errorf("%s is named %v", id, module)
 		}
@@ -341,7 +341,7 @@ func TestOpenWithdrawn(t *testing.T) {
 		smallest: {
 			smallestVersion: {folder: folders["smallest"]},
 			"9.0.0":         {digest: other},
-			"8.0.0":         {digest: other, format: "0.7"},
+			"8.0.0":         {digest: other, format: "0.8"},
 		},
 		stringsID: {stringsVersion: {folder: folders["strings"]}},
 	}
@@ -349,7 +349,7 @@ func TestOpenWithdrawn(t *testing.T) {
 		smallest: {
 			smallestVersion: {folder: folders["smallest"]},
 			"9.0.0":         {digest: other, withdrawn: "wrong_key"},
-			"8.0.0":         {digest: other, format: "0.7"},
+			"8.0.0":         {digest: other, format: "0.8"},
 		},
 		stringsID:       {stringsVersion: {folder: folders["strings"], withdrawn: "answer_leak"}},
 		"example/later": {"0.1.0": {digest: other}},
@@ -360,7 +360,7 @@ func TestOpenWithdrawn(t *testing.T) {
 	}
 	for _, line := range []string{
 		smallest + " 9.0.0: skipped, withdrawn (wrong_key)\n",
-		smallest + " 8.0.0: skipped, of the format 0.7: module-kit reads the format 0.6\n",
+		smallest + " 8.0.0: skipped, of the format 0.8: module-kit reads the format 0.7\n",
 		smallest + " " + smallestVersion + ": ",
 		stringsID + " " + stringsVersion + ": skipped, withdrawn (answer_leak)\n",
 		stringsID + ": no version to open\n",
@@ -388,7 +388,9 @@ func TestOpenFails(t *testing.T) {
 	release := releaseOf(t, folders)
 	smallest, smallestVersion := inventoryOf(t, folders["smallest"])
 	stringsID, _ := inventoryOf(t, folders["strings"])
-	earlier := indexText(t, map[string]map[string]entry{smallest: {smallestVersion: {folder: folders["smallest"]}}})
+	// An earlier index names the module of strings without the version the release published.
+	earlier := indexText(t, map[string]map[string]entry{smallest: {smallestVersion: {folder: folders["smallest"]}},
+		stringsID: {"0.0.1": {digest: "sha256:" + strings.Repeat("1", 64)}}})
 	misnamed := indexText(t, map[string]map[string]entry{stringsID: {smallestVersion: {folder: folders["smallest"]}}})
 	unheld := indexText(t, map[string]map[string]entry{smallest: {smallestVersion: {digest: "sha256:" + strings.Repeat("0", 64)}}})
 	all := []string{folders["smallest"], folders["strings"]}
@@ -515,7 +517,7 @@ func TestOpenHelpers(t *testing.T) {
 		t.Errorf("String = %q", got)
 	}
 	var skipped strings.Builder
-	writeSkipped(&skipped, "example/x", map[formatv0.ModuleVersion]formatv0.Entry{"x": {ModuleFormatVersion: "0.6"}}, "", false)
+	writeSkipped(&skipped, "example/x", map[formatv0.ModuleVersion]formatv0.Entry{"x": {ModuleFormatVersion: "0.7"}}, "", false)
 	if got := skipped.String(); got != "example/x x: skipped, not a version X.Y.Z\nexample/x: no version to open\n" {
 		t.Errorf("writeSkipped wrote %q", got)
 	}

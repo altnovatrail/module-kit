@@ -48,10 +48,6 @@ const (
 	tooManySteps = "value in [n * n for n in range(99998)]"
 )
 
-func rubric() AnswerSlot {
-	return AnswerSlot{Binding: string(formatv0.AnswerSlotBindingSheet), Check: formatv0.Check{Kind: formatv0.CheckKindRubric, Criteria: []formatv0.Criterion{{Text: "Clear."}}}}
-}
-
 func trapped(slot AnswerSlot, pairs ...string) AnswerSlot {
 	for i := 0; i < len(pairs); i += 2 {
 		slot.Check.TrapValues = append(slot.Check.TrapValues, formatv0.TrapValue{Value: pairs[i], Trap: formatv0.TrapID(pairs[i+1])})
@@ -236,7 +232,7 @@ func TestTrapIsTheTrapValue(t *testing.T) {
 }
 
 // An error gives no verdict: the check is one that the format does not take, the value is not
-// UTF-8, ctx is done, or the check is a rubric. A predicate stopped by ctx is TestPredicateStops'.
+// UTF-8, or ctx is done. A predicate stopped by ctx is TestPredicateStops'.
 func TestOfSlotErrors(t *testing.T) {
 	cancelled, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -267,7 +263,6 @@ func TestOfSlotErrors(t *testing.T) {
 		{"a time with no key", context.Background(), box(formatv0.Check{Kind: formatv0.CheckKindTime}), ptr("7:30"), "verdict: the time check has no key", nil},
 		{"a time key out of the notation", context.Background(), box(formatv0.Check{Kind: formatv0.CheckKindTime, Key: ptr("7:3")}), ptr("7:30"), `verdict: the key "7:3" is not in the notation of a time`, nil},
 		{"a predicate with no expression", context.Background(), noExpression, ptr("3"), "verdict: the predicate check has no predicate", nil},
-		{"a rubric", context.Background(), rubric(), ptr("An essay."), "verdict: a rubric gives no verdict", ErrNoVerdict},
 		{"a value that is not UTF-8", context.Background(), number("7"), ptr("7\xff"), "verdict: the value read is not UTF-8", nil},
 		{"a context that is done", cancelled, number("7"), ptr("7"), "verdict: context canceled", context.Canceled},
 	} {
@@ -409,7 +404,6 @@ func TestOfItem(t *testing.T) {
 	}
 	cancelled, cancel := context.WithCancel(context.Background())
 	cancel()
-	essay := formatv0.Item{AnswerSlots: []formatv0.AnswerSlot{{Binding: formatv0.AnswerSlotBindingSheet, Check: rubric().Check}}}
 	for _, c := range []struct {
 		ctx    context.Context
 		item   formatv0.Item
@@ -419,7 +413,6 @@ func TestOfItem(t *testing.T) {
 	}{
 		{context.Background(), item, []*string{ptr("7")}, "verdict: 1 values for the 2 answer slots of the item", nil},
 		{context.Background(), formatv0.Item{}, nil, "verdict: the item has no answer slots", nil},
-		{context.Background(), essay, []*string{ptr("An essay.")}, "verdict: answer slot 1: a rubric gives no verdict", ErrNoVerdict},
 		{cancelled, item, []*string{ptr("7"), ptr("8")}, "verdict: context canceled", context.Canceled},
 	} {
 		_, err := OfItem(c.ctx, c.item, c.values)
@@ -476,7 +469,7 @@ func TestSame(t *testing.T) {
 		{byHand("odd", "even", "odd"), "odd", "odd.", false},
 		{predicate(divisibleBy3), "7", "7.", true},
 		{predicate(divisibleBy3), "7", "07", false},
-		{rubric(), "An essay.", "An essay.", false},
+		{stateSlot("True"), "{}", "{}", false},
 		{byHand("odd", "even", "odd"), "odd\xff", "odd\xff", false},
 	} {
 		if got := Same(c.slot, c.a, c.b); got != c.want {
@@ -508,7 +501,7 @@ func TestNormalForm(t *testing.T) {
 		{byHand("=", "<", ">", "="), "=", "=", true},
 		{tapped("yes", "yes", "no"), "No", "no", true},
 		{brokenKey, "NONE", "none", true},
-		{rubric(), " An essay. ", " An essay. ", false},
+		{stateSlot("True"), " {} ", " {} ", false},
 		{byHand("odd", "even", "odd\uFFFD"), "odd\xff", "odd\xff", false},
 	} {
 		form, notation := NormalForm(c.slot, c.value)

@@ -78,6 +78,11 @@ func read(fsys fs.FS, digest formatv0.Digest, withDevice bool) (*Package, error)
 	for media, d := range listing.Media {
 		named[mediaFolder+string(media)] = d
 	}
+	for kind, f := range listing.Widgets {
+		for _, m := range widgetMembers {
+			named[widgetsFolder+string(kind)+m.end] = map[string]formatv0.Descriptor{"bundle": f.Bundle, "bundle_file": f.BundleFile, "handles": f.Handles}[m.member]
+		}
+	}
 	for _, file := range slices.Sorted(maps.Keys(named)) {
 		if _, err := readFile(fsys, DeviceFolder+file, named[file], files); err != nil {
 			return nil, err

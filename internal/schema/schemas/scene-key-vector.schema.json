@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://altnovatrail.github.io/spec/format/0.7/scene-key-vector.schema.json",
+  "title": "Scene key vector",
+  "description": "A test vector of the mapping of a scene's key, vectors/scene-keys/<case>.yaml: the item of a task on a widget, and proofs that the kind solver might give of the task's scene, each with whether it maps to the keys of the item's answer slots, as modules' gate maps it. It describes no part of a module.",
+  "type": "object",
+  "properties": {
+    "item": {
+      "$ref": "task.schema.json#/$defs/item",
+      "unevaluatedProperties": false,
+      "required": [
+        "answer_slots"
+      ],
+      "description": "The item of a task on a widget: its answer slots, each with its check."
+    },
+    "proofs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/proof_mapping",
+        "unevaluatedProperties": false
+      },
+      "minItems": 1,
+      "description": "The proofs, each a case of the vector."
+    }
+  },
+  "required": [
+    "item",
+    "proofs"
+  ],
+  "unevaluatedProperties": false,
+  "$defs": {
+    "proof_mapping": {
+      "type": "object",
+      "properties": {
+        "proof": {
+          "description": "What the kind solver proves of the task's scene, in the form its scene schema declares: a whole number, a list of them, an hour and minutes, the sorted IDs of parts, \"unreachable\" or \"untold\"."
+        },
+        "maps": {
+          "type": "boolean",
+          "description": "Whether the proof maps to the keys of the item's answer slots; when it does not, the gate refuses the module."
+        }
+      },
+      "required": [
+        "proof",
+        "maps"
+      ],
+      "description": "A proof, and whether it maps to the item's keys."
+    }
+  }
+}

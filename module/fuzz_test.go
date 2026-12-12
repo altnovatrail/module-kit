@@ -18,7 +18,8 @@ import (
 )
 
 // The rules that a breach of the check may name, and "" for a file that is not YAML.
-var knownRules = slices.Concat([]string{"", RuleManifest, RuleLayout, RuleFileIDs, RuleMedia, RuleLicense, RulePlainText, RuleFormatVersion},
+var knownRules = slices.Concat([]string{"", RuleManifest, RuleLayout, RuleFileIDs, RuleMedia, RuleLicense, RulePlainText, RuleFormatVersion,
+	RuleWidgets, RuleWidgetNumbers},
 	partRules, yaml.Rules)
 
 // wellFormed fails on a report whose breach names a rule the check does not hold, or a place out of

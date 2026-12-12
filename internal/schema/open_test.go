@@ -63,7 +63,7 @@ var openSet = newSet(fstest.MapFS{
   "$id": "https://example.test/common.schema.json",
   "$defs": {"box": {"type": "object", "properties": {"w": {"x-open": true}, "h": {}}}}
 }`)},
-})
+}, formatFolder)
 
 func jsonOf(t *testing.T, text string) any {
 	t.Helper()
@@ -150,7 +150,7 @@ func TestOpenFaults(t *testing.T) {
 				t.Error("a reference to nothing does not panic")
 			}
 		}()
-		newSet(fstest.MapFS{"schemas/a.schema.json": {Data: []byte(`{"$id": "https://example.test/a.schema.json", "$ref": "none.schema.json"}`)}}).
+		newSet(fstest.MapFS{"schemas/a.schema.json": {Data: []byte(`{"$id": "https://example.test/a.schema.json", "$ref": "none.schema.json"}`)}}, formatFolder).
 			open("a.schema.json", nil)
 	}()
 }
@@ -184,7 +184,7 @@ func TestConcurrentOpen(t *testing.T) {
 			t.Fatal(name, err)
 		}
 	}
-	set := newSet(files)
+	set := newSet(files, formatFolder)
 	var wg sync.WaitGroup
 	for i := range 16 {
 		wg.Go(func() {

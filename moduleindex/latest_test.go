@@ -82,6 +82,34 @@ func TestWithLatest(t *testing.T) {
 	}
 }
 
+// A module that the newest index no longer names has left modules: its versions are left out, and
+// those of a module that stays are given as the release has them.
+func TestWithLatestLeavesOutAModuleThatLeft(t *testing.T) {
+	previous, built := pair(t, "module-left")
+	merged, err := WithLatest(previous, built)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := merged.Modules["example/smallest"]; ok {
+		t.Error("the module that left is in the merged index")
+	}
+	if !reflect.DeepEqual(merged.Modules["example/times-tables"], previous.Modules["example/times-tables"]) {
+		t.Errorf("the module that stays is %+v, not the release's %+v", merged.Modules["example/times-tables"], previous.Modules["example/times-tables"])
+	}
+	// The module that left may have the newest entry of the release; the newest index is still later.
+	newestLeft := clone(previous)
+	entry := newestLeft.Modules["example/smallest"]["0.1.0"]
+	entry.Release = "v9.0.0"
+	newestLeft.Modules["example/smallest"]["0.1.0"] = entry
+	if _, err := WithLatest(newestLeft, built); err != nil {
+		t.Errorf("a module that left with the newest entry of the release: %v", err)
+	}
+	coursePrevious, courseBuilt := pair(t, "course-left")
+	if merged, err := WithLatest(coursePrevious, courseBuilt); err != nil || merged.Courses != nil {
+		t.Errorf("a course that left: %+v, %v; want none", merged.Courses, err)
+	}
+}
+
 // An index from before the release's, or one that holds an entry otherwise or drops a withdrawal,
 // is not the index of a newer release.
 func TestWithLatestRefuses(t *testing.T) {
