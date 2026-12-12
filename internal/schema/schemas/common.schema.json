@@ -105,6 +105,61 @@
       ],
       "description": "The code of an area: a group of skills of any subject that the cognitive map shows together, of the closed list that format/areas.yaml gives a title in each language of the interface."
     },
+    "glyph": {
+      "enum": [
+        "star",
+        "checklist",
+        "scales",
+        "die",
+        "clock",
+        "back-arrow",
+        "pigeonholes",
+        "checkerboard",
+        "trophy",
+        "medal",
+        "puzzle",
+        "bulb",
+        "summit",
+        "clipboard",
+        "compass",
+        "signpost",
+        "entrance"
+      ],
+      "description": "The code of a glyph: a line drawing of the closed list that format/icons.yaml draws, which an icon shows."
+    },
+    "colour": {
+      "enum": [
+        "blue",
+        "grey",
+        "pink",
+        "orange",
+        "green",
+        "teal",
+        "indigo",
+        "purple"
+      ],
+      "description": "The code of an icon colour of the closed list that format/icons.yaml gives: the gradient an icon stands on, and its ink on white."
+    },
+    "icon": {
+      "type": "object",
+      "properties": {
+        "glyph": {
+          "$ref": "#/$defs/glyph",
+          "description": "The glyph the icon shows, white on its colour.",
+          "x-open": true
+        },
+        "colour": {
+          "$ref": "#/$defs/colour",
+          "description": "The icon colour the glyph stands on.",
+          "x-open": true
+        }
+      },
+      "required": [
+        "glyph",
+        "colour"
+      ],
+      "description": "The icon of a module or of a course: a glyph of the closed list on a colour of it, which the learner's app draws on its tile in place of the first letter of its title."
+    },
     "media_path": {
       "type": "string",
       "pattern": "^([a-z][a-z0-9]*(-[a-z0-9]+)*/)*[a-z][a-z0-9]*(-[a-z0-9]+)*\\.(png|jpg|webp|mp3)$",

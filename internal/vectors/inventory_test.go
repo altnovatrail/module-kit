@@ -26,6 +26,7 @@ func TestInventoryNamesEachCase(t *testing.T) {
 		"README.md",
 		"VERSION",
 		"areas.yaml",
+		"icons.yaml",
 		"schemas/task.schema.json",
 		"examples/task/valid/smallest.yaml",
 		"examples/task/invalid/missing-title.yaml",

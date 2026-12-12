@@ -106,14 +106,15 @@ func RuleFolder(name string) bool {
 }
 
 // Classify says where a file of spec.Format belongs: the path of its case within the folder and
-// the case's kind; no kind for a file of no case — the text, VERSION, page.yaml, areas.yaml and
-// the schemas —, and for a vector that others pass (OthersVectors); and false for a file of no kind it
-// knows.
+// the case's kind; no kind for a file of no case — the text, VERSION, page.yaml, areas.yaml,
+// icons.yaml and the schemas —, and for a vector that others pass (OthersVectors); and false for a
+// file of no kind it knows.
 func Classify(name string) (casePath, kind string, known bool) {
 	parts := strings.Split(name, "/")
 	isYAML := strings.HasSuffix(name, ".yaml")
 	switch {
-	case name == "README.md" || name == "VERSION" || name == "page.yaml" || name == "areas.yaml":
+	case name == "README.md" || name == "VERSION" || name == "page.yaml" || name == "areas.yaml" ||
+		name == "icons.yaml":
 		return "", "", true
 	case len(parts) == 2 && parts[0] == "schemas":
 		return "", "", strings.HasSuffix(parts[1], ".schema.json")

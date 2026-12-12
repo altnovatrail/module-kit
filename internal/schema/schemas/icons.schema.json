@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://altnovatrail.github.io/spec/format/0.7/icons.schema.json",
+  "title": "Icons",
+  "description": "The closed list of icons, format/icons.yaml: how each glyph is drawn, and the gradient and the ink of each icon colour. Its codes are the glyph and the colour of common.schema.json, and the file names each of them once.",
+  "type": "object",
+  "properties": {
+    "glyphs": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/glyph"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/glyph_entry",
+        "unevaluatedProperties": false,
+        "description": "A glyph."
+      },
+      "description": "Each glyph by its code."
+    },
+    "colours": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/colour"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/colour_entry",
+        "unevaluatedProperties": false,
+        "description": "An icon colour."
+      },
+      "description": "Each icon colour by its code."
+    }
+  },
+  "required": [
+    "glyphs",
+    "colours"
+  ],
+  "unevaluatedProperties": false,
+  "$defs": {
+    "glyph_entry": {
+      "type": "object",
+      "properties": {
+        "stroke": {
+          "$ref": "#/$defs/path_data",
+          "description": "The lines of the glyph: SVG path data in a box of 24 by 24, drawn with no fill, a stroke of 2 in the glyph's colour, round caps and round joins."
+        },
+        "fill": {
+          "$ref": "#/$defs/path_data",
+          "description": "The parts of the glyph that are filled: SVG path data in the same box, filled with the glyph's colour and drawn with no stroke. A glyph of lines alone has none."
+        }
+      },
+      "required": [
+        "stroke"
+      ],
+      "description": "How a glyph is drawn: its lines, and the parts it fills."
+    },
+    "colour_entry": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/rgb",
+          "description": "The colour at the top left of the tile: the gradient runs from it at 135 degrees."
+        },
+        "to": {
+          "$ref": "#/$defs/rgb",
+          "description": "The colour at the bottom right of the tile, where the gradient ends."
+        },
+        "ink": {
+          "$ref": "#/$defs/rgb",
+          "description": "The icon colour's own colour on white, where the tile has no gradient: the glyph and the dashed edge of a tile of what is not connected. Its contrast with white is at least 4.5:1."
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "ink"
+      ],
+      "description": "An icon colour: the gradient a glyph stands on, white, and the ink it is drawn in on white."
+    },
+    "rgb": {
+      "type": "string",
+      "pattern": "^#[0-9A-F]{6}$",
+      "description": "A colour of sRGB, # and six uppercase hexadecimal digits."
+    },
+    "path_data": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000,
+      "pattern": "^M[0-9MmLlHhVvCcSsQqTtAaZz .,-]*$",
+      "description": "SVG path data in a box of 24 by 24: an absolute move, M, first, then commands and numbers alone, so that it holds nothing but a path."
+    }
+  }
+}

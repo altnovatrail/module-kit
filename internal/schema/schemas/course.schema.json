@@ -30,6 +30,12 @@
       "description": "What the course is, in one paragraph in its explanation language, as the catalog shows it.",
       "x-open": true
     },
+    "icon": {
+      "$ref": "common.schema.json#/$defs/icon",
+      "unevaluatedProperties": false,
+      "description": "The course's icon: a glyph on a colour, which the learner's app draws on the course's tile, on its card and on its page. A course without one is drawn by the first letter of its title.",
+      "x-open": true
+    },
     "subject": {
       "$ref": "common.schema.json#/$defs/subject",
       "description": "What the course teaches.",
