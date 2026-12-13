@@ -27,9 +27,12 @@ const (
 	KindPackages       = "packages"
 	KindIndexes        = "indexes"
 	KindVersions       = "versions"
-	// The vectors of the reading of marks and of the mapping of a scene's key, which canvas's CI and
-	// modules' gate pass, each with spec's: module-kit reads no stroke and proves no scene.
+	// The vectors of the reading of marks, of the check marks, of where a tap lands and of the
+	// mapping of a scene's key, which canvas's CI and modules' gate pass, each with spec's:
+	// module-kit reads no stroke, judges no mark, lands no tap and proves no scene.
 	KindMarks     = "marks"
+	KindChecks    = "checks"
+	KindTaps      = "taps"
 	KindSceneKeys = "scene-keys"
 )
 
@@ -77,7 +80,7 @@ var VerdictKinds = []string{"choice", "fraction", "number", "predicate", "state"
 var FileVectors = []string{KindLeaks, KindPages, KindRandom, KindTemplates, KindTiers}
 
 // OthersVectors are the vectors whose cases are files that others pass, not module-kit.
-var OthersVectors = []string{KindMarks, KindSceneKeys}
+var OthersVectors = []string{KindMarks, KindChecks, KindTaps, KindSceneKeys}
 
 // FolderVectors are the vectors whose cases are folders of their own kind, by the things each
 // folder holds and nothing else, in order.

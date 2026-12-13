@@ -11,8 +11,15 @@ import (
 // stepBreaches is the pointers of the breaches of lesson.step-places that one step gives.
 func stepBreaches(t *testing.T, step formatv0.WalkthroughStep) []string {
 	t.Helper()
+	return stepBreachesAfter(t, step, nil)
+}
+
+// stepBreachesAfter is the same for a step after earlier steps of its stage, which expect or lay
+// the marks of earlier on their places.
+func stepBreachesAfter(t *testing.T, step formatv0.WalkthroughStep, earlier map[formatv0.PlaceID]string) []string {
+	t.Helper()
 	c := checker{}
-	c.stepPlaces("lessons/signs.yaml", step, []string{"steps", "0"}, nil)
+	c.stepPlaces("lessons/signs.yaml", step, []string{"steps", "0"}, earlier)
 	var out []string
 	for _, b := range c.breaches {
 		if b.Rule != RuleLessonStepPlaces {
@@ -64,9 +71,9 @@ func TestStepPlacesWordMarks(t *testing.T) {
 	}
 }
 
-// On a step of tap a part takes the tap's marks alone — a cross, a ring, or ✓ and ✗ for a tap of
-// tick —, in the marks expected and in the words for a wrong mark, while a word still takes mark; the
-// marks the program lays stand only on such a step, but for a tap of loop, each on a part that the
+// On a step of tap a part of tap_on takes the tap's marks alone — a cross, a ring, or ✓ and ✗ for a
+// tap of tick —, in the marks expected and in the words for a wrong mark, while a word still takes
+// mark; the marks the program lays stand only on a step of cross_out or tick, each on a part that the
 // marks expected do not name, once.
 func TestStepPlacesTapMarks(t *testing.T) {
 	horns := formatv0.PlaceID("horns")
@@ -77,10 +84,11 @@ func TestStepPlacesTapMarks(t *testing.T) {
 	ignored := formatv0.ExpectedMarksOthersIgnored
 	wrongAs := func(m formatv0.WrongMarkMark) *formatv0.WrongMarkMark { return &m }
 	stepOf := func(tap *formatv0.ExpectedMarksTap, places []formatv0.ExpectedMark, wrong []formatv0.WrongMark, lays []formatv0.LaidMark) formatv0.WalkthroughStep {
-		return formatv0.WalkthroughStep{
-			Statement: []formatv0.StepStatementPart{{Word: &horns}},
-			Marks:     &formatv0.ExpectedMarks{Tap: tap, Places: places, Wrong: wrong, Lays: lays},
+		marks := &formatv0.ExpectedMarks{Tap: tap, Places: places, Wrong: wrong, Lays: lays}
+		if tap != nil {
+			marks.TapOn = []formatv0.PlaceID{a, b, "C"}
 		}
+		return formatv0.WalkthroughStep{Statement: []formatv0.StepStatementPart{{Word: &horns}}, Marks: marks}
 	}
 	signs := formatv0.ExpectedMark{Place: horns, Mark: formatv0.MarkMark}
 	crossed := formatv0.ExpectedMark{Place: a, Mark: formatv0.MarkCrossOut}
@@ -184,7 +192,7 @@ func TestStepPlacesStayedPartWithoutTap(t *testing.T) {
 	stepOf := func(marks formatv0.ExpectedMarks) formatv0.WalkthroughStep {
 		return formatv0.WalkthroughStep{Stage: "key", Statement: []formatv0.StepStatementPart{{Word: &horns}}, View: formatv0.StepView{Scene: "s"}, Marks: &marks}
 	}
-	tapped := stepOf(formatv0.ExpectedMarks{Tap: &crossOut, Places: []formatv0.ExpectedMark{{Place: c, Mark: formatv0.MarkCrossOut}}})
+	tapped := stepOf(formatv0.ExpectedMarks{Tap: &crossOut, TapOn: []formatv0.PlaceID{c}, Places: []formatv0.ExpectedMark{{Place: c, Mark: formatv0.MarkCrossOut}}})
 	pointers := func(later formatv0.WalkthroughStep) []string {
 		lesson := formatv0.Lesson{Segments: []formatv0.Segment{{Interactive: &formatv0.Interactive{
 			Scenes:      map[formatv0.WidgetName]formatv0.InteractiveScene{"s": {}},
@@ -215,6 +223,79 @@ func TestStepPlacesStayedPartWithoutTap(t *testing.T) {
 		}), []string{"#/segments/0/interactive/walkthrough/steps/1/marks/places/1/place", "#/segments/0/interactive/walkthrough/steps/1/marks/places"}},
 	} {
 		if got := pointers(tc.later); !slices.Equal(got, tc.want) {
+			t.Errorf("%s: breaches at %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+// A tap puts a bar or a hop on a part of tap_on, a part outside it only with a mark
+// that stays — in the words for a wrong mark only where the marks expected name it —, no part of
+// tap_on that holds a mark that stays, and a single choice that expects a ring on a part of tap_on,
+// has no words for one left unringed and may have words for a ring on another option, others
+// ignored too.
+func TestStepPlacesTaps(t *testing.T) {
+	horns := formatv0.PlaceID("horns")
+	gap, next, bead := formatv0.PlaceID("3-4"), formatv0.PlaceID("6-7"), formatv0.PlaceID("3")
+	bar, hop, ring, tick := formatv0.ExpectedMarksTapBar, formatv0.ExpectedMarksTapHop, formatv0.ExpectedMarksTapLoop, formatv0.ExpectedMarksTapTick
+	one := formatv0.ExpectedMarksPickOne
+	ignored := formatv0.ExpectedMarksOthersIgnored
+	wrongAs := func(m formatv0.WrongMarkMark) *formatv0.WrongMarkMark { return &m }
+	stepOf := func(marks formatv0.ExpectedMarks) formatv0.WalkthroughStep {
+		return formatv0.WalkthroughStep{Statement: []formatv0.StepStatementPart{{Word: &horns}}, Marks: &marks}
+	}
+	ringed := map[formatv0.PlaceID]string{bead: "loop"}
+	for _, tc := range []struct {
+		name    string
+		step    formatv0.WalkthroughStep
+		earlier map[formatv0.PlaceID]string
+		want    []string
+	}{
+		{"bars in two gaps, the ring round the bead before them again, the words for a bar and for one missing", stepOf(formatv0.ExpectedMarks{
+			Tap: &bar, TapOn: []formatv0.PlaceID{gap, next},
+			Places: []formatv0.ExpectedMark{{Place: gap, Mark: formatv0.MarkBar}, {Place: next, Mark: formatv0.MarkBar}, {Place: bead, Mark: formatv0.MarkLoop}},
+			Wrong:  []formatv0.WrongMark{{Place: gap, Mark: wrongAs(formatv0.WrongMarkMarkNone)}, {Place: next, Mark: wrongAs(formatv0.WrongMarkMarkBar)}, {Place: bead, Mark: wrongAs(formatv0.WrongMarkMarkNone)}},
+		}), ringed, nil},
+		{"a hop over a gap", stepOf(formatv0.ExpectedMarks{Tap: &hop, TapOn: []formatv0.PlaceID{gap}, Places: []formatv0.ExpectedMark{{Place: gap, Mark: formatv0.MarkHop}}}), nil, nil},
+		{"a loop expected on a gap of bars, a hop in the words", stepOf(formatv0.ExpectedMarks{
+			Tap: &bar, TapOn: []formatv0.PlaceID{gap},
+			Places: []formatv0.ExpectedMark{{Place: gap, Mark: formatv0.MarkLoop}},
+			Wrong:  []formatv0.WrongMark{{Place: gap, Mark: wrongAs(formatv0.WrongMarkMarkHop)}},
+		}), nil, []string{"#/steps/0/marks/places/0/mark", "#/steps/0/marks/wrong/0/mark"}},
+		{"a bar outside tap_on, expected and in the words", stepOf(formatv0.ExpectedMarks{
+			Tap: &bar, TapOn: []formatv0.PlaceID{gap},
+			Places: []formatv0.ExpectedMark{{Place: next, Mark: formatv0.MarkBar}},
+			Wrong:  []formatv0.WrongMark{{Place: "7-8", Mark: wrongAs(formatv0.WrongMarkMarkBar)}},
+		}), nil, []string{"#/steps/0/marks/places/0/place", "#/steps/0/marks/wrong/0/place"}},
+		{"the words for the ring that stays, which the step does not expect", stepOf(formatv0.ExpectedMarks{
+			Tap: &bar, TapOn: []formatv0.PlaceID{gap}, Others: &ignored,
+			Places: []formatv0.ExpectedMark{{Place: gap, Mark: formatv0.MarkBar}},
+			Wrong:  []formatv0.WrongMark{{Place: bead, Mark: wrongAs(formatv0.WrongMarkMarkNone)}},
+		}), ringed, []string{"#/steps/0/marks/wrong/0/place"}},
+		{"a ringed bead takes a tap again", stepOf(formatv0.ExpectedMarks{
+			Tap: &ring, TapOn: []formatv0.PlaceID{bead, "4"},
+			Places: []formatv0.ExpectedMark{{Place: bead, Mark: formatv0.MarkLoop}, {Place: "4", Mark: formatv0.MarkLoop}},
+		}), ringed, []string{"#/steps/0/marks/tap_on/0"}},
+		{"a bar laid", stepOf(formatv0.ExpectedMarks{
+			Tap: &bar, TapOn: []formatv0.PlaceID{gap}, Places: []formatv0.ExpectedMark{{Place: gap, Mark: formatv0.MarkBar}},
+			Lays: []formatv0.LaidMark{{Place: next, Mark: "loop"}},
+		}), nil, []string{"#/steps/0/marks/lays/0"}},
+		{"a single choice of two right, the words for the other option, others ignored", stepOf(formatv0.ExpectedMarks{
+			Tap: &ring, Pick: &one, TapOn: []formatv0.PlaceID{"a", "b", "c"}, Others: &ignored,
+			Places: []formatv0.ExpectedMark{{Place: "a", Mark: formatv0.MarkLoop}, {Place: "b", Mark: formatv0.MarkLoop}},
+			Wrong:  []formatv0.WrongMark{{Place: "c", Mark: wrongAs(formatv0.WrongMarkMarkLoop)}},
+		}), nil, nil},
+		{"a single choice with no ring right, and the words for one left unringed", stepOf(formatv0.ExpectedMarks{
+			Tap: &ring, Pick: &one, TapOn: []formatv0.PlaceID{"a", "b"},
+			Places: []formatv0.ExpectedMark{{Place: horns, Mark: formatv0.MarkMark}},
+			Wrong:  []formatv0.WrongMark{{Place: "a", Mark: wrongAs(formatv0.WrongMarkMarkNone)}},
+		}), nil, []string{"#/steps/0/marks/places", "#/steps/0/marks/wrong/0/mark"}},
+		{"✗ on a cell of tick, others ignored, words for a cell not expected", stepOf(formatv0.ExpectedMarks{
+			Tap: &tick, TapOn: []formatv0.PlaceID{"a", "b"}, Others: &ignored,
+			Places: []formatv0.ExpectedMark{{Place: "a", Mark: formatv0.MarkCross}},
+			Wrong:  []formatv0.WrongMark{{Place: "b", Mark: wrongAs(formatv0.WrongMarkMarkTick)}},
+		}), nil, []string{"#/steps/0/marks/wrong/0/place"}},
+	} {
+		if got := stepBreachesAfter(t, tc.step, tc.earlier); !slices.Equal(got, tc.want) {
 			t.Errorf("%s: breaches at %v, want %v", tc.name, got, tc.want)
 		}
 	}

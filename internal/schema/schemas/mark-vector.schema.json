@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.7/mark-vector.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.8/mark-vector.schema.json",
   "title": "Mark vector",
   "description": "A test vector of the reading of marks, vectors/marks/<case>.yaml: the words of a step's statement and the learner's strokes, in the paper's units, and the words that the strokes mark. It describes no part of a module.",
   "type": "object",

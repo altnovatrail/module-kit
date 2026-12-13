@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.7/lesson.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.8/lesson.schema.json",
   "title": "Lesson",
   "description": "A lesson of a module: a sequence that its author made — explanations, worked examples, tasks and walkthroughs over a widget, in order — and the skills of the module that it teaches. The skill graph orders the lessons.",
   "type": "object",
@@ -870,9 +870,11 @@
           "enum": [
             "cross_out",
             "loop",
-            "tick"
+            "tick",
+            "bar",
+            "hop"
           ],
-          "description": "The mark a tap puts on a part of the widget on this step, which a step that expects a new mark on a part has, with tap_on: a tap on a part of tap_on that holds no other place puts it on — a cross, or a ring round it —, a second takes it off, and any number of parts may hold it; with tick, a tap puts ✓, a second turns it to ✗, cross, and a third takes it off, as a cell of a table is filled in. No stroke on a part is read, on this step or any, as scratch; a stroke on a word marks it. The marks a tap put or the program laid on an earlier step of the stage stay, and take no tap.",
+          "description": "The mark a tap puts on a part of the widget on this step, the step's one tap, on the parts of tap_on: cross_out, the part faded under a cross; loop, a ring round it; bar, an even bar down the middle of a gap; hop, an arc over a gap — a tap puts it on, a second takes it off, and any number of parts may hold it —; with tick, a tap puts ✓, a second turns it to ✗, cross, and a third takes it off, as a cell of a table is filled in. No stroke on a part is read, on this step or any, as scratch; a stroke on a word marks it. The marks a tap put or the program laid on an earlier step of the stage stay, and take no tap.",
           "x-open": true
         },
         "tap_on": {
@@ -882,7 +884,19 @@
           },
           "minItems": 1,
           "uniqueItems": true,
-          "description": "Of a step with tap: the parts of the widget that take a tap, by their IDs — each part named, and each part whose middle it holds, as a group its cards or a column its cells. A tap on any other part does nothing, so a card shown as a clue is never crossed out.",
+          "description": "Of a step with tap: the parts of the widget that take its tap, by their IDs, in their order on the panel. A part takes it only where it is named, a part inside another too. A tap lands on the part whose target — its box or outline, grown where it is smaller to 24 by 24 — holds it, the nearest middle where several do, and a tap on no part named does nothing, so a card shown as a clue is never crossed out.",
+          "x-open": true
+        },
+        "pick": {
+          "enum": [
+            "one"
+          ],
+          "description": "Of a step of tap loop: one, a single choice. A tap rings a part, a tap on another moves the ring there, and the step is judged at each tap, with no Check: right when the ring stands on any part on which places expects loop.",
+          "x-open": true
+        },
+        "joined": {
+          "type": "boolean",
+          "description": "Of a step of tap loop with no pick: true draws the rings on parts next to each other in tap_on as one ring round them all. Each part still holds its own loop, and the check is the same.",
           "x-open": true
         },
         "lays": {
@@ -913,7 +927,50 @@
           "tap"
         ]
       },
-      "description": "The check marks: the marks a step expects on its places, open data of the lesson, and the words for each wrong mark. The step is right when each place named holds its mark and no other, and, unless others are ignored, no other place holds a mark."
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "pick"
+            ]
+          },
+          "then": {
+            "properties": {
+              "tap": {
+                "const": "loop",
+                "description": "A single choice is a step of loop."
+              }
+            },
+            "required": [
+              "tap"
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "joined"
+            ]
+          },
+          "then": {
+            "properties": {
+              "tap": {
+                "const": "loop",
+                "description": "Rings joined are of a step of loop, and not of a single choice."
+              }
+            },
+            "required": [
+              "tap"
+            ],
+            "not": {
+              "required": [
+                "pick"
+              ]
+            }
+          }
+        }
+      ],
+      "description": "The check marks: the marks a step expects on its places, open data of the lesson, and the words for each wrong mark. Its verdict is empty while the step has no mark of its own; right when each place named holds its mark and no other, and, unless others are ignored, no other place holds a mark; and not_yet otherwise. A single choice is judged at each tap."
     },
     "expected_mark": {
       "type": "object",
@@ -941,9 +998,11 @@
         "cross_out",
         "mark",
         "tick",
-        "cross"
+        "cross",
+        "bar",
+        "hop"
       ],
-      "description": "A mark on a place: mark, any stroke of the pen on a word — under it, over it, round it or across it —, the one mark a word takes, as canvas reads it; and the marks a tap puts on a part, which the program draws: cross_out, the part faded under a cross; loop, a ring round it; tick, ✓, and cross, ✗, in a cell."
+      "description": "A mark on a place: mark, any stroke of the pen on a word — under it, over it, round it or across it —, the one mark a word takes, as canvas reads it; and the marks a tap puts on a part, which the program draws: cross_out, the part faded under a cross; loop, a ring round it; tick, ✓, and cross, ✗, in a cell; bar, an even bar down the middle of a gap; hop, an arc over a gap."
     },
     "wrong_mark": {
       "type": "object",
@@ -960,6 +1019,8 @@
             "mark",
             "tick",
             "cross",
+            "bar",
+            "hop",
             "none"
           ],
           "description": "The mark the learner put on it, or none for the mark expected there and missing. Left out, any wrong mark on the place matches.",
