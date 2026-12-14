@@ -74,8 +74,9 @@ type vectorFile struct {
 func typeOf[T any]() func() any { return func() any { return new(T) } }
 
 // The files of the vectors that the format gives a schema of their own, by the paths of spec.Format
-// they stand at. Not here: a published version of an earlier format in versions/, the files of its
-// package read by their places alone, and open-view.yaml, which the type open reads.
+// they stand at, those that others pass among them, so that spec's types hold every one. Not here: a
+// published version of an earlier format in versions/, the files of its package read by their places
+// alone, and open-view.yaml, which the type open reads.
 var vectorFiles = map[string]vectorFile{
 	"vectors/verdicts/*/*.yaml":       {"verdict-vector.schema.json", typeOf[formatv0.VerdictVector]()},
 	"vectors/leaks/*.yaml":            {"leak-vector.schema.json", typeOf[formatv0.LeakVector]()},
@@ -86,6 +87,10 @@ var vectorFiles = map[string]vectorFile{
 	"vectors/packages/*/package.yaml": {"package-vector.schema.json", typeOf[formatv0.PackageVector]()},
 	"vectors/indexes/*/index.yaml":    {"index-vector.schema.json", typeOf[formatv0.IndexVector]()},
 	"vectors/versions/*/version.yaml": {"version-vector.schema.json", typeOf[formatv0.VersionVector]()},
+	"vectors/marks/*.yaml":            {"mark-vector.schema.json", typeOf[formatv0.MarkVector]()},
+	"vectors/checks/*.yaml":           {"check-vector.schema.json", typeOf[formatv0.CheckVector]()},
+	"vectors/taps/*.yaml":             {"tap-vector.schema.json", typeOf[formatv0.TapVector]()},
+	"vectors/scene-keys/*.yaml":       {"scene-key-vector.schema.json", typeOf[formatv0.SceneKeyVector]()},
 }
 
 // A part of a module's layout as the types hold it.

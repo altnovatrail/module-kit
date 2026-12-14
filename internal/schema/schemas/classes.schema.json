@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.7/classes.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.8/classes.schema.json",
   "title": "Class catalog",
   "description": "The class catalog of a module, classes.yaml at the root of its folder: the classes of problems that the module teaches to recognize, each under its local ID, with its title, its signals in a statement, its tools — techniques of the module — and its traps. A task names its class, and which class that is is closed, in the task; a lesson names the class it teaches openly. The title, description and signals of a class are open; its tools and traps are closed.",
   "type": "object",

@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://altnovatrail.github.io/spec/format/0.8/tap-vector.schema.json",
+  "title": "Tap vector",
+  "description": "A test vector of taps, vectors/taps/<case>.yaml: the parts of a panel laid into the paper's frame, the parts a step's tap takes, and taps, each with the part it lands on. It describes no part of a module.",
+  "type": "object",
+  "properties": {
+    "parts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/part",
+        "unevaluatedProperties": false,
+        "description": "A part."
+      },
+      "minItems": 1,
+      "description": "The parts of the panel, each ID once."
+    },
+    "tap_on": {
+      "type": "array",
+      "items": {
+        "$ref": "lesson.schema.json#/$defs/place_id",
+        "description": "A part, by its ID."
+      },
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "The parts the step's tap takes, by their IDs, in the step's order: each a part of parts."
+    },
+    "taps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/tap",
+        "unevaluatedProperties": false,
+        "description": "A tap."
+      },
+      "minItems": 1,
+      "description": "The taps, each with the part it lands on."
+    }
+  },
+  "required": [
+    "parts",
+    "tap_on",
+    "taps"
+  ],
+  "unevaluatedProperties": false,
+  "$defs": {
+    "part": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "lesson.schema.json#/$defs/place_id",
+          "description": "The part's ID."
+        },
+        "box": {
+          "$ref": "mark-vector.schema.json#/$defs/box",
+          "unevaluatedProperties": false,
+          "description": "Its box."
+        },
+        "outline": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/polygon",
+            "description": "A polygon."
+          },
+          "minItems": 1,
+          "maxItems": 16,
+          "description": "Its outline, where it has one: polygons within its box, as the widget protocol gives them."
+        }
+      },
+      "required": [
+        "id",
+        "box"
+      ],
+      "description": "A part of the panel as a tap takes it: its ID, its box and its outline."
+    },
+    "polygon": {
+      "type": "array",
+      "items": {
+        "$ref": "mark-vector.schema.json#/$defs/point",
+        "description": "A corner."
+      },
+      "minItems": 3,
+      "maxItems": 32,
+      "description": "A polygon: its corners in order round it, the last joined to the first."
+    },
+    "tap": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "$ref": "mark-vector.schema.json#/$defs/point",
+          "description": "The point pressed."
+        },
+        "lands": {
+          "$ref": "lesson.schema.json#/$defs/place_id",
+          "description": "The part of tap_on that the tap lands on; left out where it lands on nothing."
+        }
+      },
+      "required": [
+        "at"
+      ],
+      "description": "A tap: the point pressed, and the part it lands on."
+    }
+  }
+}

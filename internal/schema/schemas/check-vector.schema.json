@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://altnovatrail.github.io/spec/format/0.8/check-vector.schema.json",
+  "title": "Check vector",
+  "description": "A test vector of the check marks, vectors/checks/<case>.yaml: a step's check as a lesson writes it, the marks that earlier steps of its stage left and the step's own marks, and the outcome of the check. It describes no part of a module.",
+  "type": "object",
+  "properties": {
+    "check": {
+      "$ref": "lesson.schema.json#/$defs/expected_marks",
+      "unevaluatedProperties": false,
+      "description": "The step's check marks, as a lesson writes it."
+    },
+    "stayed": {
+      "type": "array",
+      "items": {
+        "$ref": "lesson.schema.json#/$defs/expected_mark",
+        "unevaluatedProperties": false,
+        "description": "A mark that stays on a place."
+      },
+      "description": "The marks that earlier steps of the stage left on the places — words kept, marks tapped and marks laid —, which are none of the step's own."
+    },
+    "marks": {
+      "type": "array",
+      "items": {
+        "$ref": "lesson.schema.json#/$defs/expected_mark",
+        "unevaluatedProperties": false,
+        "description": "A mark of the step's own on a place."
+      },
+      "description": "The step's own marks: the words that strokes mark and the marks its tap put; of a single choice, the one ring the tap left. A place stands once among stayed and marks."
+    },
+    "verdict": {
+      "enum": [
+        "right",
+        "not_yet",
+        "empty"
+      ],
+      "description": "The check's verdict: empty while the step has no mark of its own, right, or not_yet."
+    },
+    "text": {
+      "$ref": "common.schema.json#/$defs/text",
+      "description": "Of not_yet: the buddy's words, of the first entry of wrong that matches a wrong place, or otherwise."
+    },
+    "trap": {
+      "type": "boolean",
+      "description": "Of not_yet: whether the words are the step's trap."
+    },
+    "rings": {
+      "type": "array",
+      "items": {
+        "$ref": "lesson.schema.json#/$defs/place_id",
+        "description": "A place, by its ID."
+      },
+      "uniqueItems": true,
+      "description": "Of not_yet: the places a ring goes round, those that hold a wrong mark, each once and in any order."
+    },
+    "laid": {
+      "type": "array",
+      "items": {
+        "$ref": "lesson.schema.json#/$defs/laid_mark",
+        "unevaluatedProperties": false,
+        "description": "A mark the program lays."
+      },
+      "description": "Of right: the marks the program lays, in the order of lays."
+    }
+  },
+  "required": [
+    "check",
+    "stayed",
+    "marks",
+    "verdict"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "not_yet",
+            "description": "Of not_yet."
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "text",
+          "trap",
+          "rings"
+        ]
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "text"
+              ]
+            },
+            {
+              "required": [
+                "trap"
+              ]
+            },
+            {
+              "required": [
+                "rings"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "verdict": {
+            "const": "right",
+            "description": "Of right."
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "laid"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "laid"
+          ]
+        }
+      }
+    }
+  ],
+  "unevaluatedProperties": false
+}

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.7/reading-list.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.8/reading-list.schema.json",
   "title": "Reading list",
   "description": "The reading list of a module, reading-list.yaml at the root of its folder: the books that its author recommends for its skills and for areas, each with what it helps with. A module with no books has no reading list. The portrait's letter of the cognitive map offers only books that the server picks from the reading lists of the profile's modules, and names each by its module, title and author. Every field is open.",
   "type": "object",
