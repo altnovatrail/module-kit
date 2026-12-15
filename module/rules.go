@@ -41,7 +41,7 @@ var partRules = []string{
 	RuleTaskInstances,
 	RuleReadingListKnownSkills, RuleReadingListUniqueBooks,
 	RuleClassesKnownTechniques, RuleClassesKnownTraps, RuleTaskKnownClass, RuleLessonKnownClass, RuleLessonKnownTechnique,
-	RuleTechniquesKnownPictures, RuleMemoKnownPictures, RuleLessonSceneNames, RuleLessonStepPlaces, RuleLessonForkRight,
+	RuleTechniquesKnownPictures, RuleMemoKnownPictures, RuleLessonSceneNames, RuleLessonStepPlaces, RuleLessonForkRight, RuleLessonTrapWrong,
 	RuleTaskOptionKeys, RuleTaskSceneVectors, RuleTaskStatePredicate,
 }
 

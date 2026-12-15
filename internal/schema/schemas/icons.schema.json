@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.8/icons.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.9/icons.schema.json",
   "title": "Icons",
   "description": "The closed list of icons, format/icons.yaml: how each glyph is drawn, and the gradient and the ink of each icon colour. Its codes are the glyph and the colour of common.schema.json, and the file names each of them once.",
   "type": "object",

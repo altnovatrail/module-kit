@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.8/lesson.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.9/lesson.schema.json",
   "title": "Lesson",
   "description": "A lesson of a module: a sequence that its author made — explanations, worked examples, tasks and walkthroughs over a widget, in order — and the skills of the module that it teaches. The skill graph orders the lessons.",
   "type": "object",
@@ -896,7 +896,7 @@
         },
         "joined": {
           "type": "boolean",
-          "description": "Of a step of tap loop with no pick: true draws the rings on parts next to each other in tap_on as one ring round them all. Each part still holds its own loop, and the check is the same.",
+          "description": "Of a step of tap loop with no pick: true draws one ring round each run of parts next to each other in tap_on and on one line of the panel, a row or a column, the same through the run. Each part still holds its own loop, and the check is the same.",
           "x-open": true
         },
         "lays": {
@@ -1117,6 +1117,11 @@
           "$ref": "common.schema.json#/$defs/text",
           "description": "What the buddy says on it.",
           "x-open": true
+        },
+        "trap": {
+          "type": "boolean",
+          "description": "Whether the mistake is the trap of the step, which the app shows on the step's chip, as a wrong mark's. Never on the state the step expects.",
+          "x-open": true
         }
       },
       "required": [
@@ -1175,6 +1180,11 @@
         "feedback": {
           "$ref": "common.schema.json#/$defs/text",
           "description": "What the buddy says when the option is picked.",
+          "x-open": true
+        },
+        "trap": {
+          "type": "boolean",
+          "description": "Whether picking the option is the trap of the step, which the app shows on the step's chip, as a wrong mark's. Never on a right option.",
           "x-open": true
         }
       },

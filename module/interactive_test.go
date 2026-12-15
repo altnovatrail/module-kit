@@ -1,6 +1,7 @@
 package module
 
 import (
+	"encoding/json"
 	"slices"
 	"strconv"
 	"testing"
@@ -382,5 +383,60 @@ func TestStepPlacesLearnersChoice(t *testing.T) {
 		if got := pointers(tc.steps...); !slices.Equal(got, tc.want) {
 			t.Errorf("%s: breaches at %v, want %v", tc.name, got, tc.want)
 		}
+	}
+}
+
+// A trap marks a mistake: a right option of a fork that is a trap breaks lesson.trap-wrong, and so
+// does an entry of the wrong states that is the state expected as JSON, whatever the order of its
+// keys or the sign of a zero; a trap on a wrong option or a wrong state, and an entry equal to the
+// state expected that is no trap, do not.
+func TestTrapWrong(t *testing.T) {
+	yes, no := true, false
+	breaches := func(step formatv0.WalkthroughStep) []string {
+		t.Helper()
+		c := checker{}
+		c.trapWrong("lessons/signs.yaml", step, []string{"steps", "0"})
+		var out []string
+		for _, b := range c.breaches {
+			if b.Rule != RuleLessonTrapWrong {
+				t.Fatalf("rule %s, not %s", b.Rule, RuleLessonTrapWrong)
+			}
+			out = append(out, b.Pointer)
+		}
+		return out
+	}
+	fork := func(options ...formatv0.ForkOption) formatv0.WalkthroughStep {
+		return formatv0.WalkthroughStep{Stage: "fork", Fork: &formatv0.Fork{Options: options}}
+	}
+	state := func(expected string, wrong ...formatv0.WrongState) formatv0.WalkthroughStep {
+		return formatv0.WalkthroughStep{Stage: "recognize", State: &formatv0.ExpectedState{State: json.RawMessage(expected), Wrong: wrong}}
+	}
+	wrong := func(s string, trap *bool) formatv0.WrongState {
+		return formatv0.WrongState{State: json.RawMessage(s), Text: "No.", Trap: trap}
+	}
+	for _, tc := range []struct {
+		name string
+		step formatv0.WalkthroughStep
+		want []string
+	}{
+		{"a trap on a wrong option", fork(formatv0.ForkOption{Text: "a", Right: &yes}, formatv0.ForkOption{Text: "b", Trap: &yes}), nil},
+		{"a trap on a right option", fork(formatv0.ForkOption{Text: "a", Right: &yes, Trap: &yes}, formatv0.ForkOption{Text: "b", Trap: &yes}),
+			[]string{"#/steps/0/fork/options/0/trap"}},
+		{"a right option with trap false", fork(formatv0.ForkOption{Text: "a", Right: &yes, Trap: &no}), nil},
+		{"an option right false with a trap", fork(formatv0.ForkOption{Text: "a", Right: &yes}, formatv0.ForkOption{Text: "b", Right: &no, Trap: &yes}), nil},
+		{"a trap on a wrong state", state(`{"chosen":["B"]}`, wrong(`{"chosen":["A"]}`, &yes)), nil},
+		{"a trap on the state expected, its keys in another order", state(`{"chosen":["B"],"seen":true}`,
+			wrong(`{"chosen":["A"],"seen":true}`, &yes), wrong(`{"seen":true,"chosen":["B"]}`, &yes)), []string{"#/steps/0/state/wrong/1/trap"}},
+		{"a trap on the state expected, -0 for 0", state(`{"at":0}`, wrong(`{"at":-0}`, &yes)), []string{"#/steps/0/state/wrong/0/trap"}},
+		{"a trap on the state expected, a list in another order", state(`{"chosen":["A","B"]}`, wrong(`{"chosen":["B","A"]}`, &yes)), nil},
+		{"the state expected that is no trap", state(`{"chosen":["B"]}`, wrong(`{"chosen":["B"]}`, nil), wrong(`{"chosen":["B"]}`, &no)), nil},
+		{"a step of neither", formatv0.WalkthroughStep{Stage: "key"}, nil},
+	} {
+		if got := breaches(tc.step); !slices.Equal(got, tc.want) {
+			t.Errorf("%s: breaches at %v, want %v", tc.name, got, tc.want)
+		}
+	}
+	if sameJSON(json.RawMessage(`{`), json.RawMessage(`{`)) {
+		t.Error("a text that is no JSON is the same value as another")
 	}
 }
