@@ -29,4 +29,4 @@ Work in the devcontainer: open the repository in VS Code and choose "Reopen in C
 - `just ci-vuln` — govulncheck; `just ci-licenses` — go-licenses, with the list of allowed licenses in `ALLOWED_LICENSES`;
 - `just build` — the CLI into `bin/`; `just release-files <version>` — the files of a release into `dist/`.
 
-A check exits with a non-zero status when it finds a problem. CI runs them all on every pull request and on `main`, runs each binary of a release on a runner of its own system, and a pull request merges only when they pass. Documents are checked by `just -f spec/justfile docs-check-repo`.
+A check exits with a non-zero status when it finds a problem. CI runs them all on every pull request and on `main`, runs each binary of a release on a runner of its own system — the one for macOS arm64 each night, which no merge or release waits for —, and a pull request merges only when they pass. Documents are checked by `just -f spec/justfile docs-check-repo`.

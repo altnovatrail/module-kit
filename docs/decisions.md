@@ -1211,14 +1211,18 @@
 
 ## Binaries on each OS
 
-**R41. Each of the six binaries of the release is run in CI on a runner of its own OS, on each pull request and push to `main`. "Binaries / build" builds them with the recipe `release-files`, as the release does, and runs the linux/amd64 binary — its result becomes the reference. "Binaries / \<platform>" on six standard GitHub runners runs `.github/binaries.sh`: the sum by `SHA256SUMS`, `--version`, `check`, `build`, `index`, `diff` and `open` on samples of the format and a byte-for-byte check of what was built against the reference. "Binaries" waits for both and stands in the ruleset `main`.**
+**R41. Each of the six binaries of the release is run in CI on a runner of its own OS: five on each pull request and push to `main`, and darwin/arm64 each night, for `main` and for the latest release, by `.github/workflows/darwin-arm64.yml`, which neither a merge nor a release waits for. "Binaries / build" builds them with the recipe `release-files`, as the release does, and runs the linux/amd64 binary — its result becomes the reference. "Binaries / \<platform>" on five standard GitHub runners runs `.github/binaries.sh`: the sum by `SHA256SUMS`, `--version`, `check`, `build`, `index`, `diff` and `open` on samples of the format and a byte-for-byte check of what was built against the reference. "Binaries" waits for both and stands in the ruleset `main`. A failure of the night opens an issue.**
 
-- **The runners** — `ubuntu-24.04` (linux/amd64), `ubuntu-24.04-arm`, `macos-15-intel` (darwin/amd64), `macos-15` (darwin/arm64, M1), `windows-2025` (windows/amd64) and `windows-11-arm`: the labels of the table of standard runners for public repositories ([github/docs@524f421](https://github.com/github/docs/blob/524f421/data/reusables/actions/supported-github-runners.md)).
+- **The runners** — `ubuntu-24.04` (linux/amd64), `ubuntu-24.04-arm`, `macos-15-intel` (darwin/amd64), `windows-2025` (windows/amd64) and `windows-11-arm`, and at night `macos-15` (darwin/arm64, M1): the labels of the table of standard runners for public repositories ([github/docs@524f421](https://github.com/github/docs/blob/524f421/data/reusables/actions/supported-github-runners.md)).
 - **The build** (`ci.yml`, the job `binaries-build`):
-  - «As in the pinned .github» — every reference to `.github` is at one SHA, the mount of the Go caches in «Release files and samples» is by the lines of the header of the composite action `toolchain` of that release, and the awk of «The stage of the release» is that of the step «Toolchain stages» of the shared `go.yml`; a move of `.github` that changes either fails here, and the pull request takes it by hand;
+  - «As in the pinned .github» — every reference to `.github` is at one SHA, the mount of the Go caches in «Release files and samples», of this job and of the job `build` of `darwin-arm64.yml`, is by the lines of the header of the composite action `toolchain` of that release, and the awk of «The stage of the release» is that of the step «Toolchain stages» of the shared `go.yml`; a move of `.github` that changes either fails here, and the pull request takes it by hand;
   - «The stage of the release» fails the job once the stage `toolchain` of `.devcontainer/Dockerfile` holds more than `toolchain-core`, in which the shared release builds its files: the job builds in `toolchain`, and the two hold the same files only while `toolchain` is `toolchain-core` with its `SHELL` alone;
   - the image of `toolchain` and the Go caches — the composite action `toolchain` of `.github`, by the SHA of its tag, with `check: binaries`, twice: before the build, and at the end of the job with `save: "true"`, so a push to `main` saves the Go caches once the binaries and their reference are built;
   - «Release files and samples» — `docker run` as the runner's user, `HOME=/tmp`, the Go caches mounted at `/go-cache`, `just release-files v0.0.0-ci` and `just binaries-samples`. The recipe `binaries-samples` copies the samples from the Go module `spec` of the version in `go.mod` — CI does not take the submodule — and makes the copies writable: the Go module cache holds them read-only.
+- **The night** (`darwin-arm64.yml`, the workflow "macOS arm64", by `schedule` and by the button):
+  - the job `build`, for `main` and for the latest release by the API of releases, checks out `main` or the release's tag, takes the image and the Go caches by the same action with `check: binaries` and no save, and runs «Release files and samples» as `ci.yml` does, at `v0.0.0-ci` or at the tag; for the release, the darwin/arm64 binary built from the tag must have the sha256 digest GitHub keeps of the published file — the build is reproducible, so no file of the release enters CI, and a release that is not what its tag builds fails here; then the reference of linux/amd64, and the artifact `binaries-<target>` with the target's own `binaries.sh`;
+  - the job `run` on `macos-15` runs `binaries.sh` for each target, the one whose build failed too, which then fails on its artifact, so one target's failure does not skip the other's run;
+  - the job "Issue", the one with `issues: write`, runs once a job before it failed or was cancelled, as one that waited for a runner too long is: it comments on the open issue titled "The binary of darwin/arm64 fails its nightly run", or opens it; whoever closes it fixes the binary or records the failure as a debt.
 - **What the run checks** (`.github/binaries.sh`, bash: Git Bash on Windows, `shasum -a 256` on macOS):
   - the binary's sum is the one in `SHA256SUMS`;
   - `--version` — two lines, `module-kit v…` and `Unicode …`;
@@ -1228,26 +1232,30 @@
   - `build` of the modules of the vector `indexes/first-release`, `index --first` over their packages and `diff` of one of them — code 0;
   - `index --first` over the packages of `indexes/first-release` and the package of `packages/with-solver`, then `open` over them with the seeds 1 and 2^64 − 1;
   - the files of the built package and of the open views by sha256 and the index are byte for byte the same as those of the linux/amd64 reference: they depend only on the module's files.
-- **One required check** — the job "Binaries" with `if: always()`, which fails if the build or even one run is not `success`. It alone stands in the ruleset `main`, as a check of GitHub Actions, not the six names of the matrix, which would change with the labels of the runners.
-- **The permissions** — `contents: read` for the whole `ci.yml`, `persist-credentials: false`. The matrix takes only the script from the repository, `sparse-checkout`. The artifact lives 3 days.
+- **One required check** — the job "Binaries" with `if: always()`, which fails if the build or even one run is not `success`. It alone stands in the ruleset `main`, as a check of GitHub Actions, not the five names of the matrix, which would change with the labels of the runners.
+- **The permissions** — `contents: read` for the whole of `ci.yml` and of `darwin-arm64.yml` but its job "Issue", which has `issues: write` alone; `persist-credentials: false`. The matrix takes only the script from the repository, `sparse-checkout`, and the night's run takes it with the artifact. The artifacts live 3 days.
 - **The actions** — `actions/checkout`, `actions/upload-artifact` and `actions/download-artifact`, pinned by SHA with the version beside it, as in `ci.yml` of `spec`.
 
 — *Why:*
 - the binary carries go.starlark.net with `x/sys`, which has code of its own on each OS, and writes files by the paths of the OS: a binary that was never run on its OS may not start;
 - the byte-for-byte check against the reference catches what the exit code will not tell: another canonical text or other paths in the package on Windows;
+- darwin/arm64 at night: a check that waits for a runner of macOS arm64 waits as long as GitHub has none free, which here has been hours, and with it wait the merge, the release and the repositories that take it. darwin/amd64 runs on every pull request on the code of darwin that both binaries are built from, by the same compiler without cgo, so what darwin/arm64 alone could break is rare, and the night finds it a day late at most;
 - the image and the Go caches by the action of `.github`: the entry of the image is the one that the jobs of `go.yml` fill and read, and the six cross-builds do not compile with an empty `GOCACHE` on every run;
 - the cost is $0: standard GitHub-hosted runners in public repositories are free (sources 3.17).
 
 — *Rejected:*
 - a run by hand at the release: a binary that does not start would be found by the author, not by CI;
+- darwin/arm64 on each pull request, in "Binaries": the shortage of its runners holds the merge;
+- darwin/arm64 on a push to `main`, a check the release waits for: a binary not run on its system would not come out, but the shortage would hold the release, and with it the repositories that take it;
+- the night's run on the files of the release downloaded: a file of a release enters CI only once `release-verify` has accepted it, and the tag builds the same bytes, which the digest proves;
 - six required checks by the names of the matrix — the ruleset would have to be edited with each change of a runner's label;
 - a path filter on the job — a skipped required check would hang on a pull request without code, and the minutes are free;
 - QEMU on one runner — checks neither macOS nor Windows;
 - a full checkout and Go on each runner — the binary is checked as the release will build it, not by a build on the spot.
 
-— *What is not closed:* GitHub may reconfigure or remove the labels `macos-15-intel` and `windows-11-arm`. Then the job will fail with the label's name, and a task will change it.
+— *What is not closed:* a binary for macOS arm64 may come out in a release before its night has run it; and GitHub turns off the schedule of a public repository after 60 days without activity in it ([github/docs@292ac84](https://github.com/github/docs/blob/292ac84fc82ac869687fbfd2be5f193c25a7d3b4/data/reusables/actions/scheduled-workflows-disabled.md)), so the night stops with no issue until a commit or the button. GitHub may reconfigure or remove the labels `macos-15-intel`, `macos-15` and `windows-11-arm`. Then the job will fail with the label's name, and a task will change it.
 
-— *Consequence:* `.github/workflows/ci.yml`; `.github/binaries.sh`; justfile; [architecture.md](architecture.md).
+— *Consequence:* `.github/workflows/ci.yml`; `.github/workflows/darwin-arm64.yml`; `.github/binaries.sh`; justfile; [architecture.md](architecture.md).
 
 ## The vector test without a skip list
 
@@ -1601,8 +1609,8 @@
 ## The composite action `toolchain` of `.github`
 
 **R64. "Binaries / build" takes the image of the stage `toolchain` and the caches of Go by the composite action of `.github`, `altnovatrail/.github/.github/actions/toolchain`, at the SHA of the shared workflows, called twice with the check `binaries`: «Toolchain image and Go caches» before «Release files and samples», and «Go caches into the cache» with `save: "true"` after the upload of the artifact. Dependabot moves the action with the shared workflows, in the group `shared-workflows`. The step «As in the pinned .github» holds what the job still has of `.github`'s: every reference to it at one SHA, the mount of the Go caches to the lines of the action's header, and the awk of «The stage of the release» to `go.yml`.**
-- **The key** of the Go caches is `go-<OS>-<architecture>-binaries-…`, so the entries saved on `main` serve on. «Release files and samples» mounts the folder and points Go into it by the lines the action's header names.
-- **«As in the pinned .github»** fails the job, naming the reason, if the references to `altnovatrail/.github` in `.github/workflows/` are not at one SHA, so that the action is `go.yml`'s of the same release, with its file, image, folder and keys; if a line of the action's header at that SHA that names `/go-cache` — the three variables and the mount, which the action fixes for a caller's `docker run` — is not a line of «Release files and samples», indentation aside; and if the awk of «The stage of the release» is not that of «Toolchain stages» of the job `toolchain` of `go.yml` at that SHA.
+- **The key** of the Go caches is `go-<OS>-<architecture>-binaries-…`, so the entries saved on `main` serve on, and the night's job `build` of `darwin-arm64.yml` reads them too, by one call without save. «Release files and samples» mounts the folder and points Go into it by the lines the action's header names.
+- **«As in the pinned .github»** fails the job, naming the reason, if the references to `altnovatrail/.github` in `.github/workflows/` are not at one SHA, so that the action is `go.yml`'s of the same release, with its file, image, folder and keys; if a line of the action's header at that SHA that names `/go-cache` — the three variables and the mount, which the action fixes for a caller's `docker run` — is not a line of «Release files and samples», indentation aside, of this job and of the job `build` of `darwin-arm64.yml`, which runs the same recipes each night; and if the awk of «The stage of the release» is not that of «Toolchain stages» of the job `toolchain` of `go.yml` at that SHA.
 - **`.github/dependabot.yml`** — the comment of the group `shared-workflows` names the action; its pattern `altnovatrail/.github/*` matches the action's name in dependabot-core ([dependabot-core@95cd52e](https://github.com/dependabot/dependabot-core/blob/95cd52e/github_actions/lib/dependabot/github_actions/file_parser.rb)), so the group needs no pattern of its own for it.
 
 — *Why:* with a copy of the steps of `go.yml` in the job, each move of `.github` that changed them turned "Binaries", a required check, red until a session edited the copy, and a merge by green checks waited for it. With the action, the steps are one file in `.github`, which the SHA that Dependabot raises brings, and a pull request of Dependabot that moves `.github` passes untouched unless it changes the mount or the reading of the stages.
@@ -1614,7 +1622,7 @@
 - holding the mount of «Release files and samples» to the step `ci-test` of the job `arm64` of `go.yml`: the action's header is the interface it names for a caller, and `go.yml`'s own recipes are its inner detail;
 - the mount taken by the job from the action by an output: the action has none for it ([.github@1704f78 `action.yml`](https://github.com/altnovatrail/.github/blob/1704f78/.github/actions/toolchain/action.yml)).
 
-— *Consequence:* `.github/workflows/ci.yml`; `.github/dependabot.yml`; `.claude/rules/ci.md`; [architecture.md](architecture.md).
+— *Consequence:* `.github/workflows/ci.yml`; `.github/workflows/darwin-arm64.yml`; `.github/dependabot.yml`; `.claude/rules/ci.md`; [architecture.md](architecture.md).
 
 ## README without its status, its license and the tag of `spec`
 

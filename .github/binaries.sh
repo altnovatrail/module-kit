@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Runs one binary of a release on the runner of its own system, as the job Binaries of ci.yml does on
-# each of the six. Bash on Linux, macOS and the Git Bash of
-# Windows, with nothing but coreutils.
+# Runs one binary of a release on the runner of its own system, as the jobs Binaries of ci.yml do on
+# five of the six and darwin-arm64.yml on darwin/arm64 each night. Bash on Linux, macOS and the Git
+# Bash of Windows, with nothing but coreutils.
 #
 #   .github/binaries.sh <dist> <binary> <samples> <reference>
 #
