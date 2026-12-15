@@ -1,8 +1,10 @@
 package module
 
 import (
+	"encoding/json"
 	"fmt"
 	"maps"
+	"reflect"
 	"slices"
 	"strconv"
 
@@ -16,6 +18,7 @@ const (
 	RuleLessonSceneNames = "lesson.scene-names"
 	RuleLessonStepPlaces = "lesson.step-places"
 	RuleLessonForkRight  = "lesson.fork-right"
+	RuleLessonTrapWrong  = "lesson.trap-wrong"
 )
 
 // interactive checks the rules of each interactive segment of a lesson: every step's view names a
@@ -34,7 +37,8 @@ const (
 // each on a part the marks expected do not name, once; with others ignored the words for a wrong mark name only a place the step expects one
 // on, or, of a single choice, a part that takes its tap; and a step that does not ignore others
 // expects every mark an earlier step of its stage expects or lays, as those marks stay for the stage
-// (lesson.step-places); and a fork has an option that is right (lesson.fork-right).
+// (lesson.step-places); a fork has an option that is right (lesson.fork-right); and a trap marks a
+// mistake, neither a right option of a fork nor the state the step expects (lesson.trap-wrong).
 func (c *checker) interactive(path string, lesson formatv0.Lesson) {
 	for i, segment := range lesson.Segments {
 		if segment.Interactive == nil {
@@ -57,6 +61,7 @@ func (c *checker) interactive(path string, lesson formatv0.Lesson) {
 				c.add(RuleLessonForkRight, path, 0, 0, at(slices.Concat(place, []string{"fork", "options"})...),
 					"no option of the fork is right: a learner could pick none that goes on")
 			}
+			c.trapWrong(path, step, place)
 		}
 		for _, name := range slices.Sorted(maps.Keys(segment.Interactive.Scenes)) {
 			if !viewed[name] {
@@ -318,4 +323,39 @@ func (c *checker) placeMark(path string, r placeReading, id formatv0.PlaceID, ma
 		c.add(RuleLessonStepPlaces, path, 0, 0, at(append(where, "place")...),
 			fmt.Sprintf("%q is a part outside tap_on whose mark stays from no earlier step of the stage — in places with that mark, in wrong where places names it —, and a part takes a tap only where its step names it", id))
 	}
+}
+
+// trapWrong checks lesson.trap-wrong on one step: a trap marks a mistake, so neither a right option
+// of its fork nor an entry of its wrong states that is, as JSON, the state it expects is a trap.
+// The states are read as JSON values, so that the order of keys and -0 against 0 do not count, as
+// the app compares a state the widget reports with the one expected.
+func (c *checker) trapWrong(path string, step formatv0.WalkthroughStep, place []string) {
+	if step.Fork != nil {
+		for i, option := range step.Fork.Options {
+			if option.Right != nil && *option.Right && option.Trap != nil && *option.Trap {
+				c.add(RuleLessonTrapWrong, path, 0, 0, at(slices.Concat(place, []string{"fork", "options", strconv.Itoa(i), "trap"})...),
+					"a right option of the fork is a trap, and a trap marks a mistake")
+			}
+		}
+	}
+	if step.State == nil {
+		return
+	}
+	for i, wrong := range step.State.Wrong {
+		if wrong.Trap != nil && *wrong.Trap && sameJSON(wrong.State, step.State.State) {
+			c.add(RuleLessonTrapWrong, path, 0, 0, at(slices.Concat(place, []string{"state", "wrong", strconv.Itoa(i), "trap"})...),
+				"the entry is the state the step expects and a trap, and a trap marks a mistake")
+		}
+	}
+}
+
+// sameJSON tells whether two JSON texts are one value: objects by their members whatever their
+// order, numbers by their value as doubles, so that -0 is 0. A text that is no JSON, which the
+// schema the lesson passed rules out, is no value equal to another.
+func sameJSON(a, b json.RawMessage) bool {
+	var x, y any
+	if json.Unmarshal(a, &x) != nil || json.Unmarshal(b, &y) != nil {
+		return false
+	}
+	return reflect.DeepEqual(x, y)
 }
