@@ -42,8 +42,9 @@ jobs:
       id-token: write
     uses: altnovatrail/.github/.github/workflows/go.yml@45458f3ce26972fa48642bf8fc7fa1e2aaefcb8d # v0.1.38
 
-  # The six binaries of a release, each run on a runner of its own system: what the binary of
-  # linux/amd64 builds is the reference that every other runner's must equal, byte for byte.
+  # The binaries of a release, each run on a runner of its own system: what the binary of
+  # linux/amd64 builds is the reference that every other runner's must equal, byte for byte. Five
+  # run here, and darwin/arm64 each night, by darwin-arm64.yml, which says why.
   binaries-build:
     name: Binaries / build
     runs-on: ubuntu-24.04
@@ -87,16 +88,20 @@ jobs:
               "repos/altnovatrail/.github/contents/.github/actions/toolchain/action.yml?ref=$sha" > "$RUNNER_TEMP/action.yml"
           # The lines of the header of the action that mount the Go caches and point Go into it.
           grep -E '^#[[:space:]]+--.*/go-cache' "$RUNNER_TEMP/action.yml" | sed 's/^#[[:space:]]*//' > "$RUNNER_TEMP/shared-mount" || true
-          step .github/workflows/ci.yml binaries-build "Release files and samples" | sed 's/^[[:space:]]*//' > "$RUNNER_TEMP/own-run"
-          mounted=$([ -s "$RUNNER_TEMP/shared-mount" ] && echo true || echo false)
-          while IFS= read -r line; do
-              grep -Fxq -- "$line" "$RUNNER_TEMP/own-run" || mounted=false
-          done < "$RUNNER_TEMP/shared-mount"
-          if [ "$mounted" = false ]; then
-              cat "$RUNNER_TEMP/shared-mount"
-              echo "::error::«Release files and samples» of the job Binaries / build does not mount the Go caches by the lines above of the header of the action toolchain at ${sha}: take them from there."
-              failed=1
-          fi
+          # The step that runs the recipes, in this job and in the job build of darwin-arm64.yml.
+          for own in ci.yml:binaries-build darwin-arm64.yml:build; do
+              file=${own%%:*} job=${own#*:}
+              step ".github/workflows/$file" "$job" "Release files and samples" | sed 's/^[[:space:]]*//' > "$RUNNER_TEMP/own-run"
+              mounted=$([ -s "$RUNNER_TEMP/shared-mount" ] && [ -s "$RUNNER_TEMP/own-run" ] && echo true || echo false)
+              while IFS= read -r line; do
+                  grep -Fxq -- "$line" "$RUNNER_TEMP/own-run" || mounted=false
+              done < "$RUNNER_TEMP/shared-mount"
+              if [ "$mounted" = false ]; then
+                  cat "$RUNNER_TEMP/shared-mount"
+                  echo "::error::«Release files and samples» of the job ${job} of ${file} does not mount the Go caches by the lines above of the header of the action toolchain at ${sha}: take them from there."
+                  failed=1
+              fi
+          done
           step "$RUNNER_TEMP/go.yml" toolchain "Toolchain stages" | program > "$RUNNER_TEMP/shared-awk"
           step .github/workflows/ci.yml binaries-build "The stage of the release" | program > "$RUNNER_TEMP/own-awk"
           if [ ! -s "$RUNNER_TEMP/shared-awk" ] || ! diff "$RUNNER_TEMP/shared-awk" "$RUNNER_TEMP/own-awk"; then
@@ -184,7 +189,6 @@ jobs:
           - { runner: ubuntu-24.04, binary: linux_amd64 }
           - { runner: ubuntu-24.04-arm, binary: linux_arm64 }
           - { runner: macos-15-intel, binary: darwin_amd64 }
-          - { runner: macos-15, binary: darwin_arm64 }
           - { runner: windows-2025, binary: windows_amd64.exe }
           - { runner: windows-11-arm, binary: windows_arm64.exe }
     defaults:
@@ -208,7 +212,7 @@ jobs:
           BINARY: module-kit_v0.0.0-ci_${{ matrix.binary }}
         run: .github/binaries.sh binaries/dist "binaries/dist/$BINARY" binaries/samples binaries/reference
 
-  # The one check that the ruleset of main requires, which waits for every system: a matrix gives a
+  # The one check that the ruleset of main requires, which waits for every run above: a matrix gives a
   # check for each of its jobs, whose names the ruleset would have to follow.
   binaries:
     name: Binaries

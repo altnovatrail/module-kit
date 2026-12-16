@@ -1,0 +1,164 @@
+# The binary of darwin/arm64, run each night on a runner of its own system, as ci.yml runs the five
+# others on every pull request: for main, and for the latest release. GitHub's runners of macOS
+# arm64 are often short, and a merge or a release that waited for one would wait for hours, so
+# neither waits for this run; darwin/amd64 runs on every pull request, on the code of macOS that
+# both build from. A failure opens an issue, or comments on the one still open by its title. The
+# actions are pinned by SHA with the version beside it, and the action of .github at the one SHA of
+# ci.yml, which «As in the pinned .github» of ci.yml holds.
+name: macOS arm64
+
+on:
+  schedule:
+    - cron: "23 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run at a time: a run that has not ended keeps its place, and a newer one takes the place of
+# one still waiting behind it.
+concurrency:
+  group: darwin-arm64
+  cancel-in-progress: false
+
+jobs:
+  # The release's files as ci.yml's "Binaries / build" builds them, from main or from the tag of the
+  # latest release, and the reference of linux/amd64. A release's binary is built again from its
+  # tag, which gives it byte for byte, and held to the digest GitHub keeps of the published one:
+  # no file of the release enters CI.
+  build:
+    name: Build / ${{ matrix.target }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [main, release]
+    steps:
+      - name: What to build
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          if [ "$TARGET" = main ]; then
+              { echo "ref=refs/heads/main"; echo "version=v0.0.0-ci"; } >> "$GITHUB_OUTPUT"
+              exit 0
+          fi
+          release=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest")
+          tag=$(jq -r .tag_name <<< "$release")
+          if ! [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::The latest release has the tag \"${tag}\", not v<major>.<minor>.<patch>."
+              exit 1
+          fi
+          digest=$(jq -r --arg name "module-kit_${tag}_darwin_arm64" '.assets[] | select(.name == $name) | .digest // empty' <<< "$release")
+          if ! [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]]; then
+              echo "::error::The release ${tag} has no file module-kit_${tag}_darwin_arm64 with a sha256 digest on GitHub: \"${digest}\"."
+              exit 1
+          fi
+          { echo "ref=refs/tags/$tag"; echo "version=$tag"; echo "digest=$digest"; } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.target.outputs.ref }}
+          persist-credentials: false
+
+      # The image of toolchain by the tree checked out, and the Go caches of ci.yml's job, which
+      # only a push to main saves.
+      - name: Toolchain image and Go caches
+        uses: altnovatrail/.github/.github/actions/toolchain@45458f3ce26972fa48642bf8fc7fa1e2aaefcb8d # v0.1.38
+        with:
+          check: binaries
+
+      # As ci.yml's step of the same name, at the version of the target.
+      - name: Release files and samples
+        env:
+          VERSION: ${{ steps.target.outputs.version }}
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp --env VERSION \
+              --env GOMODCACHE=/go-cache/mod --env GOCACHE=/go-cache/build --env GOLANGCI_LINT_CACHE=/go-cache/lint \
+              --volume "$PWD:/work" --volume "$RUNNER_TEMP/go-cache:/go-cache" --workdir /work \
+              novatrail-toolchain sh -c 'just release-files "$VERSION" && just binaries-samples binaries/samples'
+          mv dist binaries/dist
+          cp .github/binaries.sh binaries/binaries.sh
+
+      - name: The release's binary
+        if: steps.target.outputs.digest != ''
+        env:
+          VERSION: ${{ steps.target.outputs.version }}
+          DIGEST: ${{ steps.target.outputs.digest }}
+        run: |
+          built="sha256:$(sha256sum "binaries/dist/module-kit_${VERSION}_darwin_arm64" | cut -d' ' -f1)"
+          if [ "$built" != "$DIGEST" ]; then
+              echo "::error::module-kit_${VERSION}_darwin_arm64 built from its tag has ${built}, and the published one ${DIGEST}: the release is not what its tag builds."
+              exit 1
+          fi
+
+      - name: Reference of linux/amd64
+        env:
+          VERSION: ${{ steps.target.outputs.version }}
+        run: bash binaries/binaries.sh binaries/dist "binaries/dist/module-kit_${VERSION}_linux_amd64" binaries/samples binaries/reference
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: binaries-${{ matrix.target }}
+          path: binaries/
+          retention-days: 3
+          if-no-files-found: error
+
+  run:
+    name: darwin_arm64 / ${{ matrix.target }}
+    needs: build
+    # A target whose build failed fails here on its artifact; the other still runs.
+    if: ${{ !cancelled() }}
+    runs-on: macos-15
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [main, release]
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: binaries-${{ matrix.target }}
+          path: binaries
+
+      # The script of the target's tree, which came with its files.
+      - name: The binary of darwin/arm64
+        run: |
+          set -- binaries/dist/module-kit_*_darwin_arm64
+          if (($# != 1)) || [ ! -f "$1" ]; then
+              echo "::error::The build gave no single binary of darwin/arm64: $*."
+              exit 1
+          fi
+          bash binaries/binaries.sh binaries/dist "$1" binaries/samples binaries/reference
+
+  # One open issue for the failures: the first opens it, the next comment on it, and whoever closes
+  # it records the debt or the fix. A job cancelled — one that waited for a runner too long — counts
+  # as failed: the night did not run the binary.
+  issue:
+    name: Issue
+    needs: [build, run]
+    if: ${{ always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="The binary of darwin/arm64 fails its nightly run"
+          # The open issues by the API, not by search, whose index lags behind an issue just opened.
+          number=$(gh issue list --state open --limit 1000 --json number,title \
+              | jq -r --arg title "$title" '[.[] | select(.title == $title)][0].number // empty')
+          if [ -n "$number" ]; then
+              gh issue comment "$number" --body "It failed or did not finish again: ${RUN}"
+              exit 0
+          fi
+          gh issue create --title "$title" --body "The nightly run of the binary of darwin/arm64 failed or did not finish, for main or for the latest release, which its jobs name: ${RUN}
+
+          Neither a merge nor a release waits for this run, so a binary for macOS arm64 that does not work may be out already. Fix it, or record it as a debt in run/DEBT.md, and close this issue."
