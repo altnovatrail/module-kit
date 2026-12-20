@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.9/manifest.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.10/manifest.schema.json",
   "title": "Manifest",
   "description": "The manifest of a module, manifest.yaml at the root of its folder: the format version the module is written in, its ID and version, what it is called and teaches, its tagline and description, how its tasks are given, whom it is for, the bands of its difficulty scale, its example tasks, its languages, the anchor skills it builds on, the settings of its canvas, its authors and its license, and the templates of the rungs of its hint ladder. Every field is open, since the learner's app shows them.",
   "type": "object",
@@ -23,14 +23,16 @@
     "title": {
       "$ref": "common.schema.json#/$defs/text",
       "description": "What the module is called, in its explanation language.",
-      "x-open": true
+      "x-open": true,
+      "x-text": "text"
     },
     "tagline": {
       "$ref": "common.schema.json#/$defs/text",
       "maxLength": 120,
       "pattern": "^[^\n]*$",
       "description": "What the module teaches, in one line of at most 120 characters in its explanation language: what the learner's app shows under its title, on its card and on its page.",
-      "x-open": true
+      "x-open": true,
+      "x-text": "text"
     },
     "description": {
       "type": "array",
@@ -42,7 +44,8 @@
       "minItems": 1,
       "maxItems": 8,
       "description": "What the module is, whom it suits and how it teaches, in at most 8 paragraphs of at most 1000 characters each, in its explanation language: what the page of the module shows.",
-      "x-open": true
+      "x-open": true,
+      "x-text": "text"
     },
     "icon": {
       "$ref": "common.schema.json#/$defs/icon",
@@ -108,7 +111,8 @@
           "title": {
             "$ref": "common.schema.json#/$defs/text",
             "description": "What the band is called, in the module's explanation language: Grades 1–2.",
-            "x-open": true
+            "x-open": true,
+            "x-text": "text"
           },
           "grades": {
             "type": "array",
@@ -147,12 +151,22 @@
       "properties": {
         "explanation": {
           "$ref": "common.schema.json#/$defs/language_tag",
-          "description": "The explanation language: the one language in which the module explains and the tutor speaks with the learner. Every text of the module is in it, except the material of a language module, which is in its target language.",
+          "description": "The explanation language: the language in which the module is written, its base, in which every text of it stands, except the material of a language module, which is in its target language. A translation gives every text in one more language.",
           "x-open": true
         },
         "target": {
           "$ref": "common.schema.json#/$defs/language_tag",
           "description": "The target language: the one that a language module teaches. Other modules have none.",
+          "x-open": true
+        },
+        "translations": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/language_tag"
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "The languages of the module's translations: each language into which translations/ holds a complete translation of every text of the module, other than the explanation language. A module with no translation leaves it out.",
           "x-open": true
         }
       },
@@ -224,7 +238,8 @@
       "maxItems": 2,
       "uniqueItems": true,
       "description": "The templates of rungs 1 and 2 of the hint ladder, in order, in the module's explanation language: what the learner reads after a wrong answer when the tutor's question did not come or did not pass its checks, and neither a trap text nor a trap's advice fits. A module with an item with a verdict has them.",
-      "x-open": true
+      "x-open": true,
+      "x-text": "text"
     }
   },
   "required": [

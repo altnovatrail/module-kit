@@ -27,6 +27,8 @@ const (
 	KindPackages       = "packages"
 	KindIndexes        = "indexes"
 	KindVersions       = "versions"
+	// The vectors of translations: a part, a translation of it and the part in its language.
+	KindTranslations = "translations"
 	// The vectors of the reading of marks, of the check marks, of where a tap lands and of the
 	// mapping of a scene's key, which canvas's CI and modules' gate pass, each with spec's:
 	// module-kit reads no stroke, judges no mark, lands no tap and proves no scene.
@@ -38,15 +40,17 @@ const (
 
 // The things a case folder holds, by their names.
 const (
-	CaseModule    = "module"    // of packages/ and versions/: the module, laid out as a module
-	CaseModules   = "modules"   // of indexes/: a folder laid out as a module for each module
-	CasePublished = "published" // of versions/: a folder for each published version
-	CasePackage   = "package.yaml"
-	CaseIndex     = "index.yaml"
-	CaseVersion   = "version.yaml"
-	CasePart      = "part.yaml" // of open-view/: the part whose open view the case gives
-	CaseOpenView  = "open-view.yaml"
-	CaseDigest    = "digest.yaml"
+	CaseModule      = "module"    // of packages/ and versions/: the module, laid out as a module
+	CaseModules     = "modules"   // of indexes/: a folder laid out as a module for each module
+	CasePublished   = "published" // of versions/: a folder for each published version
+	CasePackage     = "package.yaml"
+	CaseIndex       = "index.yaml"
+	CaseVersion     = "version.yaml"
+	CasePart        = "part.yaml" // of open-view/: the part whose open view the case gives
+	CaseOpenView    = "open-view.yaml"
+	CaseDigest      = "digest.yaml"
+	CaseTranslation = "translation.yaml" // of translations/: the translation of part.yaml
+	CaseTranslated  = "translated.yaml"  // of translations/: the part in the translation's language
 )
 
 // The manifest of a folder laid out as a module, which a published version of an earlier format
@@ -90,6 +94,9 @@ var FolderVectors = map[string][]string{
 	KindVersions: {CaseModule, CasePublished, CaseVersion},
 }
 
+// TranslationFiles are the files a case of translations holds, and nothing else, in order.
+var TranslationFiles = []string{CasePart, CaseTranslated, CaseTranslation}
+
 // OpenViewFiles are the files a case of the open view of part holds, and nothing else, in order.
 func OpenViewFiles(part string) []string {
 	if part == "task" {
@@ -108,16 +115,16 @@ func RuleFolder(name string) bool {
 		!strings.HasPrefix(name, "module-version.")
 }
 
-// Classify says where a file of spec.Format belongs: the path of its case within the folder and
-// the case's kind; no kind for a file of no case — the text, VERSION, page.yaml, areas.yaml,
-// icons.yaml and the schemas —, and for a vector that others pass (OthersVectors); and false for a
-// file of no kind it knows.
+// Classify says where a file of spec.Format belongs: the path of its case within the folder and the
+// case's kind; no kind for a file of no case — the text, VERSION, page.yaml, areas.yaml,
+// icons.yaml, anchor-titles.yaml and the schemas —, and for a vector that others pass
+// (OthersVectors); and false for a file of no kind it knows.
 func Classify(name string) (casePath, kind string, known bool) {
 	parts := strings.Split(name, "/")
 	isYAML := strings.HasSuffix(name, ".yaml")
 	switch {
 	case name == "README.md" || name == "VERSION" || name == "page.yaml" || name == "areas.yaml" ||
-		name == "icons.yaml":
+		name == "icons.yaml" || name == "anchor-titles.yaml":
 		return "", "", true
 	case len(parts) == 2 && parts[0] == "schemas":
 		return "", "", strings.HasSuffix(parts[1], ".schema.json")
@@ -139,6 +146,9 @@ func Classify(name string) (casePath, kind string, known bool) {
 			return path.Join(parts[:4]...), vectors, true
 		case vectors == KindOpenView && len(parts) == 5 && slices.Contains(OpenViewParts, parts[2]) &&
 			slices.Contains(OpenViewFiles(parts[2]), parts[4]):
+			return path.Join(parts[:4]...), vectors, true
+		case vectors == KindTranslations && len(parts) == 5 && slices.Contains(LayoutParts, parts[2]) &&
+			slices.Contains(TranslationFiles, parts[4]):
 			return path.Join(parts[:4]...), vectors, true
 		case vectors == KindVerdicts && len(parts) == 4 && slices.Contains(VerdictKinds, parts[2]) && isYAML:
 			return name, vectors, true

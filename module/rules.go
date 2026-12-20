@@ -42,7 +42,7 @@ var partRules = []string{
 	RuleReadingListKnownSkills, RuleReadingListUniqueBooks,
 	RuleClassesKnownTechniques, RuleClassesKnownTraps, RuleTaskKnownClass, RuleLessonKnownClass, RuleLessonKnownTechnique,
 	RuleTechniquesKnownPictures, RuleMemoKnownPictures, RuleLessonSceneNames, RuleLessonStepPlaces, RuleLessonForkRight, RuleLessonTrapWrong,
-	RuleTaskOptionKeys, RuleTaskSceneVectors, RuleTaskStatePredicate,
+	RuleTaskOptionKeys, RuleTaskSceneVectors, RuleTaskStatePredicate, RuleManifestTranslations,
 }
 
 // typed reads the value of a file of a part that passed its schema into the type of formatv0 that
@@ -134,6 +134,7 @@ func (p parts) pathOf(path string) string {
 func (c *checker) withinPart(p parts) {
 	if p.manifest != nil {
 		c.bands(p.pathOf(manifestPath), *p.manifest)
+		c.manifestTranslations(p.pathOf(manifestPath), *p.manifest)
 	}
 	if p.skillGraph != nil {
 		c.skillGraph(p.pathOf(skillGraphPath), *p.skillGraph, p.teachers)

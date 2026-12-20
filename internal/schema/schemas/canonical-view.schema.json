@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.9/canonical-view.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.10/canonical-view.schema.json",
   "title": "Canonical view",
   "description": "The canonical view of a module, the server part of its package: each part of the module as its file gives it, a part that a module has many of as an object by local ID, the tier and the area of each skill, and the numbers of every instance of each template. module-kit builds it from the module's folder by the format version that the manifest names, and so does spec's CI for the vectors of packages; sim reads it by these types. No field of it is open: the learner's app gets the open view of a part from the server, never the canonical view.",
   "type": "object",
@@ -95,6 +95,19 @@
       },
       "minProperties": 1,
       "description": "The instances of the templates among the tasks, when there is one, each template's under its local ID. The server picks the instance of an attempt among them and puts its numbers in the place of the template's placeholders, and so runs no Starlark when an attempt begins."
+    },
+    "translations": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/language_tag"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/module_translation",
+        "unevaluatedProperties": false,
+        "description": "The translation into the language of its key: the value of each file of translations/<language>/, under the member of the part it translates."
+      },
+      "minProperties": 1,
+      "description": "The module's translations, when it has any, each under its language, as the manifest names them in languages.translations."
     }
   },
   "required": [
@@ -151,6 +164,61 @@
       },
       "minProperties": 1,
       "description": "The numbers of an instance of a template: every parameter, every derived number and every result of the solver of the template, by its name."
+    },
+    "module_translation": {
+      "type": "object",
+      "properties": {
+        "manifest": {
+          "description": "The translation of the manifest, the value of translations/<language>/manifest.yaml as it is."
+        },
+        "skill_graph": {
+          "description": "The translation of the skill graph, when the module has one."
+        },
+        "traps": {
+          "description": "The translation of the trap catalog, when the module has one."
+        },
+        "techniques": {
+          "description": "The translation of the technique catalog, when the module has one."
+        },
+        "classes": {
+          "description": "The translation of the class catalog, when the module has one."
+        },
+        "solving_steps": {
+          "description": "The translation of the solving steps, when the module has them."
+        },
+        "reading_list": {
+          "description": "The translation of the reading list, when the module has one."
+        },
+        "memo": {
+          "description": "The translation of the memo, when the module has one."
+        },
+        "tasks": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "common.schema.json#/$defs/task_id"
+          },
+          "additionalProperties": {
+            "description": "The translation of task under its local ID, the value of its file as it is."
+          },
+          "minProperties": 1,
+          "description": "The translations of the tasks that hold a text, each under its local ID."
+        },
+        "lessons": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "common.schema.json#/$defs/lesson_id"
+          },
+          "additionalProperties": {
+            "description": "The translation of lesson under its local ID, the value of its file as it is."
+          },
+          "minProperties": 1,
+          "description": "The translations of the lessons that hold a text, each under its local ID."
+        }
+      },
+      "required": [
+        "manifest"
+      ],
+      "description": "A translation of a module: the value of each of its files, under the member of the canonical view that holds the part it translates."
     }
   }
 }

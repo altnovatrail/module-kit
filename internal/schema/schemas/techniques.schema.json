@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.9/techniques.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.10/techniques.schema.json",
   "title": "Technique catalog",
   "description": "The technique catalog of a module, techniques.yaml at the root of its folder: the ways of solving that the module names and teaches, each under its local ID, with its title, a picture of it at work, and what it is and an example of it if it has them. A task names the techniques that help in it, and which those are is closed, in the task; a lesson names the technique it gives openly. Every field of the catalog is open, as the skills of the skill graph are.",
   "type": "object",
@@ -16,17 +16,20 @@
           "title": {
             "$ref": "common.schema.json#/$defs/text",
             "description": "What the technique is called, in the module's explanation language.",
-            "x-open": true
+            "x-open": true,
+            "x-text": "text"
           },
           "description": {
             "$ref": "common.schema.json#/$defs/text",
             "description": "What the technique is and when it helps, in the module's explanation language.",
-            "x-open": true
+            "x-open": true,
+            "x-text": "text"
           },
           "example": {
             "$ref": "common.schema.json#/$defs/text",
             "description": "An example of the technique at work, in the module's explanation language, which the technique's card shows: a problem in a line and how the technique solves it.",
-            "x-open": true
+            "x-open": true,
+            "x-text": "text"
           },
           "picture": {
             "$ref": "common.schema.json#/$defs/picture",

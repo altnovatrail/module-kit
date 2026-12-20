@@ -214,7 +214,7 @@ type Found struct {
 func describedOnly(applied []subschema) bool {
 	return len(applied) > 0 && !slices.ContainsFunc(applied, func(n subschema) bool {
 		node := n.object()
-		return node == nil || slices.ContainsFunc(slices.Collect(maps.Keys(node)), func(key string) bool { return key != "description" && key != "x-open" })
+		return node == nil || slices.ContainsFunc(slices.Collect(maps.Keys(node)), func(key string) bool { return key != "description" && key != "x-open" && key != "x-text" })
 	})
 }
 

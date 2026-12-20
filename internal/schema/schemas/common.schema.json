@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.9/common.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.10/common.schema.json",
   "title": "Common definitions",
   "description": "The definitions that the parts of a module share: the format version, IDs and versions, languages, the license, age categories, school grades, subjects, areas, the paths of media files and pictures, texts, the parts of a text that the learner reads, a canvas, and a rectangle of the handwriting sheet.",
   "$defs": {
@@ -186,7 +186,7 @@
     "text": {
       "type": "string",
       "minLength": 1,
-      "description": "A text of the module for people to read, in its explanation language. Not empty."
+      "description": "A text of the module for people to read: in its explanation language, and in a translation in the language of the translation. Not empty."
     },
     "statement_part": {
       "type": "object",
@@ -194,31 +194,36 @@
         "text": {
           "$ref": "#/$defs/text",
           "description": "A paragraph, as plain text.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         },
         "picture": {
           "$ref": "#/$defs/task_picture_path",
           "description": "A picture, by its path from media/; in a task, a template's may hold placeholders, and a lesson's holds none.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "picture"
         },
         "alt": {
           "type": "string",
           "description": "What the picture shows, in words: a screen reader reads it, and it stands in the picture's place until the picture comes. Empty for a picture that only decorates.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         },
         "width": {
           "type": "integer",
           "minimum": 1,
           "maximum": 9007199254740991,
           "description": "The width the picture is shown at, in CSS px; narrower when the text it stands in is.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "picture"
         },
         "height": {
           "type": "integer",
           "minimum": 1,
           "maximum": 9007199254740991,
           "description": "The height the picture is shown at, in CSS px, in proportion to its width.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "picture"
         }
       },
       "if": {
@@ -270,26 +275,30 @@
         "picture": {
           "$ref": "#/$defs/picture_path",
           "description": "The picture, by its path from media/.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "picture"
         },
         "alt": {
           "type": "string",
           "description": "What the picture shows, in words: a screen reader reads it, and it stands in the picture's place until the picture comes. Empty for a picture that only decorates.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         },
         "width": {
           "type": "integer",
           "minimum": 1,
           "maximum": 9007199254740991,
           "description": "The width the picture is shown at, in CSS px; narrower when the text it stands in is.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "picture"
         },
         "height": {
           "type": "integer",
           "minimum": 1,
           "maximum": 9007199254740991,
           "description": "The height the picture is shown at, in CSS px, in proportion to its width.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "picture"
         }
       },
       "required": [

@@ -15,12 +15,16 @@ import (
 	"github.com/altnovatrail/module-kit/module"
 )
 
-// RuleGrades is the rule of a course that its schema cannot say: its grades stand in ascending
-// order, no grade twice, and no module stands at two grades.
-const RuleGrades = "course.grades"
+// The rules of a course that its schema cannot say: its grades stand in ascending order, no grade
+// twice, and no module stands at two grades (RuleGrades); and no translation is in its explanation
+// language, in which its title and description stand already (RuleTranslations).
+const (
+	RuleGrades       = "course.grades"
+	RuleTranslations = "course.translations"
+)
 
 // Rules lists the rules of a course, in the order the format lists them.
-var Rules = []string{RuleGrades}
+var Rules = []string{RuleGrades, RuleTranslations}
 
 // The schema of a course and the field at its root that names the format version, at the same
 // place as in a manifest.
@@ -99,9 +103,19 @@ func otherVersion(value any) (module.Breach, bool) {
 		Message: fmt.Sprintf("names the format version %s, and module-kit reads %s alone", v, module.FormatVersion)}, true
 }
 
-// Breaches gives what a course that its schema accepts breaks of course.grades: the first grade
-// that does not stand above the one before it, or the first module that stands at a grade already.
+// Breaches gives what a course that its schema accepts breaks: of course.grades, the first grade
+// that does not stand above the one before it, or the first module that stands at a grade already;
+// and of course.translations, a translation into its explanation language.
 func Breaches(c formatv0.Course) []module.Breach {
+	breaches := gradeBreaches(c)
+	if _, ok := c.Translations[c.Languages.Explanation]; ok {
+		breaches = append(breaches, module.Breach{Rule: RuleTranslations, Pointer: "#/translations/" + string(c.Languages.Explanation),
+			Message: fmt.Sprintf("a translation into %s, the course's explanation language, in which its title and description stand already", c.Languages.Explanation)})
+	}
+	return breaches
+}
+
+func gradeBreaches(c formatv0.Course) []module.Breach {
 	at := map[formatv0.ModuleID]formatv0.Grade{}
 	for i, g := range c.Grades {
 		pointer := "#/grades/" + strconv.Itoa(i)
