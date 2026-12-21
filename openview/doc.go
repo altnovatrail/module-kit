@@ -12,4 +12,10 @@
 // internal/canonical. TaskView and ManifestView give the open view as the JSON value before
 // any type holds it, TaskView with the digest of its canonical text, for the CLI's open, which
 // writes the value whose text the digest is of.
+//
+// A module's texts in a language: TextLanguage finds the text language of a screen among the
+// module's languages, InLanguage gives the canonical view in it, every part with its translation
+// laid over it, so that the functions above give its open views and template.Instance its
+// instances in that language, and BaseOption gives the base's option at the place of an option
+// tapped in a language, which is what api keeps.
 package openview

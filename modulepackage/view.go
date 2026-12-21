@@ -11,19 +11,21 @@ import (
 
 	"github.com/altnovatrail/module-kit/internal/canonical"
 	"github.com/altnovatrail/module-kit/internal/schema"
+	"github.com/altnovatrail/module-kit/internal/translation"
 	"github.com/altnovatrail/module-kit/internal/yaml"
 	"github.com/altnovatrail/module-kit/module"
 )
 
 // The members of the canonical view that the code names, and the field of the format version.
 const (
-	versionField     = "module_format_version"
-	manifestMember   = "manifest"
-	skillGraphMember = "skill_graph"
-	skillTiersMember = "skill_tiers"
-	skillAreasMember = "skill_areas"
-	tasksMember      = "tasks"
-	instancesMember  = "instances"
+	versionField       = "module_format_version"
+	manifestMember     = "manifest"
+	skillGraphMember   = "skill_graph"
+	skillTiersMember   = "skill_tiers"
+	skillAreasMember   = "skill_areas"
+	tasksMember        = "tasks"
+	instancesMember    = "instances"
+	translationsMember = "translations"
 )
 
 // The member of the canonical view of each file of a part that a module has once, and of each
@@ -44,15 +46,25 @@ var (
 
 // canonicalView builds the canonical view of a module that passed its check: each part under its
 // member, as the JSON value of its file is — but the scene vectors, evidence of the build that no
-// reader of the package needs, which no member holds —, with an integer that the reader of YAML gave as a
-// double as an integer; skill_tiers and skill_areas, when it has a skill graph; and instances, when
-// a task is a template, with the results of its solver, as the check of the module counted them.
+// reader of the package needs, which no member holds —, with an integer that the reader of YAML
+// gave as a double as an integer; the file of each translation as it is, under its language of the
+// member translations and the member of the part it translates; skill_tiers and skill_areas, when
+// it has a skill graph; and instances, when a task is a template, with the results of its solver,
+// as the check of the module counted them.
 func canonicalView(fsys fs.FS, files []string, instances map[string][]formatv0.Numbers) (map[string]any, error) {
 	view := map[string]any{}
 	for _, file := range files {
-		member, id, ok := memberOf(file)
+		language, base := "", file
+		if rest, ok := strings.CutPrefix(file, translation.Folder); ok {
+			language, base, _ = strings.Cut(rest, "/")
+		}
+		member, id, ok := memberOf(base)
 		if !ok {
 			continue
+		}
+		at := view
+		if language != "" {
+			at = memberMap(memberMap(view, translationsMember), language)
 		}
 		data, err := fs.ReadFile(fsys, file)
 		if err != nil {
@@ -64,15 +76,10 @@ func canonicalView(fsys fs.FS, files []string, instances map[string][]formatv0.N
 		}
 		value = integers(value)
 		if id == "" {
-			view[member] = value
+			at[member] = value
 			continue
 		}
-		entries, _ := view[member].(map[string]any)
-		if entries == nil {
-			entries = map[string]any{}
-			view[member] = entries
-		}
-		entries[id] = value
+		memberMap(at, member)[id] = value
 	}
 	if value, ok := view[skillGraphMember]; ok {
 		graph := decode[formatv0.SkillGraph](value)
@@ -131,4 +138,14 @@ func integers(value any) any {
 		}
 	}
 	return value
+}
+
+// memberMap gives the object under member of view, made empty when view has none.
+func memberMap(view map[string]any, member string) map[string]any {
+	entries, _ := view[member].(map[string]any)
+	if entries == nil {
+		entries = map[string]any{}
+		view[member] = entries
+	}
+	return entries
 }

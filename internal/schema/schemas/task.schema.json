@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.9/task.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.10/task.schema.json",
   "title": "Task",
   "description": "A task of a module, tasks/<id>.yaml in its folder: its statement, its canvas, its items with their answer slots, each with the check that says what is right in it, the skills it trains, its band and difficulty, and, when they are fewer than the module's, the age categories it is for; and what helps the learner on the way: what the statement gives and asks, the techniques that help, the traps that AI may suggest, a simpler case for each item, the solution and the phrases that give the answer away. The ID, the statement, the canvas, the widget it stands on, the items, the givens and the unknown are open, since the learner's app shows them, but for the skills and the simpler case of an item and the check of each answer slot; those, the skills, the band, the difficulty, the age categories, the techniques, the traps, the solution, the leak phrases and the template are closed, since the server reads them. A task with a template is a template of tasks: each attempt gets one instance of it, with numbers in the place of its placeholders.",
   "type": "object",
@@ -51,16 +51,19 @@
       "minItems": 1,
       "uniqueItems": true,
       "description": "What the statement gives, each a short text in the module's explanation language: the chips that the learner ticks at a solving step that gives them, and what a hint asked for gives before the first answer.",
-      "x-open": true
+      "x-open": true,
+      "x-text": "text"
     },
     "unknown": {
       "$ref": "common.schema.json#/$defs/text",
       "description": "What the task asks to find, in the module's explanation language: the chip that the learner ticks beside the givens.",
-      "x-open": true
+      "x-open": true,
+      "x-text": "text"
     },
     "leading_question": {
       "$ref": "common.schema.json#/$defs/text",
-      "description": "The author's question that breaks the task down, in the module's explanation language: what a hint asked for gives before the first wrong answer, with the techniques. Closed, since it hints at how to solve the task more than a technique does; the leak check searches it for the task's keys."
+      "description": "The author's question that breaks the task down, in the module's explanation language: what a hint asked for gives before the first wrong answer, with the techniques. Closed, since it hints at how to solve the task more than a technique does; the leak check searches it for the task's keys.",
+      "x-text": "text"
     },
     "skills": {
       "$ref": "#/$defs/skills",
@@ -124,7 +127,8 @@
       },
       "minItems": 1,
       "uniqueItems": true,
-      "description": "Phrases that give the answer away beyond the keys themselves, which the leak check searches for in every text that the learner sees before the task is solved: an answer in words, a key that its item shows already, the answer to a predicate."
+      "description": "Phrases that give the answer away beyond the keys themselves, which the leak check searches for in every text that the learner sees before the task is solved: an answer in words, a key that its item shows already, the answer to a predicate.",
+      "x-text": "words"
     },
     "template": {
       "$ref": "#/$defs/template",
@@ -482,7 +486,8 @@
         },
         "text": {
           "$ref": "common.schema.json#/$defs/text",
-          "description": "What the learner reads after this wrong value: it names the mistake rather than retelling the solution. Without it, the trap's advice stands in."
+          "description": "What the learner reads after this wrong value: it names the mistake rather than retelling the solution. Without it, the trap's advice stands in.",
+          "x-text": "text"
         }
       },
       "required": [
@@ -497,7 +502,8 @@
         "text": {
           "$ref": "common.schema.json#/$defs/text",
           "description": "What the item asks, on a handwriting sheet, beside its answer slots: a) or a question.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         },
         "answer_slots": {
           "type": "array",
@@ -531,7 +537,8 @@
         },
         "simpler_case": {
           "$ref": "common.schema.json#/$defs/text",
-          "description": "A similar case, simpler than the item, that the learner reads at the third rung of the hint ladder when the tutor's words do not come."
+          "description": "A similar case, simpler than the item, that the learner reads at the third rung of the hint ladder when the tutor's words do not come.",
+          "x-text": "text"
         }
       },
       "description": "An item of the task: on a handwriting sheet, its answer slots and what it asks; on a workbook, a line of text and boxes."
@@ -632,7 +639,8 @@
                 "minItems": 2,
                 "uniqueItems": true,
                 "description": "The options the learner chooses from, in the order they are shown.",
-                "x-open": true
+                "x-open": true,
+                "x-text": "text"
               },
               "check": {
                 "$ref": "#/$defs/chosen_check",
@@ -675,7 +683,8 @@
         "text": {
           "$ref": "common.schema.json#/$defs/text",
           "description": "A piece of the line's text.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         },
         "binding": {
           "enum": [
@@ -743,7 +752,8 @@
           },
           "minItems": 1,
           "uniqueItems": true,
-          "description": "Of a number: the words that may follow it in the answer, as rungs in 7 rungs."
+          "description": "Of a number: the words that may follow it in the answer, as rungs in 7 rungs.",
+          "x-text": "words"
         },
         "form": {
           "enum": [
@@ -760,7 +770,8 @@
           },
           "minItems": 2,
           "uniqueItems": true,
-          "description": "Of a choice written by hand: the options the learner writes one of, such as the signs <, > and =."
+          "description": "Of a choice written by hand: the options the learner writes one of, such as the signs <, > and =.",
+          "x-text": "text"
         },
         "notation": {
           "enum": [
@@ -1251,7 +1262,8 @@
         },
         "scene": {
           "description": "The task's scene, by the kind's scene schema: what the widget draws and what the learner may change, with its goal.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "strings"
         }
       },
       "required": [

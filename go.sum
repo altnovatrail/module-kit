@@ -1,7 +1,7 @@
-github.com/altnovatrail/spec v0.34.0 h1:e/FzkuM9fIgjabEiYj5oltIhXYknFt3Qu3qXNf46Z2I=
-github.com/altnovatrail/spec v0.34.0/go.mod h1:/JG4n8d9/3wY4DZg8V7PLoB1Y48uPjAyIBqoH/rwxXE=
-github.com/altnovatrail/spec/contracts v0.34.0 h1:Zpb9lsXIznLlSLTvuuoz30q2VOnva0Ow+mb/l3cL87U=
-github.com/altnovatrail/spec/contracts v0.34.0/go.mod h1:omw6CYiQyGSNSQq+AlnKB6M18GNeWda+OPU1f2RyI8s=
+github.com/altnovatrail/spec v0.36.0 h1:xFtW68QP0j836uTiGMBnJSetRkIyBJQS8Y+FObv/cV8=
+github.com/altnovatrail/spec v0.36.0/go.mod h1:/JG4n8d9/3wY4DZg8V7PLoB1Y48uPjAyIBqoH/rwxXE=
+github.com/altnovatrail/spec/contracts v0.36.0 h1:ZS9JSM1ltI/Kh90GPSjVqb6OT9BSjXjOy7qgY9Bd7ls=
+github.com/altnovatrail/spec/contracts v0.36.0/go.mod h1:omw6CYiQyGSNSQq+AlnKB6M18GNeWda+OPU1f2RyI8s=
 github.com/dlclark/regexp2 v1.11.0 h1:G/nrcoOa7ZXlpoa/91N3X7mM3r8eIlMBBJZvsz/mxKI=
 github.com/dlclark/regexp2 v1.11.0/go.mod h1:DHkYz0B9wPfa6wondMfaivmHpzrQ3v9q8cnmRbL6yW8=
 github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=

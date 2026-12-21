@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://altnovatrail.github.io/spec/format/0.10/anchor-titles.schema.json",
+  "title": "Anchor titles",
+  "description": "The titles of the anchor skills, format/anchor-titles.yaml: the title of each anchor skill of the shared taxonomy in each language of the interface, the dictionary of the shared taxonomy that spec curates. The file names each anchor skill once, and its English title is the title that shared-taxonomy.schema.json gives it.",
+  "type": "object",
+  "properties": {
+    "anchors": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "shared-taxonomy.schema.json"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/anchor_entry",
+        "unevaluatedProperties": false,
+        "description": "An anchor skill."
+      },
+      "description": "Each anchor skill by its ID."
+    }
+  },
+  "required": [
+    "anchors"
+  ],
+  "unevaluatedProperties": false,
+  "$defs": {
+    "anchor_entry": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "$ref": "#/$defs/anchor_title",
+          "unevaluatedProperties": false,
+          "description": "What the anchor skill is called in each language of the interface: the words an interface shows for it, whatever the language of a module."
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "description": "An anchor skill: its title in each language of the interface."
+    },
+    "anchor_title": {
+      "type": "object",
+      "properties": {
+        "en": {
+          "$ref": "common.schema.json#/$defs/text",
+          "description": "The title in English."
+        },
+        "ru": {
+          "$ref": "common.schema.json#/$defs/text",
+          "description": "The title in Russian."
+        }
+      },
+      "required": [
+        "en",
+        "ru"
+      ],
+      "description": "The title of an anchor skill in each language of the interface, by the language's tag."
+    }
+  }
+}

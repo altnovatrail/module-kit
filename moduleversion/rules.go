@@ -2,6 +2,7 @@ package moduleversion
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -99,10 +100,15 @@ func placeBreaches(versions []publishedVersion, next places) []Breach {
 			}
 		}
 	}
-	nextLanguages, _ := canonical.Text(next.languages)
+	nextBase, nextTranslations := splitLanguages(next.languages)
 	for _, v := range versions {
-		if languages, _ := canonical.Text(v.places.languages); string(languages) != string(nextLanguages) {
-			breach(RuleLanguagesKept, "the languages differ from those of %s: a module in other languages is another module", v.places.version)
+		base, translations := splitLanguages(v.places.languages)
+		if base != nextBase {
+			breach(RuleLanguagesKept, "the explanation or target language differs from that of %s: a module in other languages is another module", v.places.version)
+		}
+		if dropped := without(setOf(translations), setOf(nextTranslations)); len(dropped) > 0 {
+			breach(RuleLanguagesKept, "the translation into %s of %s is gone: a learner who reads the module in a language keeps it",
+				strings.Join(dropped, ", "), v.places.version)
 		}
 		for i, band := range v.places.bands {
 			if i >= len(next.bands) || next.bands[i] != band {
@@ -129,4 +135,20 @@ func namesOrNone(names []string) string {
 		return "none"
 	}
 	return strings.Join(names, ", ")
+}
+
+// splitLanguages gives the canonical text of the languages of a manifest but its translations, and
+// the languages of its translations.
+func splitLanguages(languages map[string]any) (string, []string) {
+	base := maps.Clone(languages)
+	delete(base, "translations")
+	text, _ := canonical.Text(base)
+	listed, _ := languages["translations"].([]any)
+	var translations []string
+	for _, language := range listed {
+		if tag, ok := language.(string); ok {
+			translations = append(translations, tag)
+		}
+	}
+	return string(text), translations
 }

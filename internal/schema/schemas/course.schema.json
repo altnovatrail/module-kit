@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.9/course.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.10/course.schema.json",
   "title": "Course",
   "description": "A course: modules, one for each school grade, joined into one line of learning. The course alone names its modules and their order; a module does not know its course. It is published in the module index, which holds its value. Every field is open, since the learner's app shows them.",
   "type": "object",
@@ -57,6 +57,20 @@
       "description": "The languages of the course.",
       "x-open": true
     },
+    "translations": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/language_tag"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/course_translation",
+        "unevaluatedProperties": false,
+        "description": "The translation into the language of its key."
+      },
+      "minProperties": 1,
+      "description": "The translations of the course's texts, each under its language, other than its explanation language: the title and the description of the course in that language. A course with no translation leaves it out.",
+      "x-open": true
+    },
     "evolving": {
       "type": "boolean",
       "default": false,
@@ -101,5 +115,27 @@
     "languages",
     "grades"
   ],
-  "unevaluatedProperties": false
+  "unevaluatedProperties": false,
+  "$defs": {
+    "course_translation": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "$ref": "common.schema.json#/$defs/text",
+          "description": "What the course is called, in the language of the translation.",
+          "x-open": true
+        },
+        "description": {
+          "$ref": "common.schema.json#/$defs/text",
+          "description": "What the course is, in one paragraph in the language of the translation.",
+          "x-open": true
+        }
+      },
+      "required": [
+        "title",
+        "description"
+      ],
+      "description": "A translation of the course: its title and its description in one more language."
+    }
+  }
 }

@@ -7,10 +7,11 @@
 // Build takes a Release — the previous index as its file, or First, the packages that package
 // modulepackage built or read, the tag and the withdrawals — and gives module-index.json, the
 // canonical text of the index from internal/canonical, or a *Refusal that names every breach of the
-// rules of the index. Read reads an index by its members at their places alone, gives every entry
-// of whatever format version, and takes a version as withdrawn whatever its reason. Newest picks
-// the version of a new attempt, skipping an entry whose format version module-kit does not read.
-// WithLatest marks in the index of a release the withdrawals that the index of the newest release
-// knows, for the CLI's open. Versions are ordered by internal/semver. It checks no
-// signature: spec's release-verify does, where a file enters NovaTrail.
+// rules of the index, a course that speaks a language one of its grades' modules lacks among them.
+// Read reads an index by its members at their places alone, gives every entry of whatever format
+// version, and takes a version as withdrawn whatever its reason. Newest picks the version of a new
+// attempt, skipping an entry whose format version module-kit does not read. WithLatest marks in the
+// index of a release the withdrawals that the index of the newest release knows, for the CLI's
+// open. Versions are ordered by internal/semver. It checks no signature: spec's release-verify
+// does, where a file enters NovaTrail.
 package moduleindex

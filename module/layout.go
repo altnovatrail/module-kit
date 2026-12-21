@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/altnovatrail/module-kit/internal/translation"
 )
 
 // The layout of a module and the rules of its folder: which files a module holds, where each stands
@@ -23,29 +25,30 @@ type row struct {
 
 // The parts of the layout and the files of the module's folder that the rules read by name.
 const (
-	partManifest     = "manifest"
-	partSkillGraph   = "skill-graph"
-	partTraps        = "traps"
-	partTechniques   = "techniques"
-	partClasses      = "classes"
-	partSteps        = "solving-steps"
-	partReadingList  = "reading-list"
-	partMemo         = "memo"
-	partTask         = "task"
-	partLesson       = "lesson"
-	partSceneVectors = "scene-vectors"
-	manifestPath     = "manifest.yaml"
-	skillGraphPath   = "skill-graph.yaml"
-	trapsPath        = "traps.yaml"
-	techniquesPath   = "techniques.yaml"
-	classesPath      = "classes.yaml"
-	stepsPath        = "solving-steps.yaml"
-	readingListPath  = "reading-list.yaml"
-	memoPath         = "memo.yaml"
-	licensePath      = "LICENSE"
-	noticePath       = "NOTICE"
-	mediaFolder      = "media/"
-	widgetsFolder    = "widgets/"
+	partManifest       = "manifest"
+	partSkillGraph     = "skill-graph"
+	partTraps          = "traps"
+	partTechniques     = "techniques"
+	partClasses        = "classes"
+	partSteps          = "solving-steps"
+	partReadingList    = "reading-list"
+	partMemo           = "memo"
+	partTask           = "task"
+	partLesson         = "lesson"
+	partSceneVectors   = "scene-vectors"
+	manifestPath       = "manifest.yaml"
+	skillGraphPath     = "skill-graph.yaml"
+	trapsPath          = "traps.yaml"
+	techniquesPath     = "techniques.yaml"
+	classesPath        = "classes.yaml"
+	stepsPath          = "solving-steps.yaml"
+	readingListPath    = "reading-list.yaml"
+	memoPath           = "memo.yaml"
+	licensePath        = "LICENSE"
+	noticePath         = "NOTICE"
+	mediaFolder        = "media/"
+	widgetsFolder      = "widgets/"
+	translationsFolder = translation.Folder
 	// The path of the module's folder itself, as fs.FS names its root.
 	moduleFolder = "."
 )
@@ -64,6 +67,7 @@ var layout = []row{
 	{"tasks/<id>.yaml", partTask},
 	{"lessons/<id>.yaml", partLesson},
 	{"scene-vectors/<id>.yaml", partSceneVectors},
+	{translationsFolder + "<path>", ""},
 	{mediaFolder + "<path>", ""},
 	{widgetsFolder + "<path>", ""},
 	{"eval/<path>", ""},

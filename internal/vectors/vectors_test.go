@@ -887,6 +887,7 @@ var runners = withPaper(map[string]func(vector) error{
 	formattree.KindPackages:       packages,
 	formattree.KindIndexes:        indexes,
 	formattree.KindVersions:       versions,
+	formattree.KindTranslations:   translations,
 	"observation/v1":              observations,
 })
 
@@ -952,6 +953,9 @@ func inventory(format, vectors fs.FS) ([]vector, error) {
 		want := formattree.FolderVectors[c.kind]
 		if c.kind == formattree.KindOpenView {
 			want = formattree.OpenViewFiles(strings.Split(c.path, "/")[2])
+		}
+		if c.kind == formattree.KindTranslations {
+			want = formattree.TranslationFiles
 		}
 		if want == nil {
 			continue

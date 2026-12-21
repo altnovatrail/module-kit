@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -31,11 +32,12 @@ const (
 	RuleCourseVersion    = "module-index.course-version-above"
 	RuleCourseModules    = "module-index.course-modules"
 	RuleCourseID         = "module-index.course-id"
+	RuleCourseLanguages  = "module-index.course-languages"
 )
 
 // Rules lists the rules of the module index, in the order the format lists them.
 var Rules = []string{RuleEntriesKept, RuleOnePackage, RuleKnownWithdrawals, RuleVersionAbove, RuleOneCourse, RuleCourseVersion,
-	RuleCourseModules, RuleCourseID, RuleBundlesNotWithdrawn}
+	RuleCourseModules, RuleCourseID, RuleBundlesNotWithdrawn, RuleCourseLanguages}
 
 // The reasons Build builds no index other than the rules of the index, which its error wraps.
 var (
@@ -208,6 +210,7 @@ func Build(r Release) ([]byte, error) {
 	})
 	breaches = append(breaches, addCourses(courseEntries, courses, r.Tag)...)
 	breaches = append(breaches, againstModules(courseEntries, modules)...)
+	breaches = append(breaches, courseLanguages(courses, packages)...)
 	breaches = append(breaches, withdraw(modules, r.Withdrawals)...)
 	carried, err := carryBundles(modules, fresh, r.WithdrawnBundles)
 	if err != nil {
@@ -314,6 +317,8 @@ type releasedPackage struct {
 	version formatv0.ModuleVersion
 	parsed  semver.Version
 	entry   formatv0.Entry
+	// The languages of its module: its explanation language and those of its translations.
+	languages []formatv0.LanguageTag
 }
 
 // released reads the packages of a release, each as package modulepackage builds or reads one: a
@@ -326,7 +331,9 @@ func released(packages []*modulepackage.Package, tag formatv0.Release) ([]releas
 		if pkg == nil {
 			return nil, fmt.Errorf("moduleindex: a package of the release is nil: %w", ErrRelease)
 		}
-		p := releasedPackage{id: pkg.Inventory.ID, version: pkg.Inventory.Version, entry: entryOf(pkg, tag)}
+		languages := pkg.View.Manifest.Languages
+		p := releasedPackage{id: pkg.Inventory.ID, version: pkg.Inventory.Version, entry: entryOf(pkg, tag),
+			languages: append([]formatv0.LanguageTag{languages.Explanation}, languages.Translations...)}
 		parsed, err := semver.Parse(string(pkg.Inventory.Version))
 		bad := append(schema.Validate("common.schema.json#/$defs/module_id", string(pkg.Inventory.ID)),
 			schema.Validate("module-index.schema.json#/$defs/entry", schema.ValueOf(p.entry))...)
@@ -529,4 +536,43 @@ func joined(versions []semver.Version) string {
 		return strings.Join(words, "")
 	}
 	return strings.Join(words[:len(words)-1], ", ") + " and " + words[len(words)-1]
+}
+
+// courseLanguages gives what the course files of a release break against its packages: a language
+// of a course — its explanation language or a translation's — that the module of one of its grades
+// lacks in the newest version the release builds of it (module-index.course-languages), since a
+// course's card stands over one grade at a time and speaks its language. A grade's module that the
+// release does not build is module-index.course-modules' to refuse, or a module a previous release
+// published, which the release builds again whole. packages are in the order of their versions.
+func courseLanguages(courses []releasedCourse, packages []releasedPackage) []Breach {
+	newest := map[formatv0.ModuleID]releasedPackage{}
+	for _, p := range packages {
+		newest[p.id] = p
+	}
+	var breaches []Breach
+	seen := map[string]bool{}
+	for _, rc := range courses {
+		c := rc.course
+		// Two files of one version are one course, or module-index.one-course refuses them.
+		if key := string(c.ID) + " " + string(c.Version); seen[key] {
+			continue
+		} else {
+			seen[key] = true
+		}
+		at := Breach{Module: c.ID, Version: c.Version}
+		languages := append([]formatv0.LanguageTag{c.Languages.Explanation}, slices.Sorted(maps.Keys(c.Translations))...)
+		for _, g := range c.Grades {
+			p, ok := newest[g.Module]
+			if !ok {
+				continue
+			}
+			for _, language := range languages {
+				if !slices.Contains(p.languages, language) {
+					breaches = append(breaches, at.breaks(RuleCourseLanguages, "it speaks %s, and %s %s, the module of grade %d, has no text in it: a course speaks the languages of its grades",
+						language, g.Module, p.version, g.Grade))
+				}
+			}
+		}
+	}
+	return breaches
 }

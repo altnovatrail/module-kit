@@ -63,7 +63,7 @@ var Keywords = []string{
 	"minLength", "pattern", "maxItems", "minItems", "uniqueItems", "maxProperties", "minProperties", "required",
 	"dependentRequired",
 	"title", "description", "default", "deprecated", "readOnly", "writeOnly", "examples", "format",
-	"x-open",
+	"x-open", "x-text",
 }
 
 // Validate checks value against the schema at location: the name of a schema's file, such as

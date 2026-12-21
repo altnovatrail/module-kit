@@ -82,7 +82,8 @@ func TestBreaches(t *testing.T) {
 		{"replaced-by-corrected", []string{"2.0.0"}, "module-version.retired-kept: "},
 		{"retired-entry-of-no-skill", []string{"1.0.0"}, "module-version.retired-known: the new entry "},
 		{"task-id-returns", []string{"1.0.0", "2.0.0"}, "module-version.ids-kept: "},
-		{"target-language-added", []string{"1.0.0"}, "module-version.languages-kept: the languages differ from those of 1.0.0"},
+		{"target-language-added", []string{"1.0.0"}, "module-version.languages-kept: the explanation or target language differs from that of 1.0.0"},
+		{"translation-dropped", []string{"1.0.0"}, "module-version.languages-kept: the translation into ru of 1.0.0 is gone"},
 		{"band-removed", []string{"1.0.0"}, "module-version.bands-kept: the bands of 1.0.0, "},
 		{"format-transition-skill-unretired", []string{"1.0.0"}, "module-version.retired-complete: the skill adding of a published version"},
 		{"format-transition-task-id-returns", []string{"0.9.0", "1.0.0"}, "module-version.ids-kept: pick names one of the tasks again"},
@@ -98,7 +99,7 @@ func TestBreaches(t *testing.T) {
 	}
 	moved := compareCase(t, "format-transition", "1.0.0")
 	if moved.Part != Major || moved.Refused() || len(moved.Changes) != 1 || moved.Changes[0].String() !=
-		"inventory.json #/module_format_version: major: the module moves from version 0.2 of the format to 0.9" {
+		"inventory.json #/module_format_version: major: the module moves from version 0.2 of the format to 0.10" {
 		t.Errorf("a move of the format: %s", moved)
 	}
 	if c := compareCase(t, "earlier-format-older-version", "0.9.0", "1.0.0"); c.Part != Minor || c.Refused() || c.Newest != "1.0.0" {

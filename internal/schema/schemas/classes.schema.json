@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.9/classes.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.10/classes.schema.json",
   "title": "Class catalog",
   "description": "The class catalog of a module, classes.yaml at the root of its folder: the classes of problems that the module teaches to recognize, each under its local ID, with its title, its signals in a statement, its tools — techniques of the module — and its traps. A task names its class, and which class that is is closed, in the task; a lesson names the class it teaches openly. The title, description and signals of a class are open; its tools and traps are closed.",
   "type": "object",
@@ -16,12 +16,14 @@
           "title": {
             "$ref": "common.schema.json#/$defs/text",
             "description": "What the class is called, in the module's explanation language.",
-            "x-open": true
+            "x-open": true,
+            "x-text": "text"
           },
           "description": {
             "$ref": "common.schema.json#/$defs/text",
             "description": "What problems of the class have in common, in the module's explanation language.",
-            "x-open": true
+            "x-open": true,
+            "x-text": "text"
           },
           "signals": {
             "type": "array",
@@ -31,7 +33,8 @@
             "minItems": 1,
             "uniqueItems": true,
             "description": "The signals of the class in a statement, each a short text in the module's explanation language, by which a learner tells a problem of the class among others: \"several signs at once\", \"a no among them\".",
-            "x-open": true
+            "x-open": true,
+            "x-text": "text"
           },
           "techniques": {
             "type": "array",

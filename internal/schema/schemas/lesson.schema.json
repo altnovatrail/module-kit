@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.9/lesson.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.10/lesson.schema.json",
   "title": "Lesson",
   "description": "A lesson of a module: a sequence that its author made — explanations, worked examples, tasks and walkthroughs over a widget, in order — and the skills of the module that it teaches. The skill graph orders the lessons.",
   "type": "object",
@@ -13,7 +13,8 @@
     "title": {
       "$ref": "common.schema.json#/$defs/text",
       "description": "What the lesson is called, in the module's explanation language. The learner sees it before every task of the lesson, and the leak check searches it for their keys.",
-      "x-open": true
+      "x-open": true,
+      "x-text": "text"
     },
     "skills": {
       "type": "array",
@@ -110,31 +111,36 @@
         "text": {
           "$ref": "common.schema.json#/$defs/text",
           "description": "A paragraph, as plain text.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         },
         "picture": {
           "$ref": "common.schema.json#/$defs/picture_path",
           "description": "A picture, by its path from media/: a lesson has no template, so its path holds no placeholder.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "picture"
         },
         "alt": {
           "type": "string",
           "description": "What the picture shows, in words: a screen reader reads it, and it stands in the picture's place until the picture comes. Empty for a picture that only decorates.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         },
         "width": {
           "type": "integer",
           "minimum": 1,
           "maximum": 9007199254740991,
           "description": "The width the picture is shown at, in CSS px; narrower when the text it stands in is.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "picture"
         },
         "height": {
           "type": "integer",
           "minimum": 1,
           "maximum": 9007199254740991,
           "description": "The height the picture is shown at, in CSS px, in proportion to its width.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "picture"
         },
         "numbered_list": {
           "type": "array",
@@ -146,7 +152,8 @@
           },
           "minItems": 2,
           "description": "A numbered list: its texts in order, such as the steps of a method, each a short text that does not begin with a number of its own, as 1. or 1) does. The learner's app draws the numbers, so the leak check reads none of them; it searches the texts as it searches the paragraphs.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         }
       },
       "if": {
@@ -339,7 +346,8 @@
         "text": {
           "$ref": "common.schema.json#/$defs/text",
           "description": "A piece of text of the line.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         },
         "binding": {
           "const": "box",
@@ -349,7 +357,8 @@
         "value": {
           "$ref": "common.schema.json#/$defs/text",
           "description": "Of a box: what the demo writes in it when a part fills it.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         }
       },
       "if": {
@@ -385,31 +394,36 @@
         "text": {
           "$ref": "common.schema.json#/$defs/text",
           "description": "A paragraph of the demo, as plain text.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         },
         "picture": {
           "$ref": "common.schema.json#/$defs/picture_path",
           "description": "A picture of the demo, by its path from media/.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "picture"
         },
         "alt": {
           "type": "string",
           "description": "What the picture shows, in words: a screen reader reads it, and it stands in the picture's place until the picture comes. Empty for a picture that only decorates.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         },
         "width": {
           "type": "integer",
           "minimum": 1,
           "maximum": 9007199254740991,
           "description": "The width that a picture beside the sheet is shown at, in CSS px.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "picture"
         },
         "height": {
           "type": "integer",
           "minimum": 1,
           "maximum": 9007199254740991,
           "description": "The height that a picture beside the sheet is shown at, in CSS px, in proportion to its width.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "picture"
         },
         "area": {
           "$ref": "common.schema.json#/$defs/sheet_rectangle",
@@ -584,7 +598,8 @@
       "properties": {
         "scene": {
           "description": "The scene, by the kind's scene schema: what the widget draws and what the learner may change, with its goal where it has one.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "strings"
         },
         "key": {
           "description": "The scene's key, where it has a goal: the proof of the kind solver, in the form the kind's scene schema declares — a whole number, a list of them, the sorted IDs of the parts that meet the goal, \"unreachable\" or \"untold\". modules' gate compares it with the proof as it is."
@@ -652,7 +667,8 @@
         "instruction": {
           "$ref": "common.schema.json#/$defs/text",
           "description": "What the learner does with the pen or by a tap, beside the statement: \"Cross out every creature without horns.\"",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         },
         "lines": {
           "type": "array",
@@ -661,17 +677,20 @@
           },
           "minItems": 1,
           "description": "The buddy's lines that lead the step, in order.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         },
         "leading_question": {
           "$ref": "common.schema.json#/$defs/text",
           "description": "The step's leading question, which Hint gives once, before or after a wrong mark.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         },
         "praise": {
           "$ref": "common.schema.json#/$defs/text",
           "description": "What the buddy says when the step is right.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         },
         "view": {
           "$ref": "#/$defs/step_view",
@@ -739,7 +758,8 @@
         "text": {
           "$ref": "common.schema.json#/$defs/text",
           "description": "A piece of the statement, as plain text, its spaces kept.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         },
         "word": {
           "$ref": "#/$defs/place_id",
@@ -912,7 +932,8 @@
         "otherwise": {
           "$ref": "common.schema.json#/$defs/text",
           "description": "The words when no entry of wrong matches: \"Some cells are still empty.\"",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         }
       },
       "required": [
@@ -1029,7 +1050,8 @@
         "text": {
           "$ref": "common.schema.json#/$defs/text",
           "description": "What the buddy says: it names the mistake rather than the answer.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         },
         "trap": {
           "type": "boolean",
@@ -1089,7 +1111,8 @@
         "otherwise": {
           "$ref": "common.schema.json#/$defs/text",
           "description": "The words for any other state that is not the one expected.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         }
       },
       "required": [
@@ -1116,7 +1139,8 @@
         "text": {
           "$ref": "common.schema.json#/$defs/text",
           "description": "What the buddy says on it.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         },
         "trap": {
           "type": "boolean",
@@ -1165,7 +1189,8 @@
         "text": {
           "$ref": "common.schema.json#/$defs/text",
           "description": "What the option says.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         },
         "move": {
           "description": "Of a fork of moves: the move, by the kind's schema, that the widget plays from the step's position when the option is picked.",
@@ -1180,7 +1205,8 @@
         "feedback": {
           "$ref": "common.schema.json#/$defs/text",
           "description": "What the buddy says when the option is picked.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         },
         "trap": {
           "type": "boolean",
@@ -1199,7 +1225,8 @@
         "idea": {
           "$ref": "common.schema.json#/$defs/text",
           "description": "Today's idea: what the lesson teaches, in a few sentences for the adult.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         },
         "drawing": {
           "$ref": "#/$defs/adult_drawing",
@@ -1214,7 +1241,8 @@
           },
           "minItems": 1,
           "description": "Ask, don't tell: the questions that lead the learner through the idea, in order.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         },
         "mistakes": {
           "type": "array",
@@ -1233,17 +1261,20 @@
           },
           "minItems": 1,
           "description": "What not to do: what the adult should not say or do, as pointing at the answer.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         },
         "game": {
           "$ref": "common.schema.json#/$defs/text",
           "description": "A game of a few minutes with no screen that practises the idea.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         },
         "praise": {
           "$ref": "common.schema.json#/$defs/text",
           "description": "How to praise: words that praise the way of solving, not the learner.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         }
       },
       "required": [
@@ -1263,7 +1294,8 @@
         "text": {
           "$ref": "common.schema.json#/$defs/text",
           "description": "How to draw it, in words.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         },
         "picture": {
           "$ref": "common.schema.json#/$defs/picture",
@@ -1283,12 +1315,14 @@
         "mistake": {
           "$ref": "common.schema.json#/$defs/text",
           "description": "The mistake, as the adult sees it.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         },
         "say": {
           "$ref": "common.schema.json#/$defs/text",
           "description": "What to say to it: a question, not the answer.",
-          "x-open": true
+          "x-open": true,
+          "x-text": "text"
         }
       },
       "required": [

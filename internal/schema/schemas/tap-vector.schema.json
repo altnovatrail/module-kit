@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.9/tap-vector.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.10/tap-vector.schema.json",
   "title": "Tap vector",
   "description": "A test vector of taps, vectors/taps/<case>.yaml: the parts of a panel laid into the paper's frame, the parts a step's tap takes, and taps, each with the part it lands on. It describes no part of a module.",
   "type": "object",

@@ -217,6 +217,10 @@ func (c *comparer) manifests(b, a formatv0.Manifest) {
 			c.add(Minor, []string{"manifest", "bands", strconv.Itoa(i)}, nil, fmt.Sprintf("the band %s comes after the last", a.Bands[i].ID))
 		}
 	}
+	// A translation into a new language gives more; one dropped is module-version.languages-kept's.
+	if languages := without(setOf(a.Languages.Translations), setOf(b.Languages.Translations)); len(languages) > 0 {
+		c.add(Minor, []string{"manifest", "languages", "translations"}, nil, "a translation into "+words(languages)+" is added")
+	}
 	if x, y := digitHeight(b), digitHeight(a); x != y {
 		c.add(Minor, []string{"manifest", "canvas", "digit_height"}, nil, fmt.Sprintf("the height of a digit on a crop changes from %d to %d", x, y))
 	}
