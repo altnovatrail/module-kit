@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/widget-protocol/1.4/common.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/widget-protocol/1.5/common.schema.json",
   "title": "Common definitions of the widget protocol",
   "description": "The definitions the messages to the widget and to the host share: the versions of the protocol and of the state, the seed, the mode, the interface's settings, names and codes, and the parts of a widget with their boxes and its size.",
   "$defs": {
@@ -28,7 +28,7 @@
       ]
     },
     "language_tag": {
-      "description": "The interface language as a BCP 47 tag (RFC 5646) of a language subtag, an optional script and an optional region, each in the letter case of the registry: \"en\", \"ru\", \"pt-BR\".",
+      "description": "A language as a BCP 47 tag (RFC 5646) of a language subtag, an optional script and an optional region, each in the letter case of the registry: \"en\", \"ru\", \"pt-BR\".",
       "type": "string",
       "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?$"
     },
