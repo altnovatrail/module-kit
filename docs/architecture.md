@@ -1,6 +1,6 @@
 # module-kit — architecture
 
-> What the component does, what it does not do, and what is still to decide about it. This is the detail of its card, the one in `spec/docs/architecture.md` whose heading names `module-kit`. The card stays the summary: if the detail changes what the card says, the card is changed in `spec` the same way as the questions for its registers, by a row «В реестр spec» of [run/QUESTIONS.md](../run/QUESTIONS.md).
+> What the component does, what it does not do, and what is still to decide about it. This is the detail of its card, the one in `spec/docs/architecture.md` whose heading names `module-kit`. The card stays the summary: if the detail changes what the card says, the card is changed in `spec` the same way as the questions for its registers, by a row «For spec's registers» of [run/QUESTIONS.md](../run/QUESTIONS.md).
 >
 > Why it was decided so and not otherwise is in [decisions.md](decisions.md); the work plan is in [RUN.md](../RUN.md). The concepts are those of the glossary of `spec/docs/concepts.md`. The documents of `spec` are under `spec/docs/`, and a record of its sources or measurements is cited with the suffix "spec". A fact no run of ours checks — a provider's terms, a price, a law, a page with no version — becomes a record of [sources.md](sources.md), with its address, the date read and a quote; a library's documentation or code at a version or commit is a link beside the claim, a test or a measurement its evidence.
 
@@ -78,7 +78,7 @@
 
 ## 2. To decide when detailed
 
-The first four points below are the card's "To decide when detailed": not questions about the format, but what the format left to `module-kit`. Two more are beyond the card: the CLI command for open views, which `spec` leaves to this repository, and the type of the observation, what the code took from `spec`. Every point is decided: a point says what was decided and what `spec` answered of it, and the design is under Design below. Only the memory of third-party Starlark is put off on purpose. A question that goes beyond this repository goes «в реестр spec».
+The first four points below are the card's "To decide when detailed": not questions about the format, but what the format left to `module-kit`. Two more are beyond the card: the CLI command for open views, which `spec` leaves to this repository, and the type of the observation, what the code took from `spec`. Every point is decided: a point says what was decided and what `spec` answered of it, and the design is under Design below. Only the memory of third-party Starlark is put off on purpose. A question that goes beyond this repository is a row «For spec's registers».
 
 ### 2.1. The module package and the canonical text
 

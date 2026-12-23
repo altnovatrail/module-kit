@@ -29,7 +29,7 @@
 
 — *Consequence:* `RUN.md`; `.github/workflows/`; [architecture.md](architecture.md).
 
-**R03. `.devcontainer/` is what the template of `spec` builds for `module-kit` of the kind `go`, and a move to a tag of `spec` takes it from the template: in its Dockerfile each archive is checked against a sha256 checksum for each architecture, `amd64` and `arm64`, before it is unpacked, and Go is the Go of `spec`'s own stage `toolchain-core`. A difference of this container from `spec`'s is an entry of this log, and a fix of the template's files goes to `spec`, by a row «В реестр spec» of `run/QUESTIONS.md`.**
+**R03. `.devcontainer/` is what the template of `spec` builds for `module-kit` of the kind `go`, and a move to a tag of `spec` takes it from the template: in its Dockerfile each archive is checked against a sha256 checksum for each architecture, `amd64` and `arm64`, before it is unpacked, and Go is the Go of `spec`'s own stage `toolchain-core`. A difference of this container from `spec`'s is an entry of this log, and a fix of the template's files goes to `spec`, by a row «For spec's registers» of `run/QUESTIONS.md`.**
 - A checksum comes from the publisher's own list, an `ARG` beside the version; a wrong one stops the build, and it changes with the version, by hand, in the same change: Dependabot does not see these versions.
 - Go is raised by a move to a tag of `spec` that raises it in the template.
 
@@ -199,7 +199,7 @@
     - CI passes all the vectors of `format/vectors/random/` from `spec.Format`. A vector is read by the same YAML reader and the same schema validator as in the module check — against `random-vector.schema.json` — and by the type `formatv0.RandomVector`, and the numbers written as strings are parsed by `strconv`. When a seed and names are given, the derived words are compared with `state`. Then the calls go in order, and each value is compared, `fraction` as a double. The test fails if there are no vectors and if a call has no known field;
     - the place of a template is checked by the vectors of `format/vectors/templates/` too: for each seed they name the instance;
     - unit tests go through each refusal and the number of integers that each function draws: `below(1)` and `between(a, a)` draw one, `permutation(0)` and `permutation(1)` none;
-    - the comparison with the standard library: the stream, the five functions and the words of a place are compared with `math/rand/v2` and `hash/fnv`. An ordinary test runs on every `go test`: on the words of all the vectors, on the bounds — 1, powers of two, 2^63 − 1, 2^63 + 1 and 2^64 − 1 — and on several thousand inputs that the generator itself gives from a constant seed. A fuzz test compares the same on any words, bounds, ranges and names, and permutations of up to 1024 numbers, and the same inputs lie in its corpus. These packages are in any build of Go, and the tests need no build tag. It is the second fuzz test, after that of the canonical text. If the comparison fails after Go is raised, Go has changed the stream of `math/rand/v2`: the format text names the generator as the generator of Go, and this is a question «в реестр spec», while its own code stays, as the format text says.
+    - the comparison with the standard library: the stream, the five functions and the words of a place are compared with `math/rand/v2` and `hash/fnv`. An ordinary test runs on every `go test`: on the words of all the vectors, on the bounds — 1, powers of two, 2^63 − 1, 2^63 + 1 and 2^64 − 1 — and on several thousand inputs that the generator itself gives from a constant seed. A fuzz test compares the same on any words, bounds, ranges and names, and permutations of up to 1024 numbers, and the same inputs lie in its corpus. These packages are in any build of Go, and the tests need no build tag. It is the second fuzz test, after that of the canonical text. If the comparison fails after Go is raised, Go has changed the stream of `math/rand/v2`: the format text names the generator as the generator of Go, and this is a question marked «For spec's registers», while its own code stays, as the format text says.
 - **The probe** — in the session's folder, 2026-11-02, on Go 1.27.3; the prototype did not get into the repository. 12 vectors of `format/vectors/random/` of `spec` v0.6.3 were converted from YAML to JSON and read by the type `formatv0.RandomVector`:
 
   | Way | Generator vectors | Argument outside the domain | `GOARCH=386` |
@@ -218,7 +218,7 @@
 
 — *Rejected:*
 - `math/rand/v2` and `hash/fnv` in the production code — `rand.New(rand.NewPCG(…))` and the methods `Uint64`, `Uint64N`, `Int64N`, `Float64` and `Perm`. There is less code, standalone's simulator does so ([standalone@c6cbeb2 `child.go`](https://github.com/mathtrail/mathtrail-standalone/blob/c6cbeb2/tools/learners/child.go)), and `spec` calls them the normative functions of the format's randomness. But the stream would depend on the importer's Go, on an argument outside the domain the methods panic, and on 32 bits they take another path;
-- an exported Go package of the generator, which `engine` or `sim` could take. This is a new link — an edit of the card «в реестр spec» — and a semver promise for one more API. The generator is one for the platform by its algorithm, not by its code: each component executes it by the format text and passes the same vectors, and `sim` reads packages without `module-kit`;
+- an exported Go package of the generator, which `engine` or `sim` could take. This is a new link — an edit of the card by a row «For spec's registers» — and a semver promise for one more API. The generator is one for the platform by its algorithm, not by its code: each component executes it by the format text and passes the same vectors, and `sim` reads packages without `module-kit`;
 - to copy Go's references into the tests — `TestPCG` and `regressGolden` —, as the tests of `random.mjs` of `spec` do. The vector `go-pcg-1-2` takes the first six of the twenty values of `TestPCG`, and the comparison with the standard library on every `go test` checks the words 1 and 2 too, from which Go's references start, and much beyond them;
 - the shuffle of a list, `Shuffle`: it has no vectors, and `module-kit` shuffles nothing. If it is needed, it will come with the code that needs it, by the format text.
 
@@ -1329,7 +1329,7 @@
 
 — *Rejected:*
 - one run by the button: the next raise of Go, buf or gopls in the Dockerfile nobody would check on arm64 again;
-- a row «В реестр spec», so that CI of `spec` built the image on arm64: `spec` builds its own image, not that of the kind `go` with its gopls step;
+- a row «For spec's registers», so that CI of `spec` built the image on arm64: `spec` builds its own image, not that of the kind `go` with its gopls step;
 - putting "Devcontainer" in the ruleset `main`: a check that the path filter skipped would never report, and a pull request without an edit of `.devcontainer/` would wait for it forever;
 - checking the versions inside the Dockerfile: only the gopls step compares its version with its `ARG`, and the script holds every tool by one rule.
 
@@ -1367,9 +1367,9 @@
 
 — *Consequence:* `internal/yaml/errors.go`, `read_test.go`, `suite_test.go`; [architecture.md](architecture.md).
 
-## A row «В реестр spec» closed by a move to a tag
+## A row «For spec's registers» closed by a move to a tag
 
-**R47. A row «В реестр spec» of `run/QUESTIONS.md` leaves the table by the move to the tag of `spec` that records its answer, and the work the answer sets becomes a row of `run/DEBT.md` or a task, not an open question. A move to a tag that changes only documents is made at once, with no planning.**
+**R47. A row «For spec's registers» of `run/QUESTIONS.md` leaves the table by the move to the tag of `spec` that records its answer, and the work the answer sets becomes a row of `run/DEBT.md` or a task, not an open question. A move to a tag that changes only documents is made at once, with no planning.**
 
 — *Why:* this repository reads `spec` at the tag its submodule is on, so an answer that `spec` recorded at a later tag is not there for its sessions until the move; once it is there, the question is answered, and what is left is work. A tag that changes neither the format, nor the vectors, nor the schemas, nor the template leaves nothing to decide.
 
