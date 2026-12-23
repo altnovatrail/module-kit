@@ -32,14 +32,13 @@ const (
 // folder of a part that it has many of.
 var (
 	onceParts = map[string]string{
-		"manifest.yaml":      manifestMember,
-		"skill-graph.yaml":   skillGraphMember,
-		"traps.yaml":         "traps",
-		"techniques.yaml":    "techniques",
-		"classes.yaml":       "classes",
-		"solving-steps.yaml": "solving_steps",
-		"reading-list.yaml":  "reading_list",
-		"memo.yaml":          "memo",
+		"manifest.yaml":     manifestMember,
+		"skill-graph.yaml":  skillGraphMember,
+		"traps.yaml":        "traps",
+		"techniques.yaml":   "techniques",
+		"classes.yaml":      "classes",
+		"reading-list.yaml": "reading_list",
+		"memo.yaml":         "memo",
 	}
 	manyParts = map[string]string{"tasks/": tasksMember, "lessons/": "lessons"}
 )

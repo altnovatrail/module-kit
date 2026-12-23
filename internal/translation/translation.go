@@ -228,8 +228,8 @@ func overlay(base, skeleton, given any) any {
 func moveChoices(base, task any) {
 	baseItems := members(base, "items")
 	for i, item := range members(task, "items") {
-		baseSlots := answerSlots(baseItems[i])
-		for k, slot := range answerSlots(item) {
+		baseSlots := members(baseItems[i], "answer_slots")
+		for k, slot := range members(item, "answer_slots") {
 			check, _ := field(slot, "check").(map[string]any)
 			if check["kind"] != "choice" {
 				continue
@@ -256,21 +256,6 @@ func moveChoices(base, task any) {
 			}
 		}
 	}
-}
-
-// answerSlots gives the answer slots of an item, as JSON: those of a handwriting sheet, or each box
-// of a workbook's line, a part of it with a binding.
-func answerSlots(item any) []any {
-	if slots, ok := field(item, "answer_slots").([]any); ok {
-		return slots
-	}
-	var boxes []any
-	for _, part := range members(item, "line") {
-		if hasKey(part, "binding") {
-			boxes = append(boxes, part)
-		}
-	}
-	return boxes
 }
 
 // choiceOptions gives the options of a choice: of an answer slot bound choice, its own; of a choice

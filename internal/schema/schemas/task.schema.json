@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.10/task.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.11/task.schema.json",
   "title": "Task",
   "description": "A task of a module, tasks/<id>.yaml in its folder: its statement, its canvas, its items with their answer slots, each with the check that says what is right in it, the skills it trains, its band and difficulty, and, when they are fewer than the module's, the age categories it is for; and what helps the learner on the way: what the statement gives and asks, the techniques that help, the traps that AI may suggest, a simpler case for each item, the solution and the phrases that give the answer away. The ID, the statement, the canvas, the widget it stands on, the items, the givens and the unknown are open, since the learner's app shows them, but for the skills and the simpler case of an item and the check of each answer slot; those, the skills, the band, the difficulty, the age categories, the techniques, the traps, the solution, the leak phrases and the template are closed, since the server reads them. A task with a template is a template of tasks: each attempt gets one instance of it, with numbers in the place of its placeholders.",
   "type": "object",
@@ -39,7 +39,7 @@
         "unevaluatedProperties": false
       },
       "minItems": 1,
-      "description": "The items of the task, each named by its place, from 1, at most 99. On a handwriting sheet an item has answer slots; on a workbook it is a line of text and boxes.",
+      "description": "The items of the task, each named by its place, from 1, at most 99, each with its answer slots.",
       "x-open": true,
       "maxItems": 99
     },
@@ -50,13 +50,13 @@
       },
       "minItems": 1,
       "uniqueItems": true,
-      "description": "What the statement gives, each a short text in the module's explanation language: the chips that the learner ticks at a solving step that gives them, and what a hint asked for gives before the first answer.",
+      "description": "What the statement gives, each a short text in the module's explanation language: what a hint asked for gives before the first answer.",
       "x-open": true,
       "x-text": "text"
     },
     "unknown": {
       "$ref": "common.schema.json#/$defs/text",
-      "description": "What the task asks to find, in the module's explanation language: the chip that the learner ticks beside the givens.",
+      "description": "What the task asks to find, in the module's explanation language: what a hint asked for gives beside the givens.",
       "x-open": true,
       "x-text": "text"
     },
@@ -96,7 +96,7 @@
       },
       "minItems": 1,
       "uniqueItems": true,
-      "description": "The techniques of the module's technique catalog that help in the task, by local ID. The server gives them at a solving step that gives them or on request: a technique's title tells how to solve the task."
+      "description": "The techniques of the module's technique catalog that help in the task, by local ID. The server gives them on request: a technique's title tells how to solve the task."
     },
     "traps": {
       "type": "array",
@@ -147,68 +147,6 @@
     "solution"
   ],
   "allOf": [
-    {
-      "if": {
-        "properties": {
-          "canvas": {
-            "properties": {
-              "kind": {
-                "const": "workbook"
-              }
-            },
-            "required": [
-              "kind"
-            ]
-          }
-        },
-        "required": [
-          "canvas"
-        ]
-      },
-      "then": {
-        "properties": {
-          "items": {
-            "items": {
-              "required": [
-                "line"
-              ],
-              "not": {
-                "anyOf": [
-                  {
-                    "required": [
-                      "answer_slots"
-                    ]
-                  },
-                  {
-                    "required": [
-                      "text"
-                    ]
-                  }
-                ]
-              }
-            },
-            "description": "On a workbook, every item is a line, and has no answer slots or text beside it."
-          }
-        }
-      },
-      "else": {
-        "properties": {
-          "items": {
-            "items": {
-              "required": [
-                "answer_slots"
-              ],
-              "not": {
-                "required": [
-                  "line"
-                ]
-              }
-            },
-            "description": "On a handwriting sheet, every item has answer slots, and no line."
-          }
-        }
-      }
-    },
     {
       "if": {
         "properties": {
@@ -284,23 +222,6 @@
             {
               "required": [
                 "template"
-              ]
-            },
-            {
-              "properties": {
-                "canvas": {
-                  "properties": {
-                    "kind": {
-                      "const": "workbook"
-                    }
-                  },
-                  "required": [
-                    "kind"
-                  ]
-                }
-              },
-              "required": [
-                "canvas"
               ]
             },
             {
@@ -434,36 +355,6 @@
               "required": [
                 "items"
               ]
-            },
-            {
-              "properties": {
-                "items": {
-                  "contains": {
-                    "properties": {
-                      "line": {
-                        "contains": {
-                          "properties": {
-                            "check": {
-                              "required": [
-                                "option_keys"
-                              ]
-                            }
-                          },
-                          "required": [
-                            "check"
-                          ]
-                        }
-                      }
-                    },
-                    "required": [
-                      "line"
-                    ]
-                  }
-                }
-              },
-              "required": [
-                "items"
-              ]
             }
           ]
         }
@@ -501,7 +392,7 @@
       "properties": {
         "text": {
           "$ref": "common.schema.json#/$defs/text",
-          "description": "What the item asks, on a handwriting sheet, beside its answer slots: a) or a question.",
+          "description": "What the item asks, beside its answer slots: a) or a question.",
           "x-open": true,
           "x-text": "text"
         },
@@ -512,22 +403,7 @@
             "unevaluatedProperties": false
           },
           "minItems": 1,
-          "description": "The answer slots of an item on a handwriting sheet, each named by its place in the item, from 1.",
-          "x-open": true
-        },
-        "line": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/line_part",
-            "unevaluatedProperties": false
-          },
-          "minItems": 1,
-          "contains": {
-            "required": [
-              "binding"
-            ]
-          },
-          "description": "An item of a workbook: pieces of text and boxes in order, as 7 × [ ] = 56, and at least one box. Its boxes are its answer slots, each named by its place among them, from 1.",
+          "description": "The answer slots of the item, each named by its place in the item, from 1.",
           "x-open": true
         },
         "skills": {
@@ -541,7 +417,10 @@
           "x-text": "text"
         }
       },
-      "description": "An item of the task: on a handwriting sheet, its answer slots and what it asks; on a workbook, a line of text and boxes."
+      "required": [
+        "answer_slots"
+      ],
+      "description": "An item of the task: its answer slots and what it asks."
     },
     "answer_slot": {
       "type": "object",
@@ -676,55 +555,6 @@
         }
       ],
       "description": "An answer slot of an item on a handwriting sheet: its binding, the zone or the options that the binding needs, and its check."
-    },
-    "line_part": {
-      "type": "object",
-      "properties": {
-        "text": {
-          "$ref": "common.schema.json#/$defs/text",
-          "description": "A piece of the line's text.",
-          "x-open": true,
-          "x-text": "text"
-        },
-        "binding": {
-          "enum": [
-            "box"
-          ],
-          "description": "A box of the line, an answer slot where the learner writes the answer.",
-          "x-open": true
-        },
-        "check": {
-          "$ref": "#/$defs/written_check",
-          "unevaluatedProperties": false,
-          "description": "The check of the box: what is right in it, and how the platform tells, the answer being written by hand. Closed, the kind too: the learner's app does not get it."
-        }
-      },
-      "if": {
-        "required": [
-          "binding"
-        ]
-      },
-      "then": {
-        "required": [
-          "check"
-        ],
-        "not": {
-          "required": [
-            "text"
-          ]
-        }
-      },
-      "else": {
-        "required": [
-          "text"
-        ],
-        "not": {
-          "required": [
-            "check"
-          ]
-        }
-      },
-      "description": "A piece of a line: a piece of text, or a box with its check."
     },
     "check": {
       "type": "object",
@@ -1194,7 +1024,7 @@
           "options"
         ]
       },
-      "description": "The check of an answer written by hand, in a box, in a zone or anywhere on the sheet: a choice among them holds its own options."
+      "description": "The check of an answer written by hand, in a zone or anywhere on the sheet: a choice among them holds its own options."
     },
     "chosen_check": {
       "$ref": "#/$defs/check",

@@ -27,7 +27,7 @@ func taskOf(t *testing.T, text string) formatv0.Task {
 	return task
 }
 
-// times is a template of a line of the workbook, which the cases edit: 3 × 2 = 6 instances, the
+// times is a template of an item with one answer slot, which the cases edit: 3 × 2 = 6 instances, the
 // last parameter changing fastest.
 const times = `id: times
 template:
@@ -39,18 +39,17 @@ template:
 statement:
   - text: Write the missing number.
 canvas:
-  kind: workbook
+  kind: handwriting_sheet
 items:
-  - line:
-      - text: "{a} ×"
-      - binding: box
+  - text: "{a} × ? = {product}"
+    answer_slots:
+      - binding: anywhere
         check:
           kind: number
           key: "{b}"
           trap_values:
             - value: "{product}"
               trap: copied-the-product
-      - text: "= {product}"
 solution:
   - text: "{a} × {b} = {product}."
 leak_phrases: ["{b} times"]
@@ -147,19 +146,19 @@ func TestInstancesBreaches(t *testing.T) {
 				"task.template-expressions #/template/constraint the constraint is no expression of the subset of templates: not at 65 nests the expression 65 levels deep, and it nests at most 64",
 			}},
 		{"the deepest that the subset takes, which go.starlark.net parses", edited(t, "    product: a * b\n", "    product: \""+strings.Repeat("(", 64)+"a"+strings.Repeat(")", 64)+" + "+strings.Repeat("-", 64)+"b\"\n  constraint: \""+strings.Repeat("(", 63)+"not a < 0"+strings.Repeat(")", 63)+"\"\n"), nil},
-		{"a placeholder of nothing, and a lone brace", edited(t, `"= {product}"`, `"= {c}"`, "leak_phrases: [\"{b} times\"]", "leak_phrases: [\"{b} times }\"]"),
+		{"a placeholder of nothing, and a lone brace", edited(t, `= {product}"`, `= {c}"`, "leak_phrases: [\"{b} times\"]", "leak_phrases: [\"{b} times }\"]"),
 			[]string{
-				"task.placeholders #/items/0/line/2/text {c} names no parameter, derived number or result of the solver",
+				"task.placeholders #/items/0/text {c} names no parameter, derived number or result of the solver",
 				"task.placeholders #/leak_phrases/0 a } at 11 closes no placeholder: a brace of the text is written twice",
 			}},
 		{"a result in the key, a trap value, the solution and a leak phrase", edited(t, "    product: a * b\n", "    product: a * b\n"+solver,
 			`key: "{b}"`, `key: "{factor}"`, `- value: "{product}"`, `- value: "{factor}"`, "{a} × {b} = {product}.", "{a} × {factor} = {product}.",
 			"leak_phrases: [\"{b} times\"]", "leak_phrases: [\"{factor} times\"]"), nil},
-		{"a result in the statement, a text of a line and a trap's text", edited(t, "    product: a * b\n", "    product: a * b\n"+solver,
-			"Write the missing number.", "Write {factor}.", `"{a} ×"`, `"{factor} ×"`, "trap: copied-the-product\n", "trap: copied-the-product\n              text: Not {factor}.\n"),
+		{"a result in the statement, the text of an item and a trap's text", edited(t, "    product: a * b\n", "    product: a * b\n"+solver,
+			"Write the missing number.", "Write {factor}.", `"{a} × ?`, `"{factor} × ?`, "trap: copied-the-product\n", "trap: copied-the-product\n              text: Not {factor}.\n"),
 			[]string{
-				"task.placeholders #/items/0/line/0/text {factor} is a result of the solver, which stands only in a key or a trap value of a number or a fraction, in the text of the solution and in a leak phrase",
-				"task.placeholders #/items/0/line/1/check/trap_values/0/text {factor} is a result of the solver, which stands only in a key or a trap value of a number or a fraction, in the text of the solution and in a leak phrase",
+				"task.placeholders #/items/0/answer_slots/0/check/trap_values/0/text {factor} is a result of the solver, which stands only in a key or a trap value of a number or a fraction, in the text of the solution and in a leak phrase",
+				"task.placeholders #/items/0/text {factor} is a result of the solver, which stands only in a key or a trap value of a number or a fraction, in the text of the solution and in a leak phrase",
 				"task.placeholders #/statement/0/text {factor} is a result of the solver, which stands only in a key or a trap value of a number or a fraction, in the text of the solution and in a leak phrase",
 			}},
 		{"a result in the picture path of the solution", edited(t, "    product: a * b\n", "    product: a * b\n"+solver, "solution:\n", "solution:\n  - picture: pictures/rows-{a}-by-{factor}.png\n    alt: Rows\n    width: 100\n    height: 50\n"),
@@ -196,13 +195,13 @@ func TestInstance(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Template != nil || got.ID != "times" || *got.Statement[0].Text != "Write {the} missing number, {3}." || *got.Items[0].Line[0].Text != "4 ×" ||
-		*got.Items[0].Line[1].Check.Key != "3" || got.Items[0].Line[1].Check.TrapValues[0].Value != "-8" || *got.Solution[0].Text != "4 × 3 = -8." ||
+	if got.Template != nil || got.ID != "times" || *got.Statement[0].Text != "Write {the} missing number, {3}." || *got.Items[0].Text != "4 × ? = -8" ||
+		*got.Items[0].AnswerSlots[0].Check.Key != "3" || got.Items[0].AnswerSlots[0].Check.TrapValues[0].Value != "-8" || *got.Solution[0].Text != "4 × 3 = -8." ||
 		got.LeakPhrases[0] != "3 times" {
 		t.Errorf("the instance is %+v", got)
 	}
 	// The template is as it was.
-	if *task.Items[0].Line[1].Check.Key != "{b}" || task.Template == nil {
+	if *task.Items[0].AnswerSlots[0].Check.Key != "{b}" || task.Template == nil {
 		t.Error("Instance changed the template")
 	}
 	for _, c := range []struct {
@@ -214,9 +213,9 @@ func TestInstance(t *testing.T) {
 		{"no template", taskOf(t, strings.Replace(times, times[strings.Index(times, "template:"):strings.Index(times, "statement:")], "", 1)), nil,
 			"template: the task times is no template"},
 		{"a number left out", taskOf(t, times), formatv0.Numbers{"a": 4, "b": 3},
-			"template: the task times: #/items/0/line/1/check/trap_values/0/value: no number of the instance is {product}"},
-		{"a lone brace", edited(t, `"= {product}"`, `"= {product"`), formatv0.Numbers{"a": 4, "b": 3, "product": 12},
-			"template: the task times: #/items/0/line/2/text: a { at 3 opens no placeholder: a placeholder is {name}, and a brace of the text is written twice"},
+			"template: the task times: #/items/0/answer_slots/0/check/trap_values/0/value: no number of the instance is {product}"},
+		{"a lone brace", edited(t, `= {product}"`, `= {product"`), formatv0.Numbers{"a": 4, "b": 3, "product": 12},
+			"template: the task times: #/items/0/text: a { at 11 opens no placeholder: a placeholder is {name}, and a brace of the text is written twice"},
 	} {
 		if _, err := Instance(c.task, c.numbers); err == nil || err.Error() != c.err {
 			t.Errorf("%s: %v, want %q", c.name, err, c.err)

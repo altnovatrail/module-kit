@@ -83,7 +83,6 @@ var vectorFiles = map[string]vectorFile{
 	"vectors/random/*.yaml":           {"random-vector.schema.json", typeOf[formatv0.RandomVector]()},
 	"vectors/templates/*.yaml":        {"template-vector.schema.json", typeOf[formatv0.TemplateVector]()},
 	"vectors/tiers/*.yaml":            {"tier-vector.schema.json", typeOf[formatv0.TierVector]()},
-	"vectors/pages/*.yaml":            {"page-vector.schema.json", typeOf[formatv0.PageVector]()},
 	"vectors/packages/*/package.yaml": {"package-vector.schema.json", typeOf[formatv0.PackageVector]()},
 	"vectors/indexes/*/index.yaml":    {"index-vector.schema.json", typeOf[formatv0.IndexVector]()},
 	"vectors/versions/*/version.yaml": {"version-vector.schema.json", typeOf[formatv0.VersionVector]()},
@@ -109,16 +108,15 @@ func partOf[P, O any](build func(P) (O, error)) partType {
 
 // The types of the parts of a module's layout, whose open views have vectors.
 var partTypes = map[string]partType{
-	"classes":       partOf(openview.Classes),
-	"lesson":        partOf(openview.Lesson),
-	"manifest":      partOf(openview.Manifest),
-	"memo":          partOf(openview.Memo),
-	"reading-list":  partOf(openview.ReadingList),
-	"skill-graph":   partOf(openview.SkillGraph),
-	"solving-steps": partOf(openview.SolvingSteps),
-	"task":          partOf(openview.Task),
-	"techniques":    partOf(openview.Techniques),
-	"traps":         partOf(openview.Traps),
+	"classes":      partOf(openview.Classes),
+	"lesson":       partOf(openview.Lesson),
+	"manifest":     partOf(openview.Manifest),
+	"memo":         partOf(openview.Memo),
+	"reading-list": partOf(openview.ReadingList),
+	"skill-graph":  partOf(openview.SkillGraph),
+	"task":         partOf(openview.Task),
+	"techniques":   partOf(openview.Techniques),
+	"traps":        partOf(openview.Traps),
 }
 
 // Every file of a vector that has a schema is read by its schema and its type of formatv0, so that

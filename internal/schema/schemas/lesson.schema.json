@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.10/lesson.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.11/lesson.schema.json",
   "title": "Lesson",
   "description": "A lesson of a module: a sequence that its author made — explanations, worked examples, tasks and walkthroughs over a widget, in order — and the skills of the module that it teaches. The skill graph orders the lessons.",
   "type": "object",
@@ -232,17 +232,7 @@
         "canvas": {
           "$ref": "common.schema.json#/$defs/canvas",
           "unevaluatedProperties": false,
-          "description": "What the author's demo is shown on: a handwriting sheet and its grid, or a workbook, the example's lines with their boxes. The learner does not write on it.",
-          "x-open": true
-        },
-        "lines": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/example_line",
-            "unevaluatedProperties": false
-          },
-          "minItems": 1,
-          "description": "On a workbook: the example's lines, each with its boxes and what they hold, laid out on the page as a task's lines are.",
+          "description": "What the author's demo is shown on: a handwriting sheet and its grid. The learner does not write on it.",
           "x-open": true
         },
         "demo": {
@@ -261,132 +251,7 @@
         "canvas",
         "demo"
       ],
-      "description": "A worked example of a lesson: no task, with no answer slots and no key. On a handwriting sheet the demo shows pictures on the sheet; on a workbook it fills the boxes of the example's lines.",
-      "if": {
-        "properties": {
-          "canvas": {
-            "properties": {
-              "kind": {
-                "const": "workbook"
-              }
-            },
-            "required": [
-              "kind"
-            ]
-          }
-        },
-        "required": [
-          "canvas"
-        ]
-      },
-      "then": {
-        "required": [
-          "lines"
-        ],
-        "properties": {
-          "demo": {
-            "items": {
-              "not": {
-                "required": [
-                  "area"
-                ]
-              }
-            },
-            "description": "On a workbook, no picture stands on the sheet."
-          }
-        }
-      },
-      "else": {
-        "not": {
-          "required": [
-            "lines"
-          ]
-        },
-        "properties": {
-          "demo": {
-            "items": {
-              "not": {
-                "required": [
-                  "fill"
-                ]
-              }
-            },
-            "description": "On a handwriting sheet, no box is filled."
-          }
-        }
-      }
-    },
-    "example_line": {
-      "type": "object",
-      "properties": {
-        "line": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/example_line_part",
-            "unevaluatedProperties": false
-          },
-          "minItems": 1,
-          "contains": {
-            "required": [
-              "binding"
-            ]
-          },
-          "description": "The pieces of the line, in order, a box among them at least.",
-          "x-open": true
-        }
-      },
-      "required": [
-        "line"
-      ],
-      "description": "A line of a worked example on a workbook."
-    },
-    "example_line_part": {
-      "type": "object",
-      "properties": {
-        "text": {
-          "$ref": "common.schema.json#/$defs/text",
-          "description": "A piece of text of the line.",
-          "x-open": true,
-          "x-text": "text"
-        },
-        "binding": {
-          "const": "box",
-          "description": "A box of the line.",
-          "x-open": true
-        },
-        "value": {
-          "$ref": "common.schema.json#/$defs/text",
-          "description": "Of a box: what the demo writes in it when a part fills it.",
-          "x-open": true,
-          "x-text": "text"
-        }
-      },
-      "if": {
-        "required": [
-          "binding"
-        ]
-      },
-      "then": {
-        "required": [
-          "value"
-        ],
-        "not": {
-          "required": [
-            "text"
-          ]
-        }
-      },
-      "else": {
-        "required": [
-          "text"
-        ],
-        "not": {
-          "required": [
-            "value"
-          ]
-        }
-      },
-      "description": "A piece of a line of a worked example: a piece of text, or a box with what the demo writes in it."
+      "description": "A worked example of a lesson: no task, with no answer slots and no key. The demo shows pictures on the sheet."
     },
     "demo_part": {
       "type": "object",
@@ -430,76 +295,30 @@
           "unevaluatedProperties": false,
           "description": "The area of the sheet that a picture on the sheet is shown in, at its size, on the canvas layer of the author's demo.",
           "x-open": true
-        },
-        "fill": {
-          "$ref": "#/$defs/demo_fill",
-          "unevaluatedProperties": false,
-          "description": "Of a worked example on a workbook: the box that this part of the demo fills with its value.",
-          "x-open": true
         }
       },
       "if": {
         "required": [
-          "fill"
+          "picture"
         ]
       },
       "then": {
-        "maxProperties": 1
-      },
-      "else": {
+        "required": [
+          "alt"
+        ],
+        "not": {
+          "required": [
+            "text"
+          ]
+        },
         "if": {
           "required": [
-            "picture"
+            "area"
           ]
         },
         "then": {
-          "required": [
-            "alt"
-          ],
-          "not": {
-            "required": [
-              "text"
-            ]
-          },
-          "if": {
-            "required": [
-              "area"
-            ]
-          },
-          "then": {
-            "not": {
-              "anyOf": [
-                {
-                  "required": [
-                    "width"
-                  ]
-                },
-                {
-                  "required": [
-                    "height"
-                  ]
-                }
-              ]
-            }
-          },
-          "else": {
-            "required": [
-              "width",
-              "height"
-            ]
-          }
-        },
-        "else": {
-          "required": [
-            "text"
-          ],
           "not": {
             "anyOf": [
-              {
-                "required": [
-                  "alt"
-                ]
-              },
               {
                 "required": [
                   "width"
@@ -509,41 +328,47 @@
                 "required": [
                   "height"
                 ]
-              },
-              {
-                "required": [
-                  "area"
-                ]
               }
             ]
           }
-        }
-      },
-      "description": "A part of the author's demo: a paragraph; a picture beside the sheet, with what it shows and its size; a picture on the sheet, with what it shows and its area; or, on a workbook, a box filled."
-    },
-    "demo_fill": {
-      "type": "object",
-      "properties": {
-        "line": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 99,
-          "description": "The line, by its place among the example's lines, from 1.",
-          "x-open": true
         },
-        "box": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 99,
-          "description": "The box, by its place among the boxes of the line, from 1.",
-          "x-open": true
+        "else": {
+          "required": [
+            "width",
+            "height"
+          ]
         }
       },
-      "required": [
-        "line",
-        "box"
-      ],
-      "description": "A box of a worked example's lines, by its line and its place in it."
+      "else": {
+        "required": [
+          "text"
+        ],
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "alt"
+              ]
+            },
+            {
+              "required": [
+                "width"
+              ]
+            },
+            {
+              "required": [
+                "height"
+              ]
+            },
+            {
+              "required": [
+                "area"
+              ]
+            }
+          ]
+        }
+      },
+      "description": "A part of the author's demo: a paragraph; a picture beside the sheet, with what it shows and its size; or a picture on the sheet, with what it shows and its area."
     },
     "interactive": {
       "type": "object",

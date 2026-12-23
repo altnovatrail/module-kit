@@ -14,8 +14,7 @@ import (
 
 // A Warning is what a text of the module asks of its author, though the format refuses nothing for
 // it: a text of the whole module that holds a number — the manifest's tagline or a paragraph of
-// its description, a rung template, a trap's advice, a technique, a class, a solving step, the
-// memo. A warning is no rule: it has no ID and no test vectors, and changes no report's verdict. Path is the file from
+// its description, a rung template, a trap's advice, a technique, a class, the memo. A warning is no rule: it has no ID and no test vectors, and changes no report's verdict. Path is the file from
 // the module's folder, with / between names, and Pointer the place of the text in it.
 type Warning struct {
 	Path    string
@@ -30,11 +29,11 @@ func (w Warning) String() string {
 // warn gives the warnings of the texts of the whole module: the tagline, each paragraph of the
 // description and each rung template of the manifest, the advice of a trap, the title, description
 // and example of a technique and the alt of its picture, the title, description and signals of a
-// class, the title and description of a solving step, and the texts of the memo, each that holds a
-// number as the leak check reads it. task.no-leaks searches such a text for the keys of every task
-// that can show it, so it SHOULD hold no number: the rule finds one only once it is the key of such
-// a task, and the warning before. It reads each part whose file passed its schema, whatever else
-// the module breaks, in the order of their places.
+// class, and the texts of the memo, each that holds a number as the leak check reads it.
+// task.no-leaks searches such a text for the keys of every task that can show it, so it SHOULD hold
+// no number: the rule finds one only once it is the key of such a task, and the warning before. It
+// reads each part whose file passed its schema, whatever else the module breaks, in the order of
+// their places.
 func (p parts) warn() []Warning {
 	var warnings []Warning
 	add := func(text, path string, tokens ...string) {
@@ -87,14 +86,6 @@ func (p parts) warn() []Warning {
 		for _, t := range explanationShown(p.memo.Parts, "parts") {
 			if numbers := leak.Numbers(t.text); len(numbers) > 0 {
 				warnings = append(warnings, Warning{Path: memoPath, Pointer: t.place, Message: numbersSaid(numbers)})
-			}
-		}
-	}
-	if p.steps != nil {
-		for k, step := range p.steps.Steps {
-			add(string(step.Title), stepsPath, "steps", strconv.Itoa(k), "title")
-			if step.Description != nil {
-				add(string(*step.Description), stepsPath, "steps", strconv.Itoa(k), "description")
 			}
 		}
 	}

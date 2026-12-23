@@ -65,7 +65,6 @@ func InLanguage(view formatv0.CanonicalView, language formatv0.LanguageTag) (for
 	out.Traps, err = translatedOnce("traps", view.Traps, t.Traps, err)
 	out.Techniques, err = translatedOnce("techniques", view.Techniques, t.Techniques, err)
 	out.Classes, err = translatedOnce("classes", view.Classes, t.Classes, err)
-	out.SolvingSteps, err = translatedOnce("solving-steps", view.SolvingSteps, t.SolvingSteps, err)
 	out.ReadingList, err = translatedOnce("reading-list", view.ReadingList, t.ReadingList, err)
 	out.Memo, err = translatedOnce("memo", view.Memo, t.Memo, err)
 	out.Tasks, err = translatedMany("task", view.Tasks, t.Tasks, err)

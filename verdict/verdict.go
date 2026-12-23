@@ -60,7 +60,7 @@ var ErrPlaceholder = errors.New("the check holds the placeholder of a template, 
 const valueName = "value"
 
 // AnswerSlot is an answer slot of an item as its check reads it: its binding as the format writes
-// it — anywhere, zone, choice, widget or box — its check, and, when it is bound choice, its
+// it — anywhere, zone, choice or widget — its check, and, when it is bound choice, its
 // options, of which the learner taps one.
 type AnswerSlot struct {
 	Binding string
@@ -68,8 +68,7 @@ type AnswerSlot struct {
 	Options []formatv0.Text
 }
 
-// AnswerSlots gives the answer slots of an item, in their order: on a handwriting sheet its
-// answer_slots, on a workbook the boxes of its line.
+// AnswerSlots gives the answer slots of an item, in their order.
 func AnswerSlots(item formatv0.Item) []AnswerSlot {
 	var slots []AnswerSlot
 	for _, slot := range item.AnswerSlots {
@@ -78,15 +77,6 @@ func AnswerSlots(item formatv0.Item) []AnswerSlot {
 			s.Options = slot.Options
 		}
 		slots = append(slots, s)
-	}
-	for _, part := range item.Line {
-		if part.Binding != nil {
-			s := AnswerSlot{Binding: string(*part.Binding)}
-			if part.Check != nil {
-				s.Check = *part.Check
-			}
-			slots = append(slots, s)
-		}
 	}
 	return slots
 }

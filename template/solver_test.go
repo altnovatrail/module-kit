@@ -108,18 +108,18 @@ func TestInputs(t *testing.T) {
 	if got, want := Inputs(task), []formatv0.TemplateName{"a", "b", "c", "d", "f", "m", "shown"}; !slices.Equal(got, want) {
 		t.Errorf("a sheet: %v, want %v", got, want)
 	}
-	// A text piece of a line is open, and a key, a trap value, the solution and a leak phrase are not.
+	// The text of an item is open, and a key, a trap value, the solution and a leak phrase are not.
 	if got, want := Inputs(validTask(t, times)), []formatv0.TemplateName{"a", "product"}; !slices.Equal(got, want) {
-		t.Errorf("a workbook: %v, want %v", got, want)
+		t.Errorf("an item with a text: %v, want %v", got, want)
 	}
-	if got := Inputs(validTask(t, strings.Replace(times, `"{a} ×"`, `"×"`, 1))); !slices.Equal(got, []formatv0.TemplateName{"product"}) {
+	if got := Inputs(validTask(t, strings.Replace(times, `"{a} × ?`, `"× ?`, 1))); !slices.Equal(got, []formatv0.TemplateName{"product"}) {
 		t.Errorf("without a: %v", got)
 	}
 	if got := Inputs(taskOf(t, strings.Replace(times, times[strings.Index(times, "template:"):strings.Index(times, "statement:")], "", 1))); got != nil {
 		t.Errorf("a task that is no template gets %v", got)
 	}
 	// A string that breaks task.placeholders gives no names of its own.
-	if got := Inputs(taskOf(t, strings.Replace(times, `"{a} ×"`, `"{a} × }"`, 1))); !slices.Equal(got, []formatv0.TemplateName{"product"}) {
+	if got := Inputs(taskOf(t, strings.Replace(times, "Write the missing number.", "Write {b} numbers }.", 1))); !slices.Equal(got, []formatv0.TemplateName{"a", "product"}) {
 		t.Errorf("with a lone brace: %v", got)
 	}
 	numbers, breaches := instancesOf(t, task)
@@ -155,8 +155,8 @@ func TestSolve(t *testing.T) {
 		}
 	}
 	instance, err := Instance(task, numbers[1])
-	if err != nil || *instance.Items[0].Line[1].Check.Key != "3" {
-		t.Errorf("the instance of %v: %v, %v", numbers[1], instance.Items[0].Line[1].Check.Key, err)
+	if err != nil || *instance.Items[0].AnswerSlots[0].Check.Key != "3" {
+		t.Errorf("the instance of %v: %v, %v", numbers[1], instance.Items[0].AnswerSlots[0].Check.Key, err)
 	}
 	// A template with many results gets each, and ints at the bounds.
 	numbers, breaches = instancesOf(t, withSolver(t, `def solve(numbers):
@@ -234,7 +234,7 @@ func TestSolverBreaches(t *testing.T) {
 	// A program that is none of the dialect stands with the other breaches of the template's own, and
 	// the combinations are not counted.
 	_, breaches := instancesOf(t, edited(t, "    product: a * b\n", "    product: a * b\n  solver:\n    program: \"load('f.star', 'f')\"\n    results: [factor]\n",
-		"b: {from: 2, to: 3}", "b: {from: 3, to: 2}", `"= {product}"`, `"= {c}"`))
+		"b: {from: 2, to: 3}", "b: {from: 3, to: 2}", `= {product}"`, `= {c}"`))
 	if len(breaches) != 2 || breaches[0].Rule != RulePlaceholders || breaches[1].Rule != RuleSolver {
 		t.Errorf("with a breach of a placeholder: %v", breaches)
 	}
@@ -293,7 +293,7 @@ func TestInstancesContext(t *testing.T) {
 	// ctx done before stops the count at its first combination, whether the template has expressions
 	// and a solver or neither; and a deadline stops the solver, in its top level or in solve.
 	bare := taskOf(t, "id: times\ntemplate:\n  parameters:\n    a: {from: 1, to: 2}\nstatement:\n  - text: Write the number.\n"+
-		"canvas:\n  kind: workbook\nitems:\n  - line:\n      - binding: box\n        check: {kind: number, key: \"{a}\"}\nsolution:\n  - text: \"{a}\"\n"+
+		"canvas:\n  kind: handwriting_sheet\nitems:\n  - answer_slots:\n      - binding: anywhere\n        check: {kind: number, key: \"{a}\"}\nsolution:\n  - text: \"{a}\"\n"+
 		"skills:\n  primary: [s]\nband: b\ndifficulty: 1\n")
 	for _, task := range []formatv0.Task{taskOf(t, times), bare, withSolver(t, "def solve(numbers):\n    return {\"factor\": 1}\n", "[factor]")} {
 		if numbers, breaches, err := Instances(done, task); !errors.Is(err, context.Canceled) || numbers != nil || breaches != nil ||

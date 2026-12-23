@@ -43,17 +43,16 @@ func predicateCheck(expression string) formatv0.Check {
 	return formatv0.Check{Kind: formatv0.CheckKindPredicate, Predicate: &expression}
 }
 
-func boxOf(c formatv0.Check) formatv0.LinePart {
-	binding := formatv0.LinePartBindingBox
-	return formatv0.LinePart{Binding: &binding, Check: &c}
-}
-
 func sheetSlot(binding formatv0.AnswerSlotBinding, c formatv0.Check) formatv0.AnswerSlot {
 	s := formatv0.AnswerSlot{Binding: binding, Check: c}
 	if binding == formatv0.AnswerSlotBindingZone {
 		s.Zone = &formatv0.SheetRectangle{Left: 100, Top: 1000, Width: 400, Height: 200}
 	}
 	return s
+}
+
+func zoneOf(c formatv0.Check) formatv0.AnswerSlot {
+	return sheetSlot(formatv0.AnswerSlotBindingZone, c)
 }
 
 func tappedSlot(key string, options ...string) formatv0.AnswerSlot {
@@ -77,15 +76,15 @@ var (
 		{Text: text("b)"), AnswerSlots: []formatv0.AnswerSlot{tappedSlot("yes", "yes", "no")}},
 		{Text: text("c)"), AnswerSlots: []formatv0.AnswerSlot{sheetSlot(formatv0.AnswerSlotBindingZone, numberCheck("55"))}},
 	}
-	// The boxes of a workbook: a number, a fraction in lowest terms and a sign, and a predicate.
-	boxes = []formatv0.Item{
-		{Line: []formatv0.LinePart{{Text: text("7 × 8 = ")}, boxOf(func() formatv0.Check {
+	// Zones alone: a number, a fraction in lowest terms and a sign, and a predicate.
+	mixed = []formatv0.Item{
+		{Text: text("7 × 8 = ?"), AnswerSlots: []formatv0.AnswerSlot{zoneOf(func() formatv0.Check {
 			c := numberCheck("56")
 			c.TrapValues = []formatv0.TrapValue{{Value: "54", Trap: "times-table"}}
 			return c
 		}())}},
-		{Line: []formatv0.LinePart{boxOf(fractionCheck("3/4")), {Text: text(" and 1/2: ")}, boxOf(choiceCheck(">", "<", ">", "="))}},
-		{Line: []formatv0.LinePart{{Text: text("A divisor of 12: ")}, boxOf(predicateCheck("12 % value == 0"))}},
+		{Text: text("? and 1/2: ?"), AnswerSlots: []formatv0.AnswerSlot{zoneOf(fractionCheck("3/4")), zoneOf(choiceCheck(">", "<", ">", "="))}},
+		{Text: text("A divisor of 12: ?"), AnswerSlots: []formatv0.AnswerSlot{zoneOf(predicateCheck("12 % value == 0"))}},
 	}
 	// Answer slots bound choice alone, which AI does not read.
 	tapsOnly = []formatv0.Item{{AnswerSlots: []formatv0.AnswerSlot{tappedSlot("yes", "yes", "no")}}}
@@ -122,7 +121,7 @@ const (
 	several   = observationv1.Unreadable_UNREADABLE_SEVERAL_FINAL_ANSWERS
 )
 
-func boxesRead(a, b, c, d string) *observationv1.Observation {
+func mixedRead(a, b, c, d string) *observationv1.Observation {
 	return observation(value(1, 1, a), value(2, 1, b), value(2, 2, c), value(3, 1, d))
 }
 
@@ -178,39 +177,39 @@ func TestValidate(t *testing.T) {
 		o     *observationv1.Observation
 		why   string // what the error says; "" when the observation is valid
 	}{
-		{"every box a value", boxes, boxesRead("56", "3/4", ">", "6"), ""},
-		{"reasons", boxes, observation(reason(1, 1, blank), reason(2, 1, illegible), reason(2, 2, ambiguous), value(3, 1, "6")), ""},
-		{"U+FEFF is no white space", boxes, boxesRead("\uFEFF", "3/4", ">", "6"), ""},
+		{"every zone a value", mixed, mixedRead("56", "3/4", ">", "6"), ""},
+		{"reasons", mixed, observation(reason(1, 1, blank), reason(2, 1, illegible), reason(2, 2, ambiguous), value(3, 1, "6")), ""},
+		{"U+FEFF is no white space", mixed, mixedRead("\uFEFF", "3/4", ">", "6"), ""},
 		{"a box at 0 and 1000", anywhere, observation(boxed(value(1, 1, "7"), 0, 0, 1000, 1000)), ""},
 		{"no final answer, and several", anywhere, observation(reason(1, 1, noFinal)), ""},
 		{"zones", zones, zonesRead("15", "40", "55"), ""},
 		{"nothing to read", tapsOnly, observation(), ""},
-		{"none", boxes, nil, "there is none"},
-		{"a slot missing", boxes, observation(value(1, 1, "56"), value(2, 1, "3/4"), value(3, 1, "6")), "it holds the answer slots 1.1, 2.1, 3.1, and AI reads 1.1, 2.1, 2.2, 3.1"},
-		{"a slot twice", boxes, observation(value(1, 1, "56"), value(2, 1, "3/4"), value(2, 1, "3/4"), value(2, 2, ">"), value(3, 1, "6")), "2.1, 2.1"},
-		{"out of order", boxes, observation(value(1, 1, "56"), value(2, 2, ">"), value(2, 1, "3/4"), value(3, 1, "6")), "1.1, 2.2, 2.1, 3.1"},
-		{"a place the task does not have", boxes, observation(value(1, 1, "56"), value(2, 1, "3/4"), value(2, 2, ">"), value(4, 1, "6")), "4.1"},
-		{"no place", boxes, observation(value(1, 1, "56"), value(2, 1, "3/4"), value(2, 2, ">"), &observationv1.AnswerSlotObservation{Read: &observationv1.AnswerSlotObservation_Value{Value: "6"}}), "?.?"},
-		{"a nil answer slot", boxes, observation(value(1, 1, "56"), value(2, 1, "3/4"), value(2, 2, ">"), nil), "?.?: it gives neither a value nor a reason"},
+		{"none", mixed, nil, "there is none"},
+		{"a slot missing", mixed, observation(value(1, 1, "56"), value(2, 1, "3/4"), value(3, 1, "6")), "it holds the answer slots 1.1, 2.1, 3.1, and AI reads 1.1, 2.1, 2.2, 3.1"},
+		{"a slot twice", mixed, observation(value(1, 1, "56"), value(2, 1, "3/4"), value(2, 1, "3/4"), value(2, 2, ">"), value(3, 1, "6")), "2.1, 2.1"},
+		{"out of order", mixed, observation(value(1, 1, "56"), value(2, 2, ">"), value(2, 1, "3/4"), value(3, 1, "6")), "1.1, 2.2, 2.1, 3.1"},
+		{"a place the task does not have", mixed, observation(value(1, 1, "56"), value(2, 1, "3/4"), value(2, 2, ">"), value(4, 1, "6")), "4.1"},
+		{"no place", mixed, observation(value(1, 1, "56"), value(2, 1, "3/4"), value(2, 2, ">"), &observationv1.AnswerSlotObservation{Read: &observationv1.AnswerSlotObservation_Value{Value: "6"}}), "?.?"},
+		{"a nil answer slot", mixed, observation(value(1, 1, "56"), value(2, 1, "3/4"), value(2, 2, ">"), nil), "?.?: it gives neither a value nor a reason"},
 		{"a slot bound choice", zones, observation(value(1, 1, "15"), value(1, 2, "after"), value(1, 3, "40"), value(3, 1, "55")), "1.1, 1.2, 1.3, 3.1"},
 		{"no observation of the task that AI does not read", tapsOnly, observation(value(1, 1, "yes")), "AI reads none"},
-		{"neither a value nor a reason", boxes, observation(value(1, 1, "56"), value(2, 1, "3/4"), &observationv1.AnswerSlotObservation{AnswerSlot: at(2, 2)}, value(3, 1, "6")), "2.2: it gives neither a value nor a reason"},
-		{"an empty value", boxes, boxesRead("", "3/4", ">", "6"), `1.1: its value "" is empty or only white space`},
-		{"U+00A0 is white space", boxes, boxesRead("\u00A0", "3/4", ">", "6"), "empty or only white space"},
-		{"U+0085 is white space", boxes, boxesRead("56", "\u0085", ">", "6"), "2.1: its value"},
-		{"not UTF-8", boxes, boxesRead("5\xff", "3/4", ">", "6"), `1.1: its value "5\xff" is not UTF-8`},
-		{"UNREADABLE_UNSPECIFIED", boxes, observation(value(1, 1, "56"), reason(2, 1, 0), value(2, 2, ">"), value(3, 1, "6")), "2.1: its reason is UNREADABLE_UNSPECIFIED"},
-		{"a reason that this release does not know", boxes, observation(reason(1, 1, 1000), value(2, 1, "3/4"), value(2, 2, ">"), value(3, 1, "6")), "1.1: its reason 1000 is none that this release knows"},
-		{"no final answer in a box", boxes, observation(value(1, 1, "56"), value(2, 1, "3/4"), reason(2, 2, noFinal), value(3, 1, "6")), "2.2: UNREADABLE_NO_FINAL_ANSWER only in a slot bound anywhere, and this one is bound box"},
+		{"neither a value nor a reason", mixed, observation(value(1, 1, "56"), value(2, 1, "3/4"), &observationv1.AnswerSlotObservation{AnswerSlot: at(2, 2)}, value(3, 1, "6")), "2.2: it gives neither a value nor a reason"},
+		{"an empty value", mixed, mixedRead("", "3/4", ">", "6"), `1.1: its value "" is empty or only white space`},
+		{"U+00A0 is white space", mixed, mixedRead("\u00A0", "3/4", ">", "6"), "empty or only white space"},
+		{"U+0085 is white space", mixed, mixedRead("56", "\u0085", ">", "6"), "2.1: its value"},
+		{"not UTF-8", mixed, mixedRead("5\xff", "3/4", ">", "6"), `1.1: its value "5\xff" is not UTF-8`},
+		{"UNREADABLE_UNSPECIFIED", mixed, observation(value(1, 1, "56"), reason(2, 1, 0), value(2, 2, ">"), value(3, 1, "6")), "2.1: its reason is UNREADABLE_UNSPECIFIED"},
+		{"a reason that this release does not know", mixed, observation(reason(1, 1, 1000), value(2, 1, "3/4"), value(2, 2, ">"), value(3, 1, "6")), "1.1: its reason 1000 is none that this release knows"},
+		{"no final answer in a zone", mixed, observation(value(1, 1, "56"), value(2, 1, "3/4"), reason(2, 2, noFinal), value(3, 1, "6")), "2.2: UNREADABLE_NO_FINAL_ANSWER only in a slot bound anywhere, and this one is bound zone"},
 		{"several in a zone", zones, observation(value(1, 1, "15"), reason(1, 3, several), value(3, 1, "55")), "1.3: UNREADABLE_SEVERAL_FINAL_ANSWERS only in a slot bound anywhere, and this one is bound zone"},
-		{"a crop_box in a box", boxes, observation(boxed(value(1, 1, "56"), 1, 1, 2, 2), value(2, 1, "3/4"), value(2, 2, ">"), value(3, 1, "6")), "1.1: a crop_box only in a slot bound anywhere, and this one is bound box"},
+		{"a crop_box in a zone", mixed, observation(boxed(value(1, 1, "56"), 1, 1, 2, 2), value(2, 1, "3/4"), value(2, 2, ">"), value(3, 1, "6")), "1.1: a crop_box only in a slot bound anywhere, and this one is bound zone"},
 		{"a crop_box beside a reason", anywhere, observation(boxed(reason(1, 1, noFinal), 1, 1, 2, 2)), "1.1: a crop_box stands only beside a value"},
 		{"a box whose top is its bottom", anywhere, observation(boxed(value(1, 1, "7"), 500, 100, 500, 900)), "the crop_box [500, 100, 500, 900] is not"},
 		{"a box whose left is right of its right", anywhere, observation(boxed(value(1, 1, "7"), 100, 900, 500, 100)), "is not"},
 		{"a box past 1000", anywhere, observation(boxed(value(1, 1, "7"), 100, 100, 1001, 900)), "is not"},
 		{"a box below 0", anywhere, observation(boxed(value(1, 1, "7"), -1, 100, 500, 900)), "is not"},
 		{"a box of zeros", anywhere, observation(boxed(value(1, 1, "7"), 0, 0, 0, 0)), "is not"},
-		{"every condition named", boxes, observation(value(1, 1, ""), reason(2, 1, 0)), "1.1: its value \"\" is empty or only white space; 2.1: its reason is UNREADABLE_UNSPECIFIED"},
+		{"every condition named", mixed, observation(value(1, 1, ""), reason(2, 1, 0)), "1.1: its value \"\" is empty or only white space; 2.1: its reason is UNREADABLE_UNSPECIFIED"},
 	} {
 		err := Validate(c.items, c.o)
 		switch {
@@ -230,19 +229,19 @@ func TestJoin(t *testing.T) {
 		first, second *observationv1.Observation
 		want          string
 	}{
-		{"alike", boxes, boxesRead("56", "3/4", ">", "6"), boxesRead("56", "3/4", ">", "6"), `1.1 "56"; 2.1 "3/4"; 2.2 ">"; 3.1 "6"`},
-		{"written otherwise, the first's", boxes, boxesRead("56", "3 / 4", "＞", "6"), boxesRead("= 56.", "3/4", ">", "6"), `1.1 "56"; 2.1 "3 / 4"; 2.2 "＞"; 3.1 "6"`},
-		{"a trap read alike", boxes, boxesRead("54", "3/4", ">", "6"), boxesRead("= 54", "3/4", ">", "6"), `1.1 "54"; 2.1 "3/4"; 2.2 ">"; 3.1 "6"`},
-		{"different values", boxes, boxesRead("56", "3/4", ">", "6"), boxesRead("54", "1/2", "<", "4"), "1.1 AMBIGUOUS; 2.1 AMBIGUOUS; 2.2 AMBIGUOUS; 3.1 AMBIGUOUS"},
-		{"one value, two verdicts: 6/8 and 3/4 under form reduced", boxes, boxesRead("56", "6/8", ">", "6"), boxesRead("56", "3/4", ">", "6"), `1.1 "56"; 2.1 AMBIGUOUS; 2.2 ">"; 3.1 "6"`},
-		{"one value and one verdict: 2/4 and 1/2, both not yet right", boxes, boxesRead("56", "2/4", ">", "6"), boxesRead("56", "1 / 2", ">", "6"), `1.1 "56"; 2.1 "2/4"; 2.2 ">"; 3.1 "6"`},
-		{"a predicate compares the integers read", boxes, boxesRead("56", "3/4", ">", "-0"), boxesRead("56", "3/4", ">", "0"), `1.1 "56"; 2.1 "3/4"; 2.2 ">"; 3.1 "-0"`},
-		{"two integers that the predicate holds for", boxes, boxesRead("56", "3/4", ">", "6"), boxesRead("56", "3/4", ">", "4"), `1.1 "56"; 2.1 "3/4"; 2.2 ">"; 3.1 AMBIGUOUS`},
-		{"out of notation, the same once normalized", boxes, boxesRead("7²", "0.75", "≥", "012"), boxesRead("7³", "0.75", "≥", "012"), `1.1 "7²"; 2.1 "0.75"; 2.2 "≥"; 3.1 "012"`},
-		{"in notation and out of it", boxes, boxesRead("56", "3/4", ">", "12"), boxesRead("56²", "0.75", "≥", "012"), "1.1 AMBIGUOUS; 2.1 AMBIGUOUS; 2.2 AMBIGUOUS; 3.1 AMBIGUOUS"},
-		{"blank before the join", boxes, boxesRead("=", "=", "56", "!"), observation(reason(1, 1, blank), value(2, 1, "."), value(2, 2, ">"), value(3, 1, "6")), `1.1 BLANK; 2.1 BLANK; 2.2 AMBIGUOUS; 3.1 AMBIGUOUS`},
-		{"= is a sign, not blank", boxes, boxesRead("56", "3/4", "=", "6"), boxesRead("56", "3/4", " = ", "6"), `1.1 "56"; 2.1 "3/4"; 2.2 "="; 3.1 "6"`},
-		{"reasons", boxes, observation(reason(1, 1, illegible), reason(2, 1, illegible), value(2, 2, ">"), reason(3, 1, blank)), observation(reason(1, 1, illegible), reason(2, 1, blank), reason(2, 2, blank), value(3, 1, "6")), "1.1 ILLEGIBLE; 2.1 AMBIGUOUS; 2.2 AMBIGUOUS; 3.1 AMBIGUOUS"},
+		{"alike", mixed, mixedRead("56", "3/4", ">", "6"), mixedRead("56", "3/4", ">", "6"), `1.1 "56"; 2.1 "3/4"; 2.2 ">"; 3.1 "6"`},
+		{"written otherwise, the first's", mixed, mixedRead("56", "3 / 4", "＞", "6"), mixedRead("= 56.", "3/4", ">", "6"), `1.1 "56"; 2.1 "3 / 4"; 2.2 "＞"; 3.1 "6"`},
+		{"a trap read alike", mixed, mixedRead("54", "3/4", ">", "6"), mixedRead("= 54", "3/4", ">", "6"), `1.1 "54"; 2.1 "3/4"; 2.2 ">"; 3.1 "6"`},
+		{"different values", mixed, mixedRead("56", "3/4", ">", "6"), mixedRead("54", "1/2", "<", "4"), "1.1 AMBIGUOUS; 2.1 AMBIGUOUS; 2.2 AMBIGUOUS; 3.1 AMBIGUOUS"},
+		{"one value, two verdicts: 6/8 and 3/4 under form reduced", mixed, mixedRead("56", "6/8", ">", "6"), mixedRead("56", "3/4", ">", "6"), `1.1 "56"; 2.1 AMBIGUOUS; 2.2 ">"; 3.1 "6"`},
+		{"one value and one verdict: 2/4 and 1/2, both not yet right", mixed, mixedRead("56", "2/4", ">", "6"), mixedRead("56", "1 / 2", ">", "6"), `1.1 "56"; 2.1 "2/4"; 2.2 ">"; 3.1 "6"`},
+		{"a predicate compares the integers read", mixed, mixedRead("56", "3/4", ">", "-0"), mixedRead("56", "3/4", ">", "0"), `1.1 "56"; 2.1 "3/4"; 2.2 ">"; 3.1 "-0"`},
+		{"two integers that the predicate holds for", mixed, mixedRead("56", "3/4", ">", "6"), mixedRead("56", "3/4", ">", "4"), `1.1 "56"; 2.1 "3/4"; 2.2 ">"; 3.1 AMBIGUOUS`},
+		{"out of notation, the same once normalized", mixed, mixedRead("7²", "0.75", "≥", "012"), mixedRead("7³", "0.75", "≥", "012"), `1.1 "7²"; 2.1 "0.75"; 2.2 "≥"; 3.1 "012"`},
+		{"in notation and out of it", mixed, mixedRead("56", "3/4", ">", "12"), mixedRead("56²", "0.75", "≥", "012"), "1.1 AMBIGUOUS; 2.1 AMBIGUOUS; 2.2 AMBIGUOUS; 3.1 AMBIGUOUS"},
+		{"blank before the join", mixed, mixedRead("=", "=", "56", "!"), observation(reason(1, 1, blank), value(2, 1, "."), value(2, 2, ">"), value(3, 1, "6")), `1.1 BLANK; 2.1 BLANK; 2.2 AMBIGUOUS; 3.1 AMBIGUOUS`},
+		{"= is a sign, not blank", mixed, mixedRead("56", "3/4", "=", "6"), mixedRead("56", "3/4", " = ", "6"), `1.1 "56"; 2.1 "3/4"; 2.2 "="; 3.1 "6"`},
+		{"reasons", mixed, observation(reason(1, 1, illegible), reason(2, 1, illegible), value(2, 2, ">"), reason(3, 1, blank)), observation(reason(1, 1, illegible), reason(2, 1, blank), reason(2, 2, blank), value(3, 1, "6")), "1.1 ILLEGIBLE; 2.1 AMBIGUOUS; 2.2 AMBIGUOUS; 3.1 AMBIGUOUS"},
 		{"the first's box", anywhere, observation(boxed(value(1, 1, "7"), 1, 2, 3, 4)), observation(boxed(value(1, 1, "7 rungs"), 5, 6, 7, 8)), `1.1 "7" [1 2 3 4]`},
 		{"the second's box", anywhere, observation(value(1, 1, "7")), observation(boxed(value(1, 1, "7 rungs"), 5, 6, 7, 8)), `1.1 "7" [5 6 7 8]`},
 		{"no box", anywhere, observation(value(1, 1, "7")), observation(value(1, 1, "7")), `1.1 "7"`},
@@ -284,7 +283,7 @@ func TestJoinSharesNothing(t *testing.T) {
 
 // Join gives no joined observation when either is not valid, or when the verdict refuses a check.
 func TestJoinErrors(t *testing.T) {
-	placeholder := []formatv0.Item{{Line: []formatv0.LinePart{boxOf(numberCheck("{sum}"))}}}
+	placeholder := []formatv0.Item{{AnswerSlots: []formatv0.AnswerSlot{zoneOf(numberCheck("{sum}"))}}}
 	for _, c := range []struct {
 		name          string
 		items         []formatv0.Item
@@ -292,8 +291,8 @@ func TestJoinErrors(t *testing.T) {
 		want          error
 		says          string
 	}{
-		{"the first not valid", boxes, boxesRead("", "3/4", ">", "6"), boxesRead("56", "3/4", ">", "6"), ErrNotValid, "the first observation is not valid"},
-		{"the second not valid", boxes, boxesRead("56", "3/4", ">", "6"), nil, ErrNotValid, "the second observation is not valid: there is none"},
+		{"the first not valid", mixed, mixedRead("", "3/4", ">", "6"), mixedRead("56", "3/4", ">", "6"), ErrNotValid, "the first observation is not valid"},
+		{"the second not valid", mixed, mixedRead("56", "3/4", ">", "6"), nil, ErrNotValid, "the second observation is not valid: there is none"},
 		{"a placeholder", placeholder, observation(value(1, 1, "5")), observation(value(1, 1, "5")), verdict.ErrPlaceholder, "answer slot 1.1"},
 		{"a placeholder, read out of notation", placeholder, observation(value(1, 1, "x")), observation(value(1, 1, "x")), verdict.ErrPlaceholder, "answer slot 1.1"},
 		{"a placeholder, read as reasons", placeholder, observation(reason(1, 1, blank)), observation(reason(1, 1, blank)), verdict.ErrPlaceholder, "answer slot 1.1"},
@@ -340,12 +339,12 @@ func TestVerdicts(t *testing.T) {
 		{"a trap tapped, and none", zones, zonesRead("15", "40", "55"), []Tapped{tap(1, 2, "before")}, "not_yet (correct, not_yet reversed-order, correct); unreadable (unreadable blank); correct (correct)"},
 		{"an option as none of them", zones, zonesRead("15", "40", "55"), []Tapped{tap(2, 1, "maybe")}, "unreadable (correct, unreadable blank, correct); unreadable (unreadable notation); correct (correct)"},
 		{"no observation", zones, nil, []Tapped{tap(1, 2, "before"), tap(2, 1, "yes")}, "not_yet (unchecked, not_yet reversed-order, unchecked); correct (correct); unchecked (unchecked)"},
-		{"reasons", boxes, observation(reason(1, 1, blank), reason(2, 1, illegible), reason(2, 2, ambiguous), value(3, 1, "=")), nil, "unreadable (unreadable blank); unreadable (unreadable illegible, unreadable ambiguous); unreadable (unreadable blank)"},
+		{"reasons", mixed, observation(reason(1, 1, blank), reason(2, 1, illegible), reason(2, 2, ambiguous), value(3, 1, "=")), nil, "unreadable (unreadable blank); unreadable (unreadable illegible, unreadable ambiguous); unreadable (unreadable blank)"},
 		{"reasons of a final answer", anywhere, observation(reason(1, 1, several)), nil, "unreadable (unreadable several_final_answers)"},
 		{"no final answer", anywhere, observation(reason(1, 1, noFinal)), nil, "unreadable (unreadable no_final_answer)"},
-		{"values", boxes, boxesRead("54", "6/8", "<", "5"), nil, "not_yet (not_yet times-table); not_yet (not_yet, not_yet); not_yet (not_yet)"},
-		{"the predicate's own unchecked", boxes, boxesRead("56", "3/4", ">", "0"), nil, "correct (correct); correct (correct, correct); unchecked (unchecked)"},
-		{"out of notation", boxes, boxesRead("56²", "0.75", "≥", "012"), nil, "unreadable (unreadable notation); unreadable (unreadable notation, unreadable notation); unreadable (unreadable notation)"},
+		{"values", mixed, mixedRead("54", "6/8", "<", "5"), nil, "not_yet (not_yet times-table); not_yet (not_yet, not_yet); not_yet (not_yet)"},
+		{"the predicate's own unchecked", mixed, mixedRead("56", "3/4", ">", "0"), nil, "correct (correct); correct (correct, correct); unchecked (unchecked)"},
+		{"out of notation", mixed, mixedRead("56²", "0.75", "≥", "012"), nil, "unreadable (unreadable notation); unreadable (unreadable notation, unreadable notation); unreadable (unreadable notation)"},
 		{"nothing to read", tapsOnly, observation(), []Tapped{tap(1, 1, "no")}, "not_yet (not_yet)"},
 	} {
 		got, err := Verdicts(context.Background(), c.items, c.o, c.tapped)
@@ -364,7 +363,7 @@ func TestVerdicts(t *testing.T) {
 func TestVerdictsErrors(t *testing.T) {
 	done, cancel := context.WithCancel(context.Background())
 	cancel()
-	placeholder := []formatv0.Item{{Line: []formatv0.LinePart{boxOf(numberCheck("{sum}"))}}}
+	placeholder := []formatv0.Item{{AnswerSlots: []formatv0.AnswerSlot{zoneOf(numberCheck("{sum}"))}}}
 	for _, c := range []struct {
 		name   string
 		ctx    context.Context
@@ -374,7 +373,7 @@ func TestVerdictsErrors(t *testing.T) {
 		want   error
 		says   string
 	}{
-		{"not valid", context.Background(), boxes, boxesRead("", "3/4", ">", "6"), nil, ErrNotValid, "the observation is not valid"},
+		{"not valid", context.Background(), mixed, mixedRead("", "3/4", ">", "6"), nil, ErrNotValid, "the observation is not valid"},
 		{"tapped where AI reads", context.Background(), zones, zonesRead("15", "40", "55"), []Tapped{tap(1, 1, "15")}, nil, "option tapped 1: the answer slot 1.1"},
 		{"tapped out of order", context.Background(), zones, zonesRead("15", "40", "55"), []Tapped{tap(2, 1, "yes"), tap(1, 2, "after")}, nil, "option tapped 2: the answer slot 1.2"},
 		{"tapped twice", context.Background(), zones, zonesRead("15", "40", "55"), []Tapped{tap(1, 2, "after"), tap(1, 2, "after")}, nil, "option tapped 2"},
@@ -383,9 +382,9 @@ func TestVerdictsErrors(t *testing.T) {
 		{"an item with no answer slots", context.Background(), append([]formatv0.Item{{Text: text("?")}}, anywhere...), nil, nil, nil, "item 1 has no answer slots"},
 		{"a placeholder", context.Background(), placeholder, observation(value(1, 1, "5")), nil, verdict.ErrPlaceholder, "answer slot 1.1"},
 		{"a placeholder, and no observation", context.Background(), placeholder, nil, nil, verdict.ErrPlaceholder, "answer slot 1.1"},
-		{"a predicate with no expression", context.Background(), []formatv0.Item{{Line: []formatv0.LinePart{boxOf(formatv0.Check{Kind: formatv0.CheckKindPredicate})}}}, observation(reason(1, 1, illegible)), nil, nil, "the predicate check has no predicate"},
+		{"a predicate with no expression", context.Background(), []formatv0.Item{{AnswerSlots: []formatv0.AnswerSlot{zoneOf(formatv0.Check{Kind: formatv0.CheckKindPredicate})}}}, observation(reason(1, 1, illegible)), nil, nil, "the predicate check has no predicate"},
 		{"a tapped value not UTF-8", context.Background(), zones, zonesRead("15", "40", "55"), []Tapped{tap(2, 1, "y\xff")}, nil, "answer slot 2.1"},
-		{"a context done", done, boxes, boxesRead("56", "3/4", ">", "6"), nil, context.Canceled, "observation: context canceled"},
+		{"a context done", done, mixed, mixedRead("56", "3/4", ">", "6"), nil, context.Canceled, "observation: context canceled"},
 	} {
 		got, err := Verdicts(c.ctx, c.items, c.o, c.tapped)
 		if got != nil || err == nil || c.want != nil && !errors.Is(err, c.want) || !strings.Contains(err.Error(), c.says) {
@@ -397,7 +396,7 @@ func TestVerdictsErrors(t *testing.T) {
 // A value that is not UTF-8 is not valid since no message of the package holds one: protobuf-go
 // refuses to write it, as proto3 has a string hold UTF-8 alone.
 func TestNotUTF8IsNoMessage(t *testing.T) {
-	if _, err := proto.Marshal(boxesRead("5\xff", "3/4", ">", "6")); err == nil || !strings.Contains(err.Error(), "invalid UTF-8") {
+	if _, err := proto.Marshal(mixedRead("5\xff", "3/4", ">", "6")); err == nil || !strings.Contains(err.Error(), "invalid UTF-8") {
 		t.Errorf("proto.Marshal writes a value that is not UTF-8: %v", err)
 	}
 }

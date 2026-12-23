@@ -59,10 +59,10 @@ func vectorTasks(tb testing.TB) ([][]formatv0.Item, []*observationv1.Observation
 var oneSlotTasks = [][]formatv0.Item{
 	anywhere,
 	{{AnswerSlots: []formatv0.AnswerSlot{sheetSlot(formatv0.AnswerSlotBindingZone, numberCheck("15", "minutes"))}}},
-	{{Line: []formatv0.LinePart{boxOf(fractionCheck("3/4"))}}},
-	{{Line: []formatv0.LinePart{boxOf(choiceCheck(">", "<", ">", "="))}}},
+	{{AnswerSlots: []formatv0.AnswerSlot{zoneOf(fractionCheck("3/4"))}}},
+	{{AnswerSlots: []formatv0.AnswerSlot{zoneOf(choiceCheck(">", "<", ">", "="))}}},
 	{{AnswerSlots: []formatv0.AnswerSlot{sheetSlot(formatv0.AnswerSlotBindingZone, choiceCheck("even", "even", "odd"))}}},
-	{{Line: []formatv0.LinePart{boxOf(predicateCheck("value % 7 == 0"))}}},
+	{{AnswerSlots: []formatv0.AnswerSlot{zoneOf(predicateCheck("value % 7 == 0"))}}},
 }
 
 func readingOf(isValue bool, v string, r int32, withBox bool, ymin, xmin, ymax, xmax int32) *observationv1.Observation {

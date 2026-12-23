@@ -130,16 +130,16 @@ func TestPartRules(t *testing.T) {
 		{"no rung templates, and a task", module(fstest.MapFS{
 			manifestPath: file(manifest[:strings.Index(manifest, "rung_templates:")]),
 		}), []string{"manifest.yaml # manifest.rung-templates"}},
-		{"trap values of boxes that the trap catalog does not have", module(fstest.MapFS{
+		{"trap values of answer slots that the trap catalog does not have", module(fstest.MapFS{
 			"tasks/tables-and-division-1.yaml": file(strings.NewReplacer("primary: [times-tables]", "primary: [counting-gaps]",
-				"primary: [division-with-remainder]", "primary: [time-calendar]", "band: grade-3", "band: grades-3-4").Replace(string(examplePart("task", "workbook-page").Data))),
+				"primary: [division-with-remainder]", "primary: [time-calendar]", "band: grade-3", "band: grades-3-4").Replace(string(examplePart("task", "several-items").Data))),
 		}), []string{
-			"tasks/tables-and-division-1.yaml #/items/0/line/1/check/trap_values/0/trap task.known-traps",
-			"tasks/tables-and-division-1.yaml #/items/1/line/0/check/trap_values/0/trap task.known-traps",
-			"tasks/tables-and-division-1.yaml #/items/2/line/1/check/trap_values/0/trap task.known-traps",
-			"tasks/tables-and-division-1.yaml #/items/3/line/1/check/trap_values/0/trap task.known-traps",
-			"tasks/tables-and-division-1.yaml #/items/4/line/1/check/trap_values/0/trap task.known-traps",
-			"tasks/tables-and-division-1.yaml #/items/4/line/3/check/trap_values/0/trap task.known-traps",
+			"tasks/tables-and-division-1.yaml #/items/0/answer_slots/0/check/trap_values/0/trap task.known-traps",
+			"tasks/tables-and-division-1.yaml #/items/1/answer_slots/0/check/trap_values/0/trap task.known-traps",
+			"tasks/tables-and-division-1.yaml #/items/2/answer_slots/0/check/trap_values/0/trap task.known-traps",
+			"tasks/tables-and-division-1.yaml #/items/3/answer_slots/0/check/trap_values/0/trap task.known-traps",
+			"tasks/tables-and-division-1.yaml #/items/4/answer_slots/0/check/trap_values/0/trap task.known-traps",
+			"tasks/tables-and-division-1.yaml #/items/4/answer_slots/1/check/trap_values/0/trap task.known-traps",
 		}},
 		{"traps of skills that the skill graph does not have", module(fstest.MapFS{
 			"traps.yaml": file(strings.Replace(string(base["traps.yaml"].Data), "skills: [counting-gaps]", "skills: [time-calendar, gone]", 1)),

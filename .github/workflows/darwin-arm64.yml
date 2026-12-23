@@ -66,7 +66,7 @@ jobs:
       # The image of toolchain by the tree checked out, and the Go caches of ci.yml's job, which
       # only a push to main saves.
       - name: Toolchain image and Go caches
-        uses: altnovatrail/.github/.github/actions/toolchain@45458f3ce26972fa48642bf8fc7fa1e2aaefcb8d # v0.1.38
+        uses: altnovatrail/.github/.github/actions/toolchain@87371f5b89a78c54847e2034c766a3a77393144c # v0.1.39
         with:
           check: binaries
 

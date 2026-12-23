@@ -100,29 +100,27 @@ func TestOf(t *testing.T) {
 	}
 }
 
-// A choice of a workbook's box moves too, and a key that is none of the base's options stays.
+// A choice written by hand moves too, and a key that is none of the base's options stays.
 func TestMoveChoices(t *testing.T) {
-	base := map[string]any{"items": []any{map[string]any{"line": []any{
-		map[string]any{"text": "a"},
-		map[string]any{"binding": "box", "check": map[string]any{"kind": "choice", "options": []any{"<", ">"}, "key": ">",
+	base := map[string]any{"items": []any{map[string]any{"answer_slots": []any{
+		map[string]any{"binding": "zone", "check": map[string]any{"kind": "choice", "options": []any{"<", ">"}, "key": ">",
 			"trap_values": []any{map[string]any{"value": "<"}}}},
-		map[string]any{"binding": "box", "check": map[string]any{"kind": "choice", "options": []any{"x", "y"}, "key": "z"}},
-		map[string]any{"binding": "box", "check": map[string]any{"kind": "number", "key": "1"}},
+		map[string]any{"binding": "zone", "check": map[string]any{"kind": "choice", "options": []any{"x", "y"}, "key": "z"}},
+		map[string]any{"binding": "zone", "check": map[string]any{"kind": "number", "key": "1"}},
 	}}}}
-	task := map[string]any{"items": []any{map[string]any{"line": []any{
-		map[string]any{"text": "а"},
-		map[string]any{"binding": "box", "check": map[string]any{"kind": "choice", "options": []any{"меньше", "больше"}, "key": ">",
+	task := map[string]any{"items": []any{map[string]any{"answer_slots": []any{
+		map[string]any{"binding": "zone", "check": map[string]any{"kind": "choice", "options": []any{"меньше", "больше"}, "key": ">",
 			"trap_values": []any{map[string]any{"value": "<"}}}},
-		map[string]any{"binding": "box", "check": map[string]any{"kind": "choice", "options": []any{"х", "у"}, "key": "z"}},
-		map[string]any{"binding": "box", "check": map[string]any{"kind": "number", "key": "1"}},
+		map[string]any{"binding": "zone", "check": map[string]any{"kind": "choice", "options": []any{"х", "у"}, "key": "z"}},
+		map[string]any{"binding": "zone", "check": map[string]any{"kind": "number", "key": "1"}},
 	}}}}
 	moveChoices(base, task)
-	line := task["items"].([]any)[0].(map[string]any)["line"].([]any)
-	if check := line[1].(map[string]any)["check"].(map[string]any); check["key"] != "больше" ||
+	slots := task["items"].([]any)[0].(map[string]any)["answer_slots"].([]any)
+	if check := slots[0].(map[string]any)["check"].(map[string]any); check["key"] != "больше" ||
 		check["trap_values"].([]any)[0].(map[string]any)["value"] != "меньше" {
-		t.Errorf("the box's choice is %v", check)
+		t.Errorf("the choice is %v", check)
 	}
-	if check := line[2].(map[string]any)["check"].(map[string]any); check["key"] != "z" {
+	if check := slots[1].(map[string]any)["check"].(map[string]any); check["key"] != "z" {
 		t.Errorf("a key of no option moved: %v", check)
 	}
 }

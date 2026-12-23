@@ -88,27 +88,29 @@ band: first
 difficulty: 1
 `
 
-// A workbook whose first line shows its key, 3, in a text piece, and whose second shows only another
+// Items whose first shows its key, 3, in its text, and whose second shows only another
 // number. The third holds a placeholder outside a template, which is not searched for.
 const lines = `id: lines
 statement:
   - text: Write the missing numbers.
 canvas:
-  kind: workbook
+  kind: handwriting_sheet
 items:
-  - line:
-      - text: "3 +"
-      - binding: box
+  - text: "3 + ? = 6"
+    answer_slots:
+      - binding: zone
+        zone: {left: 60, top: 60, width: 400, height: 100}
         check: {kind: number, key: "3"}
-      - text: "= 6"
-  - line:
-      - binding: box
+  - text: "? of 8 is 4"
+    answer_slots:
+      - binding: zone
+        zone: {left: 540, top: 60, width: 400, height: 100}
         check: {kind: fraction, key: "1/2"}
-      - text: of 8 is 4
-  - line:
-      - binding: box
+  - text: "? apples"
+    answer_slots:
+      - binding: zone
+        zone: {left: 60, top: 180, width: 400, height: 100}
         check: {kind: number, key: "{count}"}
-      - text: apples
 solution:
   - text: Each in turn.
 skills:
@@ -166,13 +168,13 @@ func TestFor(t *testing.T) {
 		t.Errorf("a template gives %v, want ErrTemplate", err)
 	}
 	task := taskOf(t, lines)
-	task.Items[0].Line[1].Check.Key = nil
+	task.Items[0].AnswerSlots[0].Check.Key = nil
 	search, err := For(task)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got := short(search.In("3 1/2")); got != "key 1/2 1.0" {
-		t.Errorf("with no key on the first line, 3 1/2 gives %q", got)
+		t.Errorf("with no key on the first item, 3 1/2 gives %q", got)
 	}
 }
 

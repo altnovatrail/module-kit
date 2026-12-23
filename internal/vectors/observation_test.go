@@ -30,9 +30,9 @@ type observationVector struct {
 	Cases       []observationCase `json:"cases"`
 }
 
-// observationCase is a case of a vector of the observation: the readers' observations, whether
-// each is valid, the options tapped, and the joined observation, null when there is none, with each
-// item's verdicts.
+// observationCase is a case of a vector of the observation: the readers' observations, two, or one
+// of the reading mode single, whether each is valid, the options tapped, and the joined observation,
+// or the one of a reader alone as it is, null when there is none, with each item's verdicts.
 type observationCase struct {
 	Description  string            `json:"description"`
 	Observations []json.RawMessage `json:"observations"`
@@ -56,8 +56,8 @@ type observationCase struct {
 }
 
 // observations passes a vector of the observation: each observation of a case is valid as valid
-// says; a case's two observations join into joined, or into none when either is not valid, and the
-// joined observation, or none, with the options tapped, gives each item the verdicts that verdicts
+// says; a case's two observations join into joined, or into none when either is not valid, its one
+// observation is joined as it is, or none when it is not valid, and the joined observation, or none, with the options tapped, gives each item the verdicts that verdicts
 // gives it. The vector is read strictly: JSON with no field that it does not name, its canvas and
 // items by the schema of a task and the types of formatv0, and its observations by protojson, which
 // refuses a field that the message does not have.
@@ -124,10 +124,7 @@ func observationCaseOf(items []formatv0.Item, c observationCase) error {
 			return fmt.Errorf("observation %d: valid says %t, and Validate gives %v", n+1, c.Valid[n], err)
 		}
 	}
-	if len(read) != 2 {
-		return fmt.Errorf("%d observations, and a case has two", len(read))
-	}
-	joined, err := observation.Join(items, read[0], read[1])
+	joined, err := joinedOf(items, c, read)
 	if err != nil && !errors.Is(err, observation.ErrNotValid) {
 		return err
 	}
@@ -177,6 +174,21 @@ func observationCaseOf(items []formatv0.Item, c observationCase) error {
 	return nil
 }
 
+// joinedOf gives the observation that the verdict takes: two readers' joined, or, in the reading mode
+// single, the one reader's as it is, valid by the case, which the runner has held Validate to.
+func joinedOf(items []formatv0.Item, c observationCase, read []*observationv1.Observation) (*observationv1.Observation, error) {
+	switch {
+	case len(read) == 2:
+		return observation.Join(items, read[0], read[1])
+	case len(read) != 1:
+		return nil, fmt.Errorf("%d observations, and a case has two, or one of the mode single", len(read))
+	case !c.Valid[0]:
+		return nil, observation.ErrNotValid
+	default:
+		return read[0], nil
+	}
+}
+
 // The runner of the observation refuses a vector that any of its fields would make wrong: it reads
 // each of them, and reads the file strictly.
 func TestObservationsRefuse(t *testing.T) {
@@ -190,6 +202,11 @@ func TestObservationsRefuse(t *testing.T) {
 		{"valid", "zones.json", `"valid": [true, true],`, `"valid": [false, true],`, "valid says false"},
 		{"joined", "zones.json", `"joined": {"answer_slots": [{"answer_slot": {"item": 1, "slot": 1}, "value": "15"}`, `"joined": {"answer_slots": [{"answer_slot": {"item": 1, "slot": 1}, "value": "16"}`, "the observations join into"},
 		{"tapped", "zones.json", `"tapped": [{"answer_slot": {"item": 1, "slot": 2}, "value": "after"}`, `"tapped": [{"answer_slot": {"item": 1, "slot": 2}, "value": "before"}`, "answer slot 1.2"},
+		{"the observation of a reader alone", "single.json", `"joined": {"answer_slots": [{"answer_slot": {"item": 1, "slot": 1}, "value": "15 minutes"}`, `"joined": {"answer_slots": [{"answer_slot": {"item": 1, "slot": 1}, "value": "15"}`, "the observations join into"},
+		{"no observation", "single.json", `"observations": [
+        {"answer_slots": [{"answer_slot": {"item": 1, "slot": 1}, "value": "15 minutes"}, {"answer_slot": {"item": 2, "slot": 1}, "value": "55"}]}
+      ],
+      "valid": [true],`, `"observations": [], "valid": [],`, "0 observations, and a case has two"},
 		{"an answer slot's verdict", "zones.json", `{"answer_slots": [{"verdict": "correct"}, {"verdict": "correct"}`, `{"answer_slots": [{"verdict": "not_yet"}, {"verdict": "correct"}`, "answer slot 1.1"},
 		{"an item's verdict", "zones.json", `{"verdict": "correct"}], "verdict": "correct"}`, `{"verdict": "correct"}], "verdict": "not_yet"}`, "item 1 is correct"},
 	} {
