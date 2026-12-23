@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.10/anchor-titles.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.11/anchor-titles.schema.json",
   "title": "Anchor titles",
   "description": "The titles of the anchor skills, format/anchor-titles.yaml: the title of each anchor skill of the shared taxonomy in each language of the interface, the dictionary of the shared taxonomy that spec curates. The file names each anchor skill once, and its English title is the title that shared-taxonomy.schema.json gives it.",
   "type": "object",

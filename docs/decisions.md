@@ -1638,16 +1638,15 @@
 
 ## The reading mode `single`
 
-**R66. The reading mode `single`, in which one reader reads a task and its observation goes to the verdict as it is, needs no function of its own: `Verdicts` gives the verdict on one reader's valid observation and refuses one that is not valid with `ErrNotValid`, so `api` calls it with no `Join`. The documents and the comments of `observation` name the mode. `TestVerdicts` gives verdicts on one reader's observations, none of them joined, and `TestVerdictsErrors` refuses one that is not valid; spec's vectors of `observation/v1/` hold no case of `single` yet, Д22.**
+**R66. The reading mode `single`, in which one reader reads a task and its observation goes to the verdict as it is, needs no function of its own: `Verdicts` gives the verdict on one reader's valid observation and refuses one that is not valid with `ErrNotValid`, so `api` calls it with no `Join`. The documents and the comments of `observation` name the mode. `TestVerdicts` gives verdicts on one reader's observations, none of them joined, and `TestVerdictsErrors` refuses one that is not valid; spec's vectors of `observation/v1/` hold the mode in `single.json`, one observation to a case, which the runner of the vectors gives to `Verdicts` as it is.**
 
 — *Why:* the mode is a rule of the [contracts text](../spec/contracts/README.md), which this library implements, so its documents name how `api` calls it in that mode.
 
 — *Rejected:*
 - a function of its own for the mode `single`: `Verdicts` is it already, and a second name would be two ways to one verdict;
-- a test case of `single` of its own here before spec's vector: `TestVerdicts` holds the same verdicts on one reader's observations, and `TestVerdictsErrors` refuses one that is not valid with `ErrNotValid`, after which `nil` gives `unchecked`, as the case "no observation" of `TestVerdicts` holds; the case belongs to the vectors;
-- leaving the missing vector to spec's table alone: the work it returns to is this repository's runner of the vectors, which reads a vector strictly and may need code.
+- a test case of `single` of its own here: the case belongs to spec's vectors, which every implementation passes.
 
-— *Consequence:* `observation/doc.go`, `observation/observation.go`; `run/DEBT.md`; [architecture.md](architecture.md).
+— *Consequence:* `observation/doc.go`, `observation/observation.go`; `internal/vectors/observation_test.go`; [architecture.md](architecture.md).
 
 ## README without commands
 

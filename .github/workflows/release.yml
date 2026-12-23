@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 env:
-  RELEASE_LINE: "0.7"
+  RELEASE_LINE: "0.8"
 
 jobs:
   release:
