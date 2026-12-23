@@ -15,7 +15,7 @@ import (
 
 // The tasks of the examples that the cases of the rules of a check edit.
 var (
-	workbook  = string(examplePart("task", "workbook-page").Data)
+	several   = string(examplePart("task", "several-items").Data)
 	parity    = string(examplePart("task", "even-or-odd").Data)
 	pizza     = string(examplePart("task", "fraction-in-lowest-terms").Data)
 	cards     = string(examplePart("task", "card-by-signs").Data)
@@ -28,27 +28,27 @@ var slotRuleCases = []struct {
 	name, data string
 	refused    []string
 }{
-	{"a workbook page as it is", workbook, nil},
-	{"a key that is none of the options written by hand", replaced(workbook, `key: "<"`, `key: "≤"`),
-		[]string{"#/items/2/line/1/check/key task.choice-key"}},
-	{"options alike but for width", replaced(workbook, `options: ["<", ">", "="]`, `options: ["<", ">", "＜", "="]`),
-		[]string{"#/items/2/line/1/check/options/2 task.choice-options"}},
+	{"a task of several items as it is", several, nil},
+	{"a key that is none of the options written by hand", replaced(several, `key: "<"`, `key: "≤"`),
+		[]string{"#/items/2/answer_slots/0/check/key task.choice-key"}},
+	{"options alike but for width", replaced(several, `options: ["<", ">", "="]`, `options: ["<", ">", "＜", "="]`),
+		[]string{"#/items/2/answer_slots/0/check/options/2 task.choice-options"}},
 	{"a key that is none of the options tapped", replaced(cards, "key: D\n", "key: E\n"),
 		[]string{"#/items/0/answer_slots/0/check/key task.choice-key"}},
 	{"options tapped alike but for letter case", replaced(cards, "options: [A, B, C, D]", "options: [A, B, C, D, d]",
 		"- {option: D, key: [D]}\n", "- {option: D, key: [D]}\n            - {option: d, key: [E]}\n"),
 		[]string{"#/items/0/answer_slots/0/options/4 task.choice-options"}},
 	{"a key of a fraction in lowest terms that can be reduced", replaced(pizza, `key: "1/4"`, `key: "2/8"`, `- value: "2/8"`, `- value: "4/16"`),
-		[]string{"#/items/0/line/1/check/key task.fraction-key"}},
-	{"a trap value that is the key", replaced(workbook, `- value: "9"`, `- value: "8"`),
-		[]string{"#/items/0/line/1/check/trap_values/0/value task.trap-values"}},
-	{"a trap value of the key's value, with the units", replaced(workbook, `- value: "7"`, `- value: "12.0"`),
-		[]string{"#/items/3/line/1/check/trap_values/0/value task.trap-values"}},
+		[]string{"#/items/0/answer_slots/0/check/key task.fraction-key"}},
+	{"a trap value that is the key", replaced(several, `- value: "9"`, `- value: "8"`),
+		[]string{"#/items/0/answer_slots/0/check/trap_values/0/value task.trap-values"}},
+	{"a trap value of the key's value, with the units", replaced(several, `- value: "7"`, `- value: "12.0"`),
+		[]string{"#/items/3/answer_slots/0/check/trap_values/0/value task.trap-values"}},
 	{"a trap value of the key's value in any form", replaced(pizza, "          form: reduced\n", ""),
-		[]string{"#/items/0/line/1/check/trap_values/0/value task.trap-values"}},
-	{"two trap values alike", replaced(workbook, "              trap: times-table-slip\n              text: Count",
+		[]string{"#/items/0/answer_slots/0/check/trap_values/0/value task.trap-values"}},
+	{"two trap values alike", replaced(several, "              trap: times-table-slip\n              text: Count",
 		"              trap: times-table-slip\n            - value: \"9.0\"\n              trap: times-table-slip\n              text: Count"),
-		[]string{"#/items/0/line/1/check/trap_values/1/value task.trap-values"}},
+		[]string{"#/items/0/answer_slots/0/check/trap_values/1/value task.trap-values"}},
 	{"a trap value of a choice not as written", replaced(parity, "- value: even", "- value: EVEN"),
 		[]string{"#/items/0/answer_slots/0/check/trap_values/0/value task.trap-values"}},
 	{"a trap value of a choice that is the key", replaced(parity, "- value: even", "- value: Odd"),

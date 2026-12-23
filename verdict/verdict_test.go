@@ -16,21 +16,21 @@ import (
 	"github.com/altnovatrail/module-kit/internal/sandbox"
 )
 
-// The answer slots of the cases: a check written by hand in a box, or a choice tapped.
-func box(check formatv0.Check) AnswerSlot {
-	return AnswerSlot{Binding: string(formatv0.LinePartBindingBox), Check: check}
+// The answer slots of the cases: a check written by hand in a zone, or a choice tapped.
+func zone(check formatv0.Check) AnswerSlot {
+	return AnswerSlot{Binding: string(formatv0.AnswerSlotBindingZone), Check: check}
 }
 
 func number(key string, units ...string) AnswerSlot {
-	return box(formatv0.Check{Kind: formatv0.CheckKindNumber, Key: &key, Units: texts(units)})
+	return zone(formatv0.Check{Kind: formatv0.CheckKindNumber, Key: &key, Units: texts(units)})
 }
 
 func fraction(key string, form formatv0.CheckForm) AnswerSlot {
-	return box(formatv0.Check{Kind: formatv0.CheckKindFraction, Key: &key, Form: &form})
+	return zone(formatv0.Check{Kind: formatv0.CheckKindFraction, Key: &key, Form: &form})
 }
 
 func byHand(key string, options ...string) AnswerSlot {
-	return box(formatv0.Check{Kind: formatv0.CheckKindChoice, Key: &key, Options: texts(options)})
+	return zone(formatv0.Check{Kind: formatv0.CheckKindChoice, Key: &key, Options: texts(options)})
 }
 
 func tapped(key string, options ...string) AnswerSlot {
@@ -38,7 +38,7 @@ func tapped(key string, options ...string) AnswerSlot {
 }
 
 func predicate(expression string) AnswerSlot {
-	return box(formatv0.Check{Kind: formatv0.CheckKindPredicate, Predicate: &expression})
+	return zone(formatv0.Check{Kind: formatv0.CheckKindPredicate, Predicate: &expression})
 }
 
 // The predicates of the cases: one of the format's text, and one whose count of steps reaches the
@@ -250,7 +250,7 @@ func TestOfSlotErrors(t *testing.T) {
 		want  string
 		is    error
 	}{
-		{"a kind that the format does not have", context.Background(), box(formatv0.Check{Kind: "text"}), ptr("7"), `verdict: the check kind "text" is none of the format's`, nil},
+		{"a kind that the format does not have", context.Background(), zone(formatv0.Check{Kind: "text"}), ptr("7"), `verdict: the check kind "text" is none of the format's`, nil},
 		{"a number with no key", context.Background(), noKey, ptr("7"), "verdict: the number check has no key", nil},
 		{"a key out of the notation", context.Background(), number("seven"), ptr("7"), `verdict: the key "seven" is not in the notation of number`, nil},
 		{"an integer key of a fraction", context.Background(), fraction("3", formatv0.CheckFormAny), ptr("3/1"), `verdict: the key "3" is not in the notation of fraction`, nil},
@@ -260,8 +260,8 @@ func TestOfSlotErrors(t *testing.T) {
 		{"a choice with no key", context.Background(), noChoiceKey, ptr("a"), "verdict: the choice check has no key", nil},
 		{"a choice written with no options", context.Background(), byHand("a"), ptr("a"), "verdict: the choice check has no options", nil},
 		{"a choice tapped with no options", context.Background(), tapped("a"), ptr("a"), "verdict: the choice check has no options", nil},
-		{"a time with no key", context.Background(), box(formatv0.Check{Kind: formatv0.CheckKindTime}), ptr("7:30"), "verdict: the time check has no key", nil},
-		{"a time key out of the notation", context.Background(), box(formatv0.Check{Kind: formatv0.CheckKindTime, Key: ptr("7:3")}), ptr("7:30"), `verdict: the key "7:3" is not in the notation of a time`, nil},
+		{"a time with no key", context.Background(), zone(formatv0.Check{Kind: formatv0.CheckKindTime}), ptr("7:30"), "verdict: the time check has no key", nil},
+		{"a time key out of the notation", context.Background(), zone(formatv0.Check{Kind: formatv0.CheckKindTime, Key: ptr("7:3")}), ptr("7:30"), `verdict: the key "7:3" is not in the notation of a time`, nil},
 		{"a predicate with no expression", context.Background(), noExpression, ptr("3"), "verdict: the predicate check has no predicate", nil},
 		{"a value that is not UTF-8", context.Background(), number("7"), ptr("7\xff"), "verdict: the value read is not UTF-8", nil},
 		{"a context that is done", cancelled, number("7"), ptr("7"), "verdict: context canceled", context.Canceled},
@@ -347,18 +347,10 @@ func TestCheckPredicate(t *testing.T) {
 	}
 }
 
-// The answer slots of an item: on a handwriting sheet its answer_slots, with the options of a choice
-// tapped only, and on a workbook the boxes of its line.
+// The answer slots of an item: its answer_slots, with the options of a choice tapped only.
 func TestAnswerSlots(t *testing.T) {
 	key := "7"
 	check := formatv0.Check{Kind: formatv0.CheckKindNumber, Key: &key}
-	boxBinding := formatv0.LinePartBindingBox
-	line := formatv0.Item{Line: []formatv0.LinePart{
-		{Text: new(formatv0.Text("3 +")), Binding: nil}, {Binding: &boxBinding, Check: &check}, {Text: new(formatv0.Text("= 10"))},
-	}}
-	if got := AnswerSlots(line); len(got) != 1 || got[0].Binding != "box" || *got[0].Check.Key != "7" || got[0].Options != nil {
-		t.Errorf("the answer slots of a line are %+v", got)
-	}
 	sheet := formatv0.Item{AnswerSlots: []formatv0.AnswerSlot{
 		{Binding: formatv0.AnswerSlotBindingZone, Check: check, Options: texts([]string{"x"})},
 		{Binding: formatv0.AnswerSlotBindingChoice, Check: formatv0.Check{Kind: formatv0.CheckKindChoice, Key: &key}, Options: texts([]string{"7", "8"})},
@@ -375,11 +367,9 @@ func TestAnswerSlots(t *testing.T) {
 // The verdict of an item is made of its answer slots' verdicts.
 func TestOfItem(t *testing.T) {
 	keyA, keyB := "7", "8"
-	boxBinding := formatv0.LinePartBindingBox
-	item := formatv0.Item{Line: []formatv0.LinePart{
-		{Binding: &boxBinding, Check: &formatv0.Check{Kind: formatv0.CheckKindNumber, Key: &keyA}},
-		{Text: new(formatv0.Text("and"))},
-		{Binding: &boxBinding, Check: &formatv0.Check{Kind: formatv0.CheckKindNumber, Key: &keyB}},
+	item := formatv0.Item{AnswerSlots: []formatv0.AnswerSlot{
+		{Binding: formatv0.AnswerSlotBindingZone, Check: formatv0.Check{Kind: formatv0.CheckKindNumber, Key: &keyA}},
+		{Binding: formatv0.AnswerSlotBindingZone, Check: formatv0.Check{Kind: formatv0.CheckKindNumber, Key: &keyB}},
 	}}
 	for _, c := range []struct {
 		values []*string

@@ -52,14 +52,13 @@ func functionOf[P, O any](build func(P) (O, error)) function {
 // Every valid example of a part of the layout has an open view, by the function of its part.
 func TestParts(t *testing.T) {
 	for part, f := range map[string]function{
-		"lesson":        functionOf(Lesson),
-		"manifest":      functionOf(Manifest),
-		"reading-list":  functionOf(ReadingList),
-		"skill-graph":   functionOf(SkillGraph),
-		"solving-steps": functionOf(SolvingSteps),
-		"task":          functionOf(Task),
-		"techniques":    functionOf(Techniques),
-		"traps":         functionOf(Traps),
+		"lesson":       functionOf(Lesson),
+		"manifest":     functionOf(Manifest),
+		"reading-list": functionOf(ReadingList),
+		"skill-graph":  functionOf(SkillGraph),
+		"task":         functionOf(Task),
+		"techniques":   functionOf(Techniques),
+		"traps":        functionOf(Traps),
 	} {
 		names, err := fs.Glob(spec.Format, path.Join("examples", part, "valid", "*.yaml"))
 		if err != nil || len(names) == 0 {

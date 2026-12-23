@@ -35,7 +35,7 @@ var partRules = []string{
 	RuleSkillGraphRetiredIDs, RuleSkillGraphOwnAnchors, RuleTrapsKnownSkills, RuleTaskKnownTraps, RuleTaskKnownTechniques,
 	RuleTaskKnownSkills, RuleTaskSkillRoles, RuleTaskOwnAnchors, RuleTaskKnownBand, RuleTaskKnownPictures, RuleTaskAgeCategories,
 	RuleTaskZones, RuleTaskAssessability, RuleLessonKnownSkills, RuleLessonKnownTasks, RuleLessonTaskSkills,
-	RuleLessonKnownPictures, RuleLessonAreas, RuleLessonAgeCategories, RuleLessonOrder, RuleLessonExampleFills, RuleLessonWorkbookPage, RuleTaskWorkbookPage, RuleTaskChoiceKey, RuleTaskChoiceOptions,
+	RuleLessonKnownPictures, RuleLessonAreas, RuleLessonAgeCategories, RuleLessonOrder, RuleTaskChoiceKey, RuleTaskChoiceOptions,
 	RuleTaskFractionKey, RuleTaskTrapValues, RuleTaskPredicateExpression, RuleTaskNoLeaks, RuleLessonNoLeaks,
 	RuleTaskTemplateNames, RuleTaskTemplateExpressions, RuleTaskPlaceholders, RuleTaskTemplateInstances, RuleTaskTemplateSolver,
 	RuleTaskInstances,
@@ -72,7 +72,6 @@ type parts struct {
 	traps        *formatv0.Traps
 	techniques   *formatv0.Techniques
 	classes      *formatv0.Classes
-	steps        *formatv0.SolvingSteps
 	readingList  *formatv0.ReadingList
 	memo         *formatv0.Memo
 	tasks        map[string]formatv0.Task
@@ -108,8 +107,6 @@ func (p *parts) add(path, part string, value any) {
 		p.memo = new(typed[formatv0.Memo](value))
 	case partSceneVectors:
 		p.sceneVectors[path] = typed[formatv0.SceneVectors](value)
-	case partSteps:
-		p.steps = new(typed[formatv0.SolvingSteps](value))
 	case partReadingList:
 		p.readingList = new(typed[formatv0.ReadingList](value))
 	case partTask:
@@ -150,13 +147,10 @@ func (c *checker) withinPart(p parts) {
 			continue
 		}
 		c.checkRules(path, task)
-		c.workbookPage(path, task)
 		c.taskLeaks(path, task, ownShown(task, false))
 	}
 	for path, lesson := range p.lessons {
 		c.areas(path, lesson)
-		c.exampleFills(path, lesson)
-		c.exampleOnPage(path, lesson)
 		c.interactive(path, lesson)
 	}
 }
@@ -292,8 +286,7 @@ func (c *checker) dependencies(p parts) {
 	}
 }
 
-// checks gives the check of each answer slot of an item, with its place in the task: an answer slot
-// of a handwriting sheet, and a box of a workbook's line.
+// checks gives the check of each answer slot of an item, with its place in the task.
 func checks(item formatv0.Item, i int) (found []formatv0.Check, places [][]string) {
 	slots, slotPlaces := slotsOf(item, i)
 	for n, slot := range slots {

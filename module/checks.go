@@ -24,20 +24,11 @@ const (
 )
 
 // slotsOf gives the answer slots of an item as their checks read them, in the order of
-// verdict.AnswerSlots, with the place of each in the task: an answer slot of a handwriting sheet,
-// and a box of a workbook's line.
+// verdict.AnswerSlots, with the place of each in the task.
 func slotsOf(item formatv0.Item, i int) (slots []verdict.AnswerSlot, places [][]string) {
 	slots = verdict.AnswerSlots(item)
 	for j := range item.AnswerSlots {
 		places = append(places, []string{"items", strconv.Itoa(i), "answer_slots", strconv.Itoa(j)})
-	}
-	for j, part := range item.Line {
-		if part.Binding != nil {
-			places = append(places, []string{"items", strconv.Itoa(i), "line", strconv.Itoa(j)})
-		}
-	}
-	if len(places) != len(slots) {
-		panic(fmt.Sprintf("module: %d places for the %d answer slots of item %d", len(places), len(slots), i))
 	}
 	return slots, places
 }

@@ -882,7 +882,6 @@ var runners = withPaper(map[string]func(vector) error{
 	formattree.KindLeaks:          leaks,
 	formattree.KindRandom:         randomDraws,
 	formattree.KindTemplates:      templates,
-	formattree.KindPages:          pages,
 	formattree.KindTiers:          tiers,
 	formattree.KindPackages:       packages,
 	formattree.KindIndexes:        indexes,

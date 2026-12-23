@@ -204,17 +204,12 @@ func statementTexts(statement []formatv0.StatementPart) []*searched {
 }
 
 // itemTexts gives, searched, the texts that the learner sees with an item beside its statement: the
-// item's text, the text pieces of its line, and the options of its answer slots bound choice. The
+// item's text, and the options of its answer slots bound choice. The
 // options of a choice written by hand are the check's, closed, and no text the learner sees.
 func itemTexts(item formatv0.Item, slots []verdict.AnswerSlot) []*searched {
 	var texts []*searched
 	if item.Text != nil {
 		texts = append(texts, searchedOf(string(*item.Text)))
-	}
-	for _, part := range item.Line {
-		if part.Text != nil {
-			texts = append(texts, searchedOf(string(*part.Text)))
-		}
 	}
 	for _, slot := range slots {
 		for _, option := range slot.Options {

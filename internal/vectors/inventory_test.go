@@ -44,7 +44,6 @@ func TestInventoryNamesEachCase(t *testing.T) {
 		"vectors/random/one-name.yaml",
 		"vectors/templates/escapes.yaml",
 		"vectors/tiers/chain.yaml",
-		"vectors/pages/workbook-page.yaml",
 		"vectors/packages/smallest/package.yaml",
 		"vectors/packages/smallest/module/.editor-notes",
 		"vectors/indexes/first-release/index.yaml",
@@ -57,7 +56,7 @@ func TestInventoryNamesEachCase(t *testing.T) {
 		"vectors/translations/task/choice-key-moved/translated.yaml",
 	)
 	contracts := files(
-		"observation/v1/boxes.json",
+		"observation/v1/numbers.json",
 		"paper/v1/answers.json",
 		"paper/v1/solver.json",
 		"paper/v1/verdicts.json",
@@ -68,7 +67,7 @@ func TestInventoryNamesEachCase(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]string{
-		"contracts/vectors/observation/v1/boxes.json":             "observation/v1",
+		"contracts/vectors/observation/v1/numbers.json":           "observation/v1",
 		"contracts/vectors/paper/v1/answers.json":                 "paper/v1/answers",
 		"contracts/vectors/paper/v1/solver.json":                  "paper/v1/solver",
 		"contracts/vectors/paper/v1/verdicts.json":                "paper/v1/verdicts",
@@ -85,7 +84,6 @@ func TestInventoryNamesEachCase(t *testing.T) {
 		"format/vectors/templates/escapes.yaml":                   "templates",
 		"format/vectors/tiers/chain.yaml":                         "tiers",
 		"format/vectors/translations/task/choice-key-moved":       "translations",
-		"format/vectors/pages/workbook-page.yaml":                 "pages",
 		"format/vectors/verdicts/number/negative.yaml":            "verdicts",
 		"format/vectors/versions/zone-moved":                      "versions",
 	}
@@ -139,8 +137,8 @@ func TestInventoryRefusesWhatItDoesNotKnow(t *testing.T) {
 	}
 	contracts := []string{
 		"api/v1/progress.json",
-		"observation/v2/boxes.json",
-		"observation/v1/boxes.yaml",
+		"observation/v2/numbers.json",
+		"observation/v1/numbers.yaml",
 	}
 	for _, name := range format {
 		t.Run(formatRoot+name, func(t *testing.T) {

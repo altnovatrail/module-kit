@@ -8,24 +8,7 @@
     "item": {
       "$ref": "task.schema.json#/$defs/item",
       "unevaluatedProperties": false,
-      "if": {
-        "required": [
-          "line"
-        ]
-      },
-      "then": {
-        "not": {
-          "required": [
-            "answer_slots"
-          ]
-        }
-      },
-      "else": {
-        "required": [
-          "answer_slots"
-        ]
-      },
-      "description": "The item: on a handwriting sheet its answer slots, on a workbook its line, and every answer slot with its check."
+      "description": "The item: its answer slots, each with its check."
     },
     "scene": {
       "description": "Of a vector of state: the scene of the task on a widget, by its kind's scene schema, which the predicate reads beside each state."

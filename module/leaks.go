@@ -12,9 +12,7 @@ import (
 
 	"github.com/altnovatrail/spec/types/formatv0"
 
-	"github.com/altnovatrail/module-kit/internal/normal"
 	"github.com/altnovatrail/module-kit/leak"
-	"github.com/altnovatrail/module-kit/verdict"
 )
 
 // The IDs of the rules of the leak check on the texts of a module.
@@ -28,10 +26,6 @@ const (
 // stands, its file and its place in it, such as techniques.yaml#/techniques/count-gaps/title.
 type searchedText struct {
 	text, place, at string
-	// phrasesOnly is set for a text piece of a line of a worked example on a workbook, which is
-	// searched for leak phrases but for no key: the keys of its lesson's pages are numbers that
-	// the example's lines write by their nature.
-	phrasesOnly bool
 	// own are the magnitudes of the whole numbers of the key of a step of a walkthrough, or of a
 	// scene, whose texts these are: a number among them in its texts is no task's key.
 	own []*big.Rat
@@ -110,12 +104,11 @@ func ownShown(task formatv0.Task, instance bool) []searchedText {
 
 // partsShown gives the texts of the module's other parts that task.no-leaks searches for a task: the
 // title, description and example of each technique it names and the alt of its picture, the title,
-// description and signals of its class, the title and description of each solving step, which
-// every task goes through, the trap_advice of each trap it names — in its traps and in the trap
+// description and signals of its class, the trap_advice of each trap it names — in its traps and in the trap
 // values of its checks —, the manifest's tagline and description, which the page of the module
 // shows, the texts of the memo, and the manifest's rung templates. A breach stands where the task
 // names the technique, the class or the trap, the first place for a trap named twice, and at the
-// task as a whole for a solving step, a text of the manifest and one of the memo. A technique, a
+// task as a whole for a text of the manifest and one of the memo. A technique, a
 // class or a trap that the module's catalog does not have breaks task.known-techniques,
 // task.known-class or task.known-traps instead.
 func partsShown(task formatv0.Task, p parts) []searchedText {
@@ -143,14 +136,6 @@ func partsShown(task formatv0.Task, p parts) []searchedText {
 			}
 			named[t.id] = true
 			texts = append(texts, searchedText{text: string(trap.TrapAdvice), place: t.place, at: trapsPath + at("traps", string(t.id), "trap_advice")})
-		}
-	}
-	if p.steps != nil {
-		for k, step := range p.steps.Steps {
-			texts = append(texts, searchedText{text: string(step.Title), place: at(), at: stepsPath + at("steps", strconv.Itoa(k), "title")})
-			if step.Description != nil {
-				texts = append(texts, searchedText{text: string(*step.Description), place: at(), at: stepsPath + at("steps", strconv.Itoa(k), "description")})
-			}
 		}
 	}
 	if p.manifest.Tagline != nil {
@@ -266,8 +251,7 @@ func (c *checker) taskLeaks(path string, task formatv0.Task, texts []searchedTex
 // lessonShown gives the texts of a lesson that lesson.no-leaks searches, each at its place: its
 // title, the paragraphs, the alt of the pictures and the texts of the numbered lists of each
 // explanation, the paragraphs and the alt of the pictures of each worked example's statement and
-// demo, and, for leak phrases alone, the text pieces of the lines of a worked example on a workbook;
-// the texts of its adult's card; of the catalogs, the texts of its class and of its technique; and
+// demo; the texts of its adult's card; of the catalogs, the texts of its class and of its technique; and
 // the texts of each step of an interactive segment and every string of its scenes, each with the
 // numbers of its own key.
 func lessonShown(lesson formatv0.Lesson, p parts) []searchedText {
@@ -303,14 +287,6 @@ func lessonShown(lesson formatv0.Lesson, p parts) []searchedText {
 			}
 			for k, part := range example.Demo {
 				add(part.Text, part.Alt, slices.Concat(segmentAt, []string{"worked_example", "demo", strconv.Itoa(k)})...)
-			}
-			for l, line := range example.Lines {
-				for k, part := range line.Line {
-					if part.Text != nil {
-						texts = append(texts, searchedText{text: string(*part.Text), phrasesOnly: true,
-							place: at(slices.Concat(segmentAt, []string{"worked_example", "lines", strconv.Itoa(l), "line", strconv.Itoa(k), "text"})...)})
-					}
-				}
 			}
 		}
 	}
@@ -457,13 +433,11 @@ func (c *checker) lessonLeaks(path string, lesson formatv0.Lesson, p parts) {
 		e, ok := p.templates[file]
 		if !ok {
 			c.lessonTaskLeaks(path, i, file, named[i], texts)
-			c.exampleSolves(path, lesson, i, file, named[i])
 			continue
 		}
 		c.onInstances(e, func(sub *checker, inst instance) {
 			if len(inst.invalid) == 0 {
 				sub.lessonTaskLeaks(path, i, file, inst.task, texts)
-				sub.exampleSolves(path, lesson, i, file, inst.task)
 			}
 		})
 	}
@@ -475,9 +449,6 @@ func (c *checker) lessonTaskLeaks(path string, segment int, file string, task fo
 	search := c.searchOf(file, task)
 	for _, t := range texts {
 		found := search.InExcept(t.text, t.own)
-		if t.phrasesOnly {
-			found = slices.DeleteFunc(found, func(l leak.Leak) bool { return l.Kind != leak.Phrase })
-		}
 		if len(found) > 0 {
 			c.add(RuleLessonNoLeaks, path, 0, 0, t.place,
 				fmt.Sprintf("the text holds %s, of the task that #/segments/%d/task names, and the learner sees the whole lesson before the task is solved", leaksSaid(task, file, found), segment))
@@ -502,55 +473,4 @@ func leaksSaid(task formatv0.Task, file string, found []leak.Leak) string {
 		return said[0]
 	}
 	return strings.Join(said[:len(said)-1], ", ") + " and " + said[len(said)-1]
-}
-
-// exampleSolves checks the part of lesson.no-leaks that reads the lines of a worked example on a
-// workbook, for one task that the lesson names, at the segment segment, a task of the file file that
-// is no template: an instance, for a template. A line of the example solves a line of the task when
-// it has the same pieces in the same order, its texts are those of the task's line in their normal
-// form, and the value of each box is equal, as its box's check compares it, to that box's key.
-// A box whose check has no key, a predicate's, is solved by no value.
-func (c *checker) exampleSolves(path string, lesson formatv0.Lesson, segment int, file string, task formatv0.Task) {
-	for i, s := range lesson.Segments {
-		example := s.WorkedExample
-		if example == nil {
-			continue
-		}
-		for l, line := range example.Lines {
-			for n, item := range task.Items {
-				if solves(line, item) {
-					c.add(RuleLessonNoLeaks, path, 0, 0, at("segments", strconv.Itoa(i), "worked_example", "lines", strconv.Itoa(l)),
-						fmt.Sprintf("the line solves item %d of the task that #/segments/%d/task names, %s: it has the item's pieces, and each box the item's key, and the learner sees the whole lesson before the task is solved", n+1, segment, file))
-				}
-			}
-		}
-	}
-}
-
-// solves says whether a line of a worked example solves the line of an item of a task, as
-// exampleSolves reads it.
-func solves(line formatv0.ExampleLine, item formatv0.Item) bool {
-	if len(line.Line) == 0 || len(line.Line) != len(item.Line) {
-		return false
-	}
-	slots := verdict.AnswerSlots(item)
-	box := 0
-	for k, piece := range line.Line {
-		part := item.Line[k]
-		switch {
-		case piece.Text != nil && part.Text != nil:
-			if normal.Search(string(*piece.Text)) != normal.Search(string(*part.Text)) {
-				return false
-			}
-		case piece.Binding != nil && part.Binding != nil:
-			slot := slots[box]
-			box++
-			if piece.Value == nil || slot.Check.Key == nil || !verdict.Same(slot, string(*piece.Value), *slot.Check.Key) {
-				return false
-			}
-		default:
-			return false
-		}
-	}
-	return true
 }

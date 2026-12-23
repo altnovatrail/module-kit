@@ -96,7 +96,6 @@ func Changes(before, after *modulepackage.Package) (Part, []Change, error) {
 	c.skillGraphs(bv.SkillGraph, av.SkillGraph)
 	c.skillAreas(bv.SkillAreas, av.SkillAreas)
 	c.catalogs(bv, av)
-	c.solvingSteps(bv.SolvingSteps, av.SolvingSteps)
 	if err := c.tasks(bv, av); err != nil {
 		return None, nil, err
 	}
@@ -347,33 +346,6 @@ func (c *comparer) catalogs(b, a formatv0.CanonicalView) {
 	}
 }
 
-// solvingSteps compares the solving steps, which have no IDs: by their number and, at each place, by
-// what the step gives, as a set, and its exit condition. Their titles are words.
-func (c *comparer) solvingSteps(b, a *formatv0.SolvingSteps) {
-	at := []string{"solving_steps"}
-	switch {
-	case b != nil && a == nil:
-		c.add(Major, at, nil, "the solving steps are removed")
-		return
-	case b == nil && a != nil:
-		c.add(Minor, at, nil, "the solving steps are added")
-		return
-	case b == nil:
-		return
-	}
-	at = append(at, "steps")
-	if len(b.Steps) != len(a.Steps) {
-		c.add(Minor, at, nil, fmt.Sprintf("the number of the solving steps changes from %d to %d", len(b.Steps), len(a.Steps)))
-		return
-	}
-	for i, was := range b.Steps {
-		is := a.Steps[i]
-		if !slices.Equal(sorted(was.Gives), sorted(is.Gives)) || was.ExitCondition != is.ExitCondition {
-			c.add(Minor, append(slices.Clone(at), strconv.Itoa(i)), nil, fmt.Sprintf("what step %d gives or its exit condition changes", i+1))
-		}
-	}
-}
-
 func (c *comparer) tasks(b, a formatv0.CanonicalView) error {
 	for _, id := range keys(c, []string{"tasks"}, b.Tasks, a.Tasks, "task") {
 		was, is := b.Tasks[id], a.Tasks[id]
@@ -501,8 +473,7 @@ func (c *comparer) items(here []string, was, is formatv0.Task, withChecks bool, 
 	}
 }
 
-// A slot is an answer slot of an item and its place in the item: answer_slots and its index on a
-// handwriting sheet, line and the index of its box on a workbook.
+// A slot is an answer slot of an item and its place in the item: answer_slots and its index.
 type slot struct {
 	verdict.AnswerSlot
 	tokens []string
@@ -510,19 +481,10 @@ type slot struct {
 
 // slotsOf gives the answer slots of an item in the order of verdict.AnswerSlots, with their places.
 func slotsOf(item formatv0.Item) []slot {
-	var places [][]string
-	for j := range item.AnswerSlots {
-		places = append(places, []string{"answer_slots", strconv.Itoa(j)})
-	}
-	for k, part := range item.Line {
-		if part.Binding != nil {
-			places = append(places, []string{"line", strconv.Itoa(k)})
-		}
-	}
 	slots := verdict.AnswerSlots(item)
 	s := make([]slot, len(slots))
 	for i, a := range slots {
-		s[i] = slot{a, places[i]}
+		s[i] = slot{a, []string{"answer_slots", strconv.Itoa(i)}}
 	}
 	return s
 }

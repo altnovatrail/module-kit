@@ -30,7 +30,6 @@ const (
 	partTraps          = "traps"
 	partTechniques     = "techniques"
 	partClasses        = "classes"
-	partSteps          = "solving-steps"
 	partReadingList    = "reading-list"
 	partMemo           = "memo"
 	partTask           = "task"
@@ -41,7 +40,6 @@ const (
 	trapsPath          = "traps.yaml"
 	techniquesPath     = "techniques.yaml"
 	classesPath        = "classes.yaml"
-	stepsPath          = "solving-steps.yaml"
 	readingListPath    = "reading-list.yaml"
 	memoPath           = "memo.yaml"
 	licensePath        = "LICENSE"
@@ -61,7 +59,6 @@ var layout = []row{
 	{trapsPath, partTraps},
 	{techniquesPath, partTechniques},
 	{classesPath, partClasses},
-	{stepsPath, partSteps},
 	{readingListPath, partReadingList},
 	{memoPath, partMemo},
 	{"tasks/<id>.yaml", partTask},

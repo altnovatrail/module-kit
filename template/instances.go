@@ -207,20 +207,14 @@ func takesResults(task formatv0.Task, tokens []string) bool {
 	default:
 		return false
 	}
-	// items/<i>/answer_slots/<j>/check/key, or .../check/trap_values/<k>/value, and so for a line.
-	if len(tokens) < 6 || tokens[4] != "check" {
+	// items/<i>/answer_slots/<j>/check/key, or .../check/trap_values/<k>/value.
+	if len(tokens) < 6 || tokens[2] != "answer_slots" || tokens[4] != "check" {
 		return false
 	}
 	i, _ := strconv.Atoi(tokens[1])
 	j, _ := strconv.Atoi(tokens[3])
-	var check *formatv0.Check
-	switch item := task.Items[i]; tokens[2] {
-	case "answer_slots":
-		check = &item.AnswerSlots[j].Check
-	case "line":
-		check = item.Line[j].Check
-	}
-	if check == nil || check.Kind != formatv0.CheckKindNumber && check.Kind != formatv0.CheckKindFraction {
+	check := task.Items[i].AnswerSlots[j].Check
+	if check.Kind != formatv0.CheckKindNumber && check.Kind != formatv0.CheckKindFraction {
 		return false
 	}
 	return len(tokens) == 6 && tokens[5] == "key" || len(tokens) == 8 && tokens[5] == "trap_values" && tokens[7] == "value"

@@ -20,7 +20,6 @@ const (
 	KindOpenView       = "open-view"
 	KindVerdicts       = "verdicts"
 	KindLeaks          = "leaks"
-	KindPages          = "pages"
 	KindRandom         = "random"
 	KindTemplates      = "templates"
 	KindTiers          = "tiers"
@@ -58,7 +57,7 @@ const (
 const manifest = "manifest.yaml"
 
 // LayoutParts are the parts of a module's layout, each with its schema.
-var LayoutParts = []string{"classes", "lesson", "manifest", "memo", "reading-list", "scene-vectors", "skill-graph", "solving-steps",
+var LayoutParts = []string{"classes", "lesson", "manifest", "memo", "reading-list", "scene-vectors", "skill-graph",
 	"task", "techniques", "traps"}
 
 // SceneVectorsPart is the part of the scene vectors, which the package leaves out, so that it has no
@@ -81,7 +80,7 @@ var ExampleParts = slices.Concat(LayoutParts, []string{CoursePart, "inventory", 
 var VerdictKinds = []string{"choice", "fraction", "number", "predicate", "state", "time"}
 
 // FileVectors are the vectors whose cases are files.
-var FileVectors = []string{KindLeaks, KindPages, KindRandom, KindTemplates, KindTiers}
+var FileVectors = []string{KindLeaks, KindRandom, KindTemplates, KindTiers}
 
 // OthersVectors are the vectors whose cases are files that others pass, not module-kit.
 var OthersVectors = []string{KindMarks, KindChecks, KindTaps, KindSceneKeys}
@@ -116,14 +115,14 @@ func RuleFolder(name string) bool {
 }
 
 // Classify says where a file of spec.Format belongs: the path of its case within the folder and the
-// case's kind; no kind for a file of no case — the text, VERSION, page.yaml, areas.yaml,
+// case's kind; no kind for a file of no case — the text, VERSION, areas.yaml,
 // icons.yaml, anchor-titles.yaml and the schemas —, and for a vector that others pass
 // (OthersVectors); and false for a file of no kind it knows.
 func Classify(name string) (casePath, kind string, known bool) {
 	parts := strings.Split(name, "/")
 	isYAML := strings.HasSuffix(name, ".yaml")
 	switch {
-	case name == "README.md" || name == "VERSION" || name == "page.yaml" || name == "areas.yaml" ||
+	case name == "README.md" || name == "VERSION" || name == "areas.yaml" ||
 		name == "icons.yaml" || name == "anchor-titles.yaml":
 		return "", "", true
 	case len(parts) == 2 && parts[0] == "schemas":

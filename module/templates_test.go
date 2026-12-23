@@ -40,18 +40,18 @@ var templateRuleCases = []struct {
 }{
 	{"a template as it is", missingFactor, nil},
 	{"a template with a solver as it is", thoughtOf, nil},
-	{"its own rules", replaced(missingFactor, "    one_more: second + 1\n", "    one_more: second / 1\n", `"{first} ×"`, `"{first} × {"`),
-		[]string{"#/items/0/line/0/text task.placeholders", "#/template/derived/one_more task.template-expressions"}},
+	{"its own rules", replaced(missingFactor, "    one_more: second + 1\n", "    one_more: second / 1\n", `"{first} × ?`, `"{first} × { ?`),
+		[]string{"#/items/0/text task.placeholders", "#/template/derived/one_more task.template-expressions"}},
 	{"its own rules, and no instance read", replaced(missingFactor, "    one_more: second + 1\n", "    one_more: second + 1\n  constraint: first > 9\n",
 		`- value: "{one_more}"`, `- value: "{second}"`), []string{"#/template/constraint task.template-instances"}},
 	{"an instance that its schema does not take", replaced(missingFactor, "second: {from: 2, to: 9}", "second: {from: -1000000000000000, to: -999999999999999}"),
-		[]string{"#/items/0/line/1/check/key task.instances"}},
+		[]string{"#/items/0/answer_slots/0/check/key task.instances"}},
 	{"a rule of an answer slot on every instance, at one place", replaced(missingFactor, `- value: "{one_more}"`, `- value: "{second}"`),
-		[]string{"#/items/0/line/1/check/trap_values/0/value task.trap-values"}},
+		[]string{"#/items/0/answer_slots/0/check/trap_values/0/value task.trap-values"}},
 	{"a rule of an answer slot on some instances", replaced(missingFactor, `- value: "{one_more}"`, `- value: "{first}"`),
-		[]string{"#/items/0/line/1/check/trap_values/0/value task.trap-values"}},
+		[]string{"#/items/0/answer_slots/0/check/trap_values/0/value task.trap-values"}},
 	{"a text of the task that holds the key of an instance", replaced(missingFactor, "              text: Count up", "              text: Not 7. Count up"),
-		[]string{"#/items/0/line/1/check/trap_values/0/text task.no-leaks"}},
+		[]string{"#/items/0/answer_slots/0/check/trap_values/0/text task.no-leaks"}},
 	{"a template with a solver that breaks its own rules", replaced(thoughtOf, "    forgot_ben: \"2 * left\"\n", "    forgot_ben: \"2 * left\"\n    left: to_ben\n"),
 		[]string{"#/template/derived/left task.template-names"}},
 	{"a solver that fails on an instance", replaced(thoughtOf, "range(1001)", "range(20)"),
@@ -60,8 +60,8 @@ var templateRuleCases = []struct {
 		[]string{"#/items/0/answer_slots/0/check/trap_values/0/value task.trap-values"}},
 	{"a text of the task that holds a key that a solver finds", replaced(thoughtOf, "Suppose Masha gave no sweets to Ben.", "Suppose Masha gave 10 sweets to Ben."),
 		[]string{"#/items/0/simpler_case task.no-leaks"}},
-	{"a placeholder outside a template", replaced(workbook, `key: "8"`, `key: "{b}"`, `- value: "7"`, `- value: "{b}"`),
-		[]string{"#/items/0/line/1/check task.placeholders", "#/items/3/line/1/check task.placeholders"}},
+	{"a placeholder outside a template", replaced(several, `key: "8"`, `key: "{b}"`, `- value: "7"`, `- value: "{b}"`),
+		[]string{"#/items/0/answer_slots/0/check task.placeholders", "#/items/3/answer_slots/0/check task.placeholders"}},
 }
 
 func TestTemplateRules(t *testing.T) {
@@ -93,7 +93,7 @@ func TestTemplateRulesOfAModule(t *testing.T) {
 		{"with-templates as it is", withTemplates, nil},
 		{"a trap's advice that holds the key of an instance", with(withTemplates, fstest.MapFS{
 			templateTraps: edit(templateTraps, sayTheTimesTable, "Say the times table aloud, as far as 7 times."),
-		}), []string{templatePath + " #/items/0/line/1/check/trap_values/0/trap task.no-leaks"}},
+		}), []string{templatePath + " #/items/0/answer_slots/0/check/trap_values/0/trap task.no-leaks"}},
 		{"a lesson that holds the key of an instance", with(withTemplates, fstest.MapFS{
 			templateLesson: edit(templateLesson, "and stop at the product the line gives.", "and stop at 8."),
 		}), []string{templateLesson + " #/segments/0/explanation/0/text lesson.no-leaks"}},
@@ -142,9 +142,9 @@ func TestTemplateRuleMessages(t *testing.T) {
 		"task.template-instances: no combination of its parameters meets the constraint",
 		"task.instances: on the instance first = 2, second = -1000000000000000: the instance is not valid against task.schema.json: maxLength: maxLength: got 17, want 16",
 		"task.trap-values: on the instance first = 2, second = 2: the trap value 2 gets correct from the check, not not_yet: a trap value is a wrong value",
-		`task.no-leaks: on the instance first = 2, second = 7: the text holds the key "7" of the answer slot at #/items/0/line/1, and the learner can see it before the task is solved`,
-		`task.no-leaks: on the instance first = 2, second = 7: the text at traps.yaml#/traps/times-table-slip/trap_advice holds the key "7" of the answer slot at #/items/0/line/1, and the learner can see it before the task is solved`,
-		`lesson.no-leaks: on the instance first = 2, second = 8: the text holds the key "8" of the answer slot at tasks/missing-factor.yaml#/items/0/line/1, of the task that #/segments/1/task names, and the learner sees the whole lesson before the task is solved`,
+		`task.no-leaks: on the instance first = 2, second = 7: the text holds the key "7" of the answer slot at #/items/0/answer_slots/0, and the learner can see it before the task is solved`,
+		`task.no-leaks: on the instance first = 2, second = 7: the text at traps.yaml#/traps/times-table-slip/trap_advice holds the key "7" of the answer slot at #/items/0/answer_slots/0, and the learner can see it before the task is solved`,
+		`lesson.no-leaks: on the instance first = 2, second = 8: the text holds the key "8" of the answer slot at tasks/missing-factor.yaml#/items/0/answer_slots/0, of the task that #/segments/1/task names, and the learner sees the whole lesson before the task is solved`,
 		"task.template-names: left is both a parameter and a derived number",
 		"task.template-solver: on left = 4, to_ben = 6, solve fails: fail: 0 whole numbers fit the story, at 11:13 in solve",
 		"task.trap-values: on the instance left = 2, to_ben = 3: the trap value 10 gets correct from the check, not not_yet: a trap value is a wrong value",
@@ -160,7 +160,7 @@ func TestTemplateRuleMessages(t *testing.T) {
 // task.instances names each keyword at each place by the first instance that fails it there: an
 // instance that fails another keyword at the same place is a mistake of its own.
 func TestInstancesByKeyword(t *testing.T) {
-	at := []string{"items", "0", "line", "1", "check", "key"}
+	at := []string{"items", "0", "answer_slots", "0", "check", "key"}
 	c := checker{}
 	c.templateRules("tasks/t.yaml", &expansion{instances: []instance{
 		{shown: "a = 1", invalid: []schema.Error{{Keyword: "pattern", Location: at, Message: "no match"}}},
@@ -209,7 +209,7 @@ func TestTemplatesOnEachCPU(t *testing.T) {
 	}
 	oneReport, one = run(1, broken)
 	fourReport, four = run(4, broken)
-	want := []string{"tasks/copy-e.yaml #/items/0/line/1/check/trap_values/0/value task.trap-values"}
+	want := []string{"tasks/copy-e.yaml #/items/0/answer_slots/0/check/trap_values/0/value task.trap-values"}
 	if got := shortReport(fourReport); !slices.Equal(got, want) || !slices.Equal(oneReport.Breaches, fourReport.Breaches) || one != nil || four != nil {
 		t.Errorf("under GOMAXPROCS 4, refused by %q, want %q, and the same under 1, with no instances:\n%s\n%s", got, want, fourReport, oneReport)
 	}

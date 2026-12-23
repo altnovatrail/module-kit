@@ -314,10 +314,9 @@
       "properties": {
         "kind": {
           "enum": [
-            "handwriting_sheet",
-            "workbook"
+            "handwriting_sheet"
           ],
-          "description": "The canvas kind: a handwriting sheet, a free sheet of 1000 × 1400 units; or a workbook, lines of items with boxes for the answers.",
+          "description": "The canvas kind: a handwriting sheet, a free sheet of 1000 × 1400 units.",
           "x-open": true
         },
         "grid": {
@@ -342,32 +341,6 @@
       "required": [
         "kind"
       ],
-      "if": {
-        "properties": {
-          "kind": {
-            "const": "workbook"
-          }
-        },
-        "required": [
-          "kind"
-        ]
-      },
-      "then": {
-        "not": {
-          "anyOf": [
-            {
-              "required": [
-                "grid"
-              ]
-            },
-            {
-              "required": [
-                "grid_step"
-              ]
-            }
-          ]
-        }
-      },
       "description": "A canvas: its kind, and the grid of a handwriting sheet."
     },
     "sheet_rectangle": {

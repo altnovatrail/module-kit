@@ -38,11 +38,6 @@
       "unevaluatedProperties": false,
       "description": "The class catalog, classes.yaml, when the module has one."
     },
-    "solving_steps": {
-      "$ref": "solving-steps.schema.json",
-      "unevaluatedProperties": false,
-      "description": "The solving steps, solving-steps.yaml, when the module has them."
-    },
     "reading_list": {
       "$ref": "reading-list.schema.json",
       "unevaluatedProperties": false,
@@ -182,9 +177,6 @@
         },
         "classes": {
           "description": "The translation of the class catalog, when the module has one."
-        },
-        "solving_steps": {
-          "description": "The translation of the solving steps, when the module has them."
         },
         "reading_list": {
           "description": "The translation of the reading list, when the module has one."

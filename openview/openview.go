@@ -32,11 +32,6 @@ func Techniques(part formatv0.Techniques) (open.Techniques, error) {
 	return of[open.Techniques]("techniques", part)
 }
 
-// SolvingSteps gives the open view of the solving steps, as Manifest does of a manifest.
-func SolvingSteps(part formatv0.SolvingSteps) (open.SolvingSteps, error) {
-	return of[open.SolvingSteps]("solving-steps", part)
-}
-
 // ReadingList gives the open view of a reading list, as Manifest does of a manifest: every field of
 // the list is open, so its open view is the list whole.
 func ReadingList(part formatv0.ReadingList) (open.ReadingList, error) {

@@ -40,13 +40,13 @@ func example(name string) fstest.MapFS {
 }
 
 // base is a module that breaks no rule and holds a file at every path of a part: the example
-// with-lessons, with the catalogs, the solving steps and the task that names them from the example
+// with-lessons, with the catalogs and the task that names them from the example
 // with-hints, whose skill graph with-lessons holds, with the picture its techniques share, and a
 // reading list of its own. Its files name one
 // another as the examples do, so that the rules between parts hold on it too.
 var base = func() fstest.MapFS {
 	fsys, hints := example("with-lessons"), example("with-hints")
-	for _, name := range []string{"traps.yaml", "techniques.yaml", "media/pictures/technique.png", "solving-steps.yaml", "tasks/gaps-ladder-1.yaml"} {
+	for _, name := range []string{"traps.yaml", "techniques.yaml", "media/pictures/technique.png", "tasks/gaps-ladder-1.yaml"} {
 		fsys[name] = hints[name]
 	}
 	fsys[readingListPath] = file(readingList)
@@ -231,17 +231,16 @@ var checkCases = []struct {
 
 	// The schemas of the parts.
 	{name: "files of parts that their schemas refuse", fsys: module(fstest.MapFS{
-		manifestPath:         file(strings.Replace(manifest, "subject: mathematics", "subject: astrology", 1)),
-		"skill-graph.yaml":   file("skills: {}\n"),
-		"traps.yaml":         file("traps: {}\n"),
-		"techniques.yaml":    file("techniques: {}\n"),
-		"solving-steps.yaml": file("steps: []\n"),
-		"tasks/a.yaml":       file("id: a\n"),
-		"lessons/b.yaml":     file("id: b\n"),
-		"eval/x.yaml":        file("colour: red\n"),
+		manifestPath:       file(strings.Replace(manifest, "subject: mathematics", "subject: astrology", 1)),
+		"skill-graph.yaml": file("skills: {}\n"),
+		"traps.yaml":       file("traps: {}\n"),
+		"techniques.yaml":  file("techniques: {}\n"),
+		"tasks/a.yaml":     file("id: a\n"),
+		"lessons/b.yaml":   file("id: b\n"),
+		"eval/x.yaml":      file("colour: red\n"),
 	}), refused: []string{
 		"lessons/b.yaml # schema required", "manifest.yaml #/subject schema enum", "skill-graph.yaml #/skills schema minProperties",
-		"solving-steps.yaml #/steps schema minItems", "tasks/a.yaml # schema required", "techniques.yaml #/techniques schema minProperties",
+		"tasks/a.yaml # schema required", "techniques.yaml #/techniques schema minProperties",
 		"traps.yaml #/traps schema minProperties",
 	}},
 

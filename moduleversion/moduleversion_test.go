@@ -125,12 +125,11 @@ func TestSameMajor(t *testing.T) {
 func TestChanges(t *testing.T) {
 	for name, want := range map[string][]string{
 		"instance-key-changed": {
-			"server.json #/tasks/times/items/0/line/1: major: on the instance a = 2, b = 2: what decides the verdict or the trap of answer slot 1 changes",
-			"server.json #/tasks/times/items/0/line/1: major: on the instance a = 2, b = 3: what decides the verdict or the trap of answer slot 1 changes",
-			"server.json #/tasks/times/items/0/line/1: major: on the instance a = 3, b = 2: what decides the verdict or the trap of answer slot 1 changes",
-			"server.json #/tasks/times/items/0/line/1: major: on the instance a = 3, b = 3: what decides the verdict or the trap of answer slot 1 changes",
-			"server.json #/tasks/times/items/0/line/0/text: patch: changes",
-			"server.json #/tasks/times/items/0/line/2: patch: is removed",
+			"server.json #/tasks/times/items/0/answer_slots/0: major: on the instance a = 2, b = 2: what decides the verdict or the trap of answer slot 1 changes",
+			"server.json #/tasks/times/items/0/answer_slots/0: major: on the instance a = 2, b = 3: what decides the verdict or the trap of answer slot 1 changes",
+			"server.json #/tasks/times/items/0/answer_slots/0: major: on the instance a = 3, b = 2: what decides the verdict or the trap of answer slot 1 changes",
+			"server.json #/tasks/times/items/0/answer_slots/0: major: on the instance a = 3, b = 3: what decides the verdict or the trap of answer slot 1 changes",
+			"server.json #/tasks/times/items/0/text: patch: changes",
 		},
 		"units-reordered-and-recased": {
 			"server.json #/tasks/apples/items/0/answer_slots/0/check/units/0: patch: changes",
