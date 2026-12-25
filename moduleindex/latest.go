@@ -17,10 +17,13 @@ var ErrLatest = errors.New("not an index of a release at or after the release's"
 
 // WithLatest gives the index of a release with the withdrawals that the index of the newest release
 // marks: each entry of release as it is, but withdrawn whenever latest withdraws it, by latest's
-// reason, and each entry of a course of release as it is, since a course is not withdrawn. Only the newest index knows of every withdrawal so far, and a version that it withdraws
-// is no version to show, whatever the release that published it says. Newest of the
-// index it gives is then the version that the page of samples of canvas takes of a module, as the
-// CLI's open does.
+// reason, and with the tasks that latest withdraws of it, by their reasons; and each entry of a
+// course of release as it is, since a course is not withdrawn. Only the newest index knows of every
+// withdrawal so far, and a version that it withdraws is no version to show, whatever the release
+// that published it says. Newest of the index it gives is then the version that the page of samples
+// of canvas takes of a module, as the CLI's open does. A task that latest withdraws at a version
+// that release lacks is given by no version of release either, so which tasks to leave out is
+// WithdrawnTasks of latest.
 //
 // Every later index keeps every entry of a module or a course that it still names as it was, and a
 // withdrawal with its reason (module-index.entries-kept, module-index.known-withdrawals); a module or
@@ -55,7 +58,7 @@ func WithLatest(release, latest formatv0.ModuleIndex) (formatv0.ModuleIndex, err
 			if !kept(entry, later) {
 				return formatv0.ModuleIndex{}, fmt.Errorf("moduleindex: the newest index holds %s %s otherwise than the release's: %w", id, version, ErrLatest)
 			}
-			entry.Withdrawn = later.Withdrawn
+			entry.Withdrawn, entry.WithdrawnTasks = later.Withdrawn, maps.Clone(later.WithdrawnTasks)
 			merged.Modules[id][version] = entry
 		}
 	}
@@ -81,11 +84,17 @@ func WithLatest(release, latest formatv0.ModuleIndex) (formatv0.ModuleIndex, err
 }
 
 // kept says whether a later index holds an entry as it was: every member the same, but that a
-// version not yet withdrawn may since have been.
+// version not yet withdrawn may since have been, and so may tasks of it.
 func kept(entry, later formatv0.Entry) bool {
 	if entry.Withdrawn != nil && (later.Withdrawn == nil || *later.Withdrawn != *entry.Withdrawn) {
 		return false
 	}
+	for task, reason := range entry.WithdrawnTasks {
+		if since, ok := later.WithdrawnTasks[task]; !ok || since != reason {
+			return false
+		}
+	}
 	entry.Withdrawn, later.Withdrawn = nil, nil
+	entry.WithdrawnTasks, later.WithdrawnTasks = nil, nil
 	return reflect.DeepEqual(entry, later)
 }

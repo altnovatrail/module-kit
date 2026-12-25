@@ -21,28 +21,32 @@ import (
 // index builds the module index of a release of modules within the shared release:
 //
 //	module-kit index (--previous <module-index.json> | --first) --tag vX.Y.Z
-//	    (--withdrawals <withdrawals.yaml> | --no-withdrawals) (--courses <folder> | --no-courses)
+//	    (--withdrawals <withdrawals.yaml> | --no-withdrawals)
+//	    (--withdrawn-tasks <withdrawn-tasks.yaml> | --no-withdrawn-tasks) (--courses <folder> | --no-courses)
 //	    (--withdrawn-bundles <withdrawn-bundles.json> | --no-withdrawn-bundles) --out <file> <package folder>...
 //
-// What there is not — a previous index, withdrawals, course files, withdrawn bundles — the command hears by a flag of
-// its own, not by a file it could not find: --previous with an empty path is no command line, so a
-// release whose previous index was not handed over fails rather than start a new index. Each package
-// folder is a package as files, as build writes it, read by the chain of digests from its
-// inventory.json. The folder of --courses holds the course files of the release, each a file whose
-// name ends in .yaml, and nothing else. The index goes to out, which must not exist yet. A release
-// that breaks a rule of the index, or has a course file that the format refuses, exits 1 with every
-// breach on stdout; one whose previous index, tag, withdrawals, packages or course files cannot be
-// read exits 2. --withdrawn-bundles names withdrawn-bundles.json of the release of widgets that the
-// modules pin, which a release needs once a version of its index pins a widget bundle: with
+// What there is not — a previous index, withdrawals of versions or of tasks, course files,
+// withdrawn bundles — the command hears by a flag of its own, not by a file it could not find:
+// --previous with an empty path is no command line, so a release whose previous index was not
+// handed over fails rather than start a new index. Each package folder is a package as files, as
+// build writes it, read by the chain of digests from its inventory.json. The folder of --courses
+// holds the course files of the release, each a file whose name ends in .yaml, and nothing else.
+// The index goes to out, which must not exist yet. A release that breaks a rule of the index, or
+// has a course file that the format refuses, exits 1 with every breach on stdout; one whose
+// previous index, tag, withdrawals, packages or course files cannot be read exits 2.
+// --withdrawn-bundles names withdrawn-bundles.json of the release of widgets that the modules pin,
+// which a release needs once a version of its index pins a widget bundle: with
 // --no-withdrawn-bundles, such a release exits 2.
 func index(_ context.Context, args []string, stdout io.Writer) (int, error) {
 	f := newFlags()
-	var previous, withdrawals optional
+	var previous, withdrawals, withdrawnTasks optional
 	f.Var(&previous, "previous", "")
 	first := f.Bool("first", false, "")
 	tag := f.String("tag", "", "")
 	f.Var(&withdrawals, "withdrawals", "")
 	noWithdrawals := f.Bool("no-withdrawals", false, "")
+	f.Var(&withdrawnTasks, "withdrawn-tasks", "")
+	noWithdrawnTasks := f.Bool("no-withdrawn-tasks", false, "")
 	var courses optional
 	f.Var(&courses, "courses", "")
 	noCourses := f.Bool("no-courses", false, "")
@@ -53,8 +57,8 @@ func index(_ context.Context, args []string, stdout io.Writer) (int, error) {
 	if err := f.Parse(args); err != nil {
 		return statusFailed, usageOf(err)
 	}
-	if err := errors.Join(oneOf(&previous, *first), oneOf(&withdrawals, *noWithdrawals), oneOf(&courses, *noCourses),
-		oneOf(&withdrawnBundles, *noWithdrawnBundles)); err != nil ||
+	if err := errors.Join(oneOf(&previous, *first), oneOf(&withdrawals, *noWithdrawals),
+		oneOf(&withdrawnTasks, *noWithdrawnTasks), oneOf(&courses, *noCourses), oneOf(&withdrawnBundles, *noWithdrawnBundles)); err != nil ||
 		*tag == "" || *out == "" || f.NArg() == 0 {
 		return statusFailed, usageOf(err)
 	}
@@ -67,11 +71,18 @@ func index(_ context.Context, args []string, stdout io.Writer) (int, error) {
 		release.Previous = data
 	}
 	if withdrawals.set {
-		w, err := readWithdrawals(withdrawals.value)
+		w, err := readWithdrawals[formatv0.Withdrawals]("the withdrawals", withdrawals.value, "withdrawals")
 		if err != nil {
 			return statusFailed, err
 		}
 		release.Withdrawals = w
+	}
+	if withdrawnTasks.set {
+		w, err := readWithdrawals[formatv0.TaskWithdrawals]("the withdrawals of tasks", withdrawnTasks.value, "task_withdrawals")
+		if err != nil {
+			return statusFailed, err
+		}
+		release.WithdrawnTasks = w
 	}
 	if withdrawnBundles.set {
 		data, err := os.ReadFile(withdrawnBundles.value)
@@ -159,26 +170,27 @@ func readCourses(dir string, stdout io.Writer) ([]formatv0.Course, int, error) {
 	return courses, 0, nil
 }
 
-// readWithdrawals reads the withdrawals of a release, withdrawals.yaml of modules: YAML by the rules
-// of the format, in the form of $defs/withdrawals of module-index.schema.json. An empty file
-// withdraws nothing, and is no file of withdrawals: a release that withdraws none says so by
-// --no-withdrawals.
-func readWithdrawals(file string) (formatv0.Withdrawals, error) {
+// readWithdrawals reads a file of withdrawals of a release, withdrawals.yaml of modules or
+// withdrawn-tasks.yaml: YAML by the rules of the format, in the form of the definition def of
+// module-index.schema.json, which T is the type of. what names the file in an error. An empty file
+// withdraws nothing, and is no file of withdrawals: a release that withdraws none says so by a flag.
+func readWithdrawals[T any](what, file, def string) (T, error) {
+	var none T
 	data, err := os.ReadFile(file)
 	if err != nil {
-		return nil, fmt.Errorf("the withdrawals: %w", err)
+		return none, fmt.Errorf("%s: %w", what, err)
 	}
 	value, err := yaml.Read(data)
 	if err != nil {
-		return nil, fmt.Errorf("the withdrawals, %s: %w", file, err)
+		return none, fmt.Errorf("%s, %s: %w", what, file, err)
 	}
-	if errs := schema.Validate("module-index.schema.json#/$defs/withdrawals", value); len(errs) > 0 {
-		return nil, fmt.Errorf("the withdrawals, %s, are not in the form of $defs/withdrawals of module-index.schema.json: %s %s: %s",
-			file, errs[0].Pointer(), errs[0].Keyword, errs[0].Message)
+	if errs := schema.Validate("module-index.schema.json#/$defs/"+def, value); len(errs) > 0 {
+		return none, fmt.Errorf("%s, %s, are not in the form of $defs/%s of module-index.schema.json: %s %s: %s",
+			what, file, def, errs[0].Pointer(), errs[0].Keyword, errs[0].Message)
 	}
-	w, err := schema.Decode[formatv0.Withdrawals](value)
+	w, err := schema.Decode[T](value)
 	if err != nil {
-		return nil, fmt.Errorf("the withdrawals, %s: %w", file, err)
+		return none, fmt.Errorf("%s, %s: %w", what, file, err)
 	}
 	return w, nil
 }

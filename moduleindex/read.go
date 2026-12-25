@@ -20,25 +20,26 @@ var ErrNotIndex = errors.New("no module index by the places every version of the
 // the index, in an entry of a module and in an entry of a course.
 var (
 	rootMembers        = []string{versionField, "modules", coursesField}
-	entryMembers       = []string{versionField, "package_digest", "release", "teaches", "bundles", withdrawnField}
+	entryMembers       = []string{versionField, "package_digest", "release", "teaches", "bundles", withdrawnField, withdrawnTasksField}
 	courseEntryMembers = []string{versionField, "release", "course"}
 )
 
 const (
-	versionField   = "module_format_version"
-	withdrawnField = "withdrawn"
-	coursesField   = "courses"
+	versionField        = "module_format_version"
+	withdrawnField      = "withdrawn"
+	withdrawnTasksField = "withdrawn_tasks"
+	coursesField        = "courses"
 )
 
 // Read reads a module index of any version of the format by the places that every version keeps,
 // and not by the schema of its own version, which refuses what a later version adds:
 // module_format_version, modules and courses at its root, module_format_version, package_digest,
-// release, teaches, bundles and withdrawn in an entry of a module, and module_format_version, release and
-// course in an entry of a course. A member at another place, which a later version may add, is not
-// read. Those members keep their forms in every version too, so one that is not in
-// its form is no index of any version, and Read gives ErrNotIndex. A version is withdrawn whatever
-// its reason: Withdrawn holds the reason as the index writes it, one that a later version adds
-// among them.
+// release, teaches, bundles, withdrawn and withdrawn_tasks in an entry of a module, and
+// module_format_version, release and course in an entry of a course. A member at another place,
+// which a later version may add, is not read. Those members keep their forms in every version too,
+// so one that is not in its form is no index of any version, and Read gives ErrNotIndex. A version
+// is withdrawn whatever its reason, and so is a task: Withdrawn and WithdrawnTasks hold the reasons
+// as the index writes them, one that a later version adds among them.
 //
 // Read gives every entry of a module, of whatever format version, so that the comparison of
 // versions sees every published version of a module. A pick of a version, Newest, skips an entry
@@ -62,6 +63,7 @@ func Read(data []byte) (formatv0.ModuleIndex, error) {
 	// The reason of each withdrawn version, which may be one that no schema module-kit has names:
 	// the schema checks the kept members without it, and it comes back after.
 	reasons := map[formatv0.ModuleID]map[formatv0.ModuleVersion]string{}
+	var tasks []taskReasons
 	if modules, ok := kept["modules"].(map[string]any); ok {
 		for id, versions := range modules {
 			versions, ok := versions.(map[string]any)
@@ -85,6 +87,10 @@ func Read(data []byte) (formatv0.ModuleIndex, error) {
 					}
 					reasons[formatv0.ModuleID(id)][formatv0.ModuleVersion(version)] = reason
 				}
+				if withdrawn, ok := e[withdrawnTasksField].(map[string]any); ok {
+					e[withdrawnTasksField] = knownReasons(withdrawn)
+					tasks = append(tasks, taskReasons{formatv0.ModuleID(id), formatv0.ModuleVersion(version), withdrawn})
+				}
 				versions[version] = e
 			}
 		}
@@ -107,7 +113,36 @@ func Read(data []byte) (formatv0.ModuleIndex, error) {
 			index.Modules[id][version] = entry
 		}
 	}
+	for _, t := range tasks {
+		// The entry's map is the decoded one, of this index alone.
+		withdrawn := index.Modules[t.id][t.version].WithdrawnTasks
+		for task, reason := range t.reasons {
+			withdrawn[formatv0.TaskID(task)] = formatv0.TaskWithdrawalReason(reason.(string))
+		}
+	}
 	return index, nil
+}
+
+// taskReasons are the withdrawn tasks of a version of a module as an index writes them, each with
+// its reason, a string once the schema has accepted what knownReasons gives.
+type taskReasons struct {
+	id      formatv0.ModuleID
+	version formatv0.ModuleVersion
+	reasons map[string]any
+}
+
+// knownReasons gives the withdrawn tasks with a reason that the schema knows in place of each that
+// is a string, so that the schema holds the tasks to their form and leaves the reasons, one of which
+// a later version may have added. A reason that is no string stays, for the schema to refuse.
+func knownReasons(withdrawn map[string]any) map[string]any {
+	known := make(map[string]any, len(withdrawn))
+	for task, reason := range withdrawn {
+		if _, ok := reason.(string); ok {
+			reason = string(formatv0.TaskWithdrawalReasonWrongKey)
+		}
+		known[task] = reason
+	}
+	return known
 }
 
 // readableCourses keeps in the courses of root, the members of an index at their places, the

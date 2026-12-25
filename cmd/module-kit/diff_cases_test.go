@@ -16,8 +16,8 @@ func TestDiffCases(t *testing.T) {
 	root := "vectors/versions/media-changed"
 	folders, indexFile := publishedFolders(t, root)
 	module := fromSpec(t, root+"/module")
-	otherIndex := writeTemp(t, "module-index.json", []byte(`{"module_format_version":"0.11","modules":{"example/smallest":{"0.1.0":`+
-		`{"module_format_version":"0.11","package_digest":"sha256:fcbe6e68430776b0506c93ab51b155f8e7f92e2b3ecbe03e34e2afb91b4d4d08","release":"v0.1.0"}}}}`))
+	otherIndex := writeTemp(t, "module-index.json", []byte(`{"module_format_version":"0.12","modules":{"example/smallest":{"0.1.0":`+
+		`{"module_format_version":"0.12","package_digest":"sha256:fcbe6e68430776b0506c93ab51b155f8e7f92e2b3ecbe03e34e2afb91b4d4d08","release":"v0.1.0"}}}}`))
 	built := filepath.Join(t.TempDir(), "package")
 	var out, errs bytes.Buffer
 	if status := run(context.Background(), []string{"build", module, built}, &out, &errs); status != statusAccepted {
@@ -43,6 +43,37 @@ func TestDiffCases(t *testing.T) {
 			var stdout, stderr bytes.Buffer
 			status := run(context.Background(), c.args, &stdout, &stderr)
 			if status != c.status || stderr.Len() > 0 || !strings.Contains(stdout.String(), c.want) {
+				t.Errorf("status %d, stdout %q, stderr %q; want %d and %q", status, stdout.String(), stderr.String(), c.status, c.want)
+			}
+		})
+	}
+}
+
+// A new version that holds a task the index names withdrawn is refused by the rule of the index,
+// which --json writes among the breaches; the published version as it was is not, though the task has
+// been withdrawn of it since.
+func TestDiffWithdrawnTasks(t *testing.T) {
+	const rule = "module-index.tasks-not-withdrawn"
+	published := buildPackages(t, "vectors/indexes/task-withdrawal/modules")
+	id, version := inventoryOf(t, published[0])
+	index := writeTemp(t, "module-index.json", indexText(t, map[string]map[string]entry{
+		id: {version: {folder: published[0], withdrawnTasks: map[string]any{"seven-by-eight": "wrong_key"}}}}))
+	next := fromSpec(t, "vectors/indexes/new-version-holds-a-withdrawn-task/modules/times-tables")
+	for _, c := range []struct {
+		name, module string
+		more         []string
+		status       int
+		want         string
+	}{
+		{"a new version", next, nil, statusRefused, "\nrefused: " + rule + ": it is a new version, and holds the withdrawn task seven-by-eight: "},
+		{"a new version as data", next, []string{"--json"}, statusRefused, "\"rule\": \"" + rule + "\""},
+		{"the published version", published[0], nil, statusAccepted, ": the newest published version as it was"},
+		{"the task mended under a new ID", fromSpec(t, "vectors/indexes/task-withdrawal-next-version/modules/times-tables"), nil, statusAccepted, "\nfound: "},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
+			status := run(context.Background(), diffArgs(index, published, c.module, c.more...), &stdout, &stderr)
+			if status != c.status || stderr.Len() > 0 || !strings.Contains(stdout.String(), c.want) || strings.Contains(stdout.String(), rule) != (c.status == statusRefused) {
 				t.Errorf("status %d, stdout %q, stderr %q; want %d and %q", status, stdout.String(), stderr.String(), c.status, c.want)
 			}
 		})

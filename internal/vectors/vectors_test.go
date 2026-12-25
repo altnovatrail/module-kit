@@ -627,18 +627,18 @@ func packages(v vector) error {
 }
 
 // indexes passes a case of the module index: the release that index.yaml gives — the previous
-// index, unless it is the first release, its tag, its withdrawals and its course files — with the
-// package of each module of modules/ builds the index that index.yaml gives, byte for byte as its
-// canonical text, or is refused by the rule it names and by no other. The previous index goes to the
-// build as its canonical text, as a release of modules holds it, and it reads back, as the index
-// built does, as the vector gives it.
+// index, unless it is the first release, its tag, its withdrawals, of versions and of tasks, and
+// its course files — with the package of each module of modules/ builds the index that index.yaml
+// gives, byte for byte as its canonical text, or is refused by the rule it names and by no other.
+// The previous index goes to the build as its canonical text, as a release of modules holds it, and
+// it reads back, as the index built does, as the vector gives it.
 func indexes(v vector) error {
 	var iv formatv0.IndexVector
 	value, err := readVector(v.fsys, path.Join(v.path, formattree.CaseIndex), "index-vector.schema.json", &iv)
 	if err != nil {
 		return err
 	}
-	release := moduleindex.Release{First: iv.Previous == nil, Tag: iv.Release, Withdrawals: iv.Withdrawals, Courses: iv.Courses}
+	release := moduleindex.Release{First: iv.Previous == nil, Tag: iv.Release, Withdrawals: iv.Withdrawals, WithdrawnTasks: iv.WithdrawnTasks, Courses: iv.Courses}
 	if iv.WithdrawnBundles != nil {
 		if release.WithdrawnBundles, err = moduleindex.ReadWithdrawnBundles(*iv.WithdrawnBundles); err != nil {
 			return fmt.Errorf("withdrawn_bundles of the vector: %w", err)

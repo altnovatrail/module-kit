@@ -37,7 +37,7 @@ const (
 
 // Rules lists the rules of the module index, in the order the format lists them.
 var Rules = []string{RuleEntriesKept, RuleOnePackage, RuleKnownWithdrawals, RuleVersionAbove, RuleOneCourse, RuleCourseVersion,
-	RuleCourseModules, RuleCourseID, RuleBundlesNotWithdrawn, RuleCourseLanguages}
+	RuleCourseModules, RuleCourseID, RuleBundlesNotWithdrawn, RuleCourseLanguages, RuleTasksNotWithdrawn}
 
 // The reasons Build builds no index other than the rules of the index, which its error wraps.
 var (
@@ -48,15 +48,16 @@ var (
 	// not start a new index.
 	ErrPrevious = errors.New("the previous index cannot be read")
 	// ErrRelease is a release of which no index can be built: a tag that is not one of a release of
-	// modules, withdrawals not in the form of $defs/withdrawals, a package that package
-	// modulepackage did not build or read, a course that package course does not accept, or no
-	// version at all to name, or a version that pins a widget bundle with no list of withdrawn
+	// modules, withdrawals not in the form of $defs/withdrawals or $defs/task_withdrawals, a package
+	// that package modulepackage did not build or read, a course that package course does not accept,
+	// or no version at all to name, or a version that pins a widget bundle with no list of withdrawn
 	// bundles.
 	ErrRelease = errors.New("not a release whose index can be built")
 )
 
 // A Release is what a release of modules gives the build of its index: the index of the release
-// before it, its own packages and course files, its tag and its withdrawals.
+// before it, its own packages and course files, its tag and its withdrawals, of versions and of
+// tasks.
 type Release struct {
 	// Previous is the index of the release before, module-index.json as that release holds it,
 	// byte for byte. The first release of modules has none, and says so by First: an empty
@@ -73,6 +74,10 @@ type Release struct {
 	// version, each with its reason, as $defs/withdrawals of module-index.schema.json gives them.
 	// A release that withdraws none has nil.
 	Withdrawals formatv0.Withdrawals
+	// WithdrawnTasks are the tasks that the release withdraws while their versions stay, by module
+	// ID, version and task ID, each with its reason, as $defs/task_withdrawals of
+	// module-index.schema.json gives them. A release that withdraws none has nil.
+	WithdrawnTasks formatv0.TaskWithdrawals
 	// Courses are the course files of the release, each as package course reads it: the value of
 	// the file, with no default filled in: one of every course the release publishes, since a course
 	// it holds no file of leaves the index. A course file of a version that the previous index names
@@ -112,15 +117,16 @@ func (r *Refusal) Error() string {
 	return "moduleindex: the release breaks the rules of the module index, so it has no index:\n" + strings.Join(lines, "\n")
 }
 
-// Build builds the module index of a release by the format version module-kit reads,
-// FormatVersion of package module, and gives its file, module-index.json: the canonical text of the
-// index. Every entry of the previous index of a module that the release builds a package of stands
-// in the new one as it was, and a module it builds none of has left modules, its entries with it; a
-// package of a version that the previous index names keeps that entry, its release among it; every
-// other package gets a new entry, which names the release's tag; the courses go the same way, every
+// Build builds the module index of a release by the format version module-kit reads, FormatVersion
+// of package module, and gives its file, module-index.json: the canonical text of the index. Every
+// entry of the previous index of a module that the release builds a package of stands in the new
+// one as it was, and a module it builds none of has left modules, its entries with it; a package of
+// a version that the previous index names keeps that entry, its release among it; every other
+// package gets a new entry, which names the release's tag; the courses go the same way, every
 // course entry of the previous index of a course that the release holds a file of kept, the others
-// gone, and a course file of a version that it does not name given a new entry; the release's withdrawals are marked; and last, the withdrawn bundles are carried to
-// every entry not withdrawn that pins one.
+// gone, and a course file of a version that it does not name given a new entry; the release's
+// withdrawals are marked, of versions and of tasks, and no new version may hold a withdrawn task;
+// and last, the withdrawn bundles are carried to every entry not withdrawn that pins one.
 //
 // A release that breaks a rule of the index gives a *Refusal, with every breach in the order of the
 // module or course, the version and the rule; the build is refused, rather than an index built without what
@@ -138,6 +144,11 @@ func Build(r Release) ([]byte, error) {
 	if r.Withdrawals != nil {
 		if errs := schema.Validate("module-index.schema.json#/$defs/withdrawals", schema.ValueOf(r.Withdrawals)); len(errs) > 0 {
 			return nil, fmt.Errorf("moduleindex: the withdrawals are not in the form of $defs/withdrawals: %s: %w", errs[0], ErrRelease)
+		}
+	}
+	if r.WithdrawnTasks != nil {
+		if errs := schema.Validate("module-index.schema.json#/$defs/task_withdrawals", schema.ValueOf(r.WithdrawnTasks)); len(errs) > 0 {
+			return nil, fmt.Errorf("moduleindex: the withdrawals of tasks are not in the form of $defs/task_withdrawals: %s: %w", errs[0], ErrRelease)
 		}
 	}
 	packages, err := released(r.Packages, r.Tag)
@@ -212,6 +223,13 @@ func Build(r Release) ([]byte, error) {
 	breaches = append(breaches, againstModules(courseEntries, modules)...)
 	breaches = append(breaches, courseLanguages(courses, packages)...)
 	breaches = append(breaches, withdraw(modules, r.Withdrawals)...)
+	breaches = append(breaches, withdrawTasks(modules, packages, r.WithdrawnTasks)...)
+	// Once this release's own withdrawals are marked, which count for its new versions too.
+	for _, p := range fresh {
+		if breach, ok := holdsWithdrawn(formatv0.ModuleIndex{Modules: modules}, p); ok {
+			breaches = append(breaches, breach)
+		}
+	}
 	carried, err := carryBundles(modules, fresh, r.WithdrawnBundles)
 	if err != nil {
 		return nil, err
@@ -317,6 +335,8 @@ type releasedPackage struct {
 	version formatv0.ModuleVersion
 	parsed  semver.Version
 	entry   formatv0.Entry
+	// The tasks of its module, templates among them.
+	tasks map[formatv0.TaskID]formatv0.Task
 	// The languages of its module: its explanation language and those of its translations.
 	languages []formatv0.LanguageTag
 }
@@ -332,7 +352,7 @@ func released(packages []*modulepackage.Package, tag formatv0.Release) ([]releas
 			return nil, fmt.Errorf("moduleindex: a package of the release is nil: %w", ErrRelease)
 		}
 		languages := pkg.View.Manifest.Languages
-		p := releasedPackage{id: pkg.Inventory.ID, version: pkg.Inventory.Version, entry: entryOf(pkg, tag),
+		p := releasedPackage{id: pkg.Inventory.ID, version: pkg.Inventory.Version, entry: entryOf(pkg, tag), tasks: pkg.View.Tasks,
 			languages: append([]formatv0.LanguageTag{languages.Explanation}, languages.Translations...)}
 		parsed, err := semver.Parse(string(pkg.Inventory.Version))
 		bad := append(schema.Validate("common.schema.json#/$defs/module_id", string(pkg.Inventory.ID)),

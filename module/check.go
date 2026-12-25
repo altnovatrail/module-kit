@@ -21,7 +21,7 @@ import (
 // FormatVersion is the version of the module format that this library reads: the version of the
 // schemas that internal/schema holds, a copy of those of spec.Format, and of the test vectors.
 // While the format is v0, it is the one version the library reads.
-const FormatVersion = "0.11"
+const FormatVersion = "0.12"
 
 // ReadsFormat says whether the library reads a module written in the format version v, as a
 // manifest names it in module_format_version: while the format is v0, only FormatVersion.
@@ -30,7 +30,7 @@ func ReadsFormat(v string) bool {
 }
 
 // NewerFormat says whether v, a format version MAJOR.MINOR, is newer than FormatVersion: by its
-// major number, then its minor, each by its value, so that 0.11 is newer than 0.9. A v that is no
+// major number, then its minor, each by its value, so that 0.12 is newer than 0.9. A v that is no
 // version MAJOR.MINOR is newer than none. The build of the module index reads a previous index by
 // it.
 func NewerFormat(v string) bool {

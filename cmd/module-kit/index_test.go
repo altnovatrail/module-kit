@@ -62,9 +62,9 @@ func writeTemp(t *testing.T, name string, data []byte) string {
 
 // Each test vector of the module index, run through the command as the release of modules runs it:
 // its modules built as packages, its previous index a file of its canonical text or --first, its
-// withdrawals a YAML file or --no-withdrawals, its course files a folder of YAML files or
-// --no-courses, and its withdrawn bundles a JSON file or --no-withdrawn-bundles. The index written is the canonical text of the
-// vector's, byte for byte, and a refusal exits 1 with the vector's rule on every line.
+// withdrawals of versions and of tasks a YAML file each, or --no-withdrawals and
+// --no-withdrawn-tasks, its course files a folder of YAML files or --no-courses, and its withdrawn
+// bundles a JSON file or --no-withdrawn-bundles. The index written is the canonical text of the vector's, byte for byte, and a refusal exits 1 with the vector's rule on every line.
 func TestIndexVectors(t *testing.T) {
 	cases, err := fs.ReadDir(spec.Format, "vectors/indexes")
 	if err != nil {
@@ -84,16 +84,19 @@ func TestIndexVectors(t *testing.T) {
 			} else {
 				args = append(args, "--first")
 			}
-			if withdrawals, ok := vector["withdrawals"]; ok {
+			for member, flag := range map[string]string{"withdrawals": "withdrawals", "withdrawn_tasks": "withdrawn-tasks"} {
+				withdrawals, ok := vector[member]
+				if !ok {
+					args = append(args, "--no-"+flag)
+					continue
+				}
 				// JSON is YAML by the rules of the format, with every key in quotes, as they ask of
 				// a version.
 				data, err := canonical.Text(withdrawals)
 				if err != nil {
 					t.Fatal(err)
 				}
-				args = append(args, "--withdrawals", writeTemp(t, "withdrawals.yaml", data))
-			} else {
-				args = append(args, "--no-withdrawals")
+				args = append(args, "--"+flag, writeTemp(t, flag+".yaml", data))
 			}
 			if courses, ok := vector["courses"].([]any); ok {
 				folder := t.TempDir()
