@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.11/check-vector.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.12/check-vector.schema.json",
   "title": "Check vector",
   "description": "A test vector of the check marks, vectors/checks/<case>.yaml: a step's check as a lesson writes it, the marks that earlier steps of its stage left and the step's own marks, and the outcome of the check. It describes no part of a module.",
   "type": "object",

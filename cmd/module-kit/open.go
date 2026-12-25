@@ -38,11 +38,12 @@ const (
 //
 // --index is the index of the release the page is built from, and --latest the index of the newest
 // release, which alone knows of every withdrawal so far: the same file when the release is the
-// newest. Of each module of the release the command takes the version that a new attempt would,
-// the newest by semver that the newest index does not withdraw and that lies in the format's
-// window (moduleindex.WithLatest, moduleindex.Newest), and names on stdout each newer version it
-// skips. Each version's package is the folder whose inventory.json has the digest of its entry,
-// read by the chain of digests with its device part.
+// newest. Of each module of the release the command takes the version that a new attempt would, the
+// newest by semver that the newest index does not withdraw and that lies in the format's window
+// (moduleindex.WithLatest, moduleindex.Newest), and names on stdout each newer version it skips. It
+// leaves out the tasks that the newest index names withdrawn at any version of the module, and
+// names each on stdout. Each version's package is the folder whose inventory.json has the digest of
+// its entry, read by the chain of digests with its device part.
 //
 // Into out, which does not exist yet or is empty, goes open-views.json: of each module its ID, its
 // version, its format version, the release that published it, the digest of its package, the open
@@ -106,7 +107,10 @@ func openViews(_ context.Context, args []string, stdout io.Writer) (int, error) 
 			return statusFailed, fmt.Errorf("the index names the package %s as %s %s of the format %s, and it is %s %s of the format %s",
 				pkg.Digest, id, version, entry.ModuleFormatVersion, inv.ID, inv.Version, inv.ModuleFormatVersion)
 		}
-		views, count, err := moduleViews(pkg, entry, seeds)
+		// Of the newest index and not of the merged one: a task withdrawn at a version that this release
+		// lacks is given by no version of the module.
+		withdrawn := moduleindex.WithdrawnTasks(latest, id)
+		views, count, err := moduleViews(pkg, entry, seeds, withdrawn)
 		if err != nil {
 			return statusFailed, fmt.Errorf("%s %s: %w", id, version, err)
 		}
@@ -114,6 +118,11 @@ func openViews(_ context.Context, args []string, stdout io.Writer) (int, error) 
 		for name, data := range pkg.Files {
 			if rest, ok := strings.CutPrefix(name, modulepackage.DeviceFolder); ok {
 				files[strings.Join([]string{modulesFolder, string(id), string(version), rest}, "/")] = data
+			}
+		}
+		for _, task := range slices.Sorted(maps.Keys(withdrawn)) {
+			if _, held := pkg.View.Tasks[task]; held {
+				fmt.Fprintf(stdout, "%s %s: the task %s left out, withdrawn (%s)\n", id, version, task, withdrawn[task])
 			}
 		}
 		fmt.Fprintf(stdout, "%s %s: %d %s\n", id, version, count, plural(count, "open view of a task", "open views of tasks"))
@@ -136,15 +145,18 @@ func openViews(_ context.Context, args []string, stdout io.Writer) (int, error) 
 }
 
 // moduleViews gives the member of open-views.json of one version of a module: what names it, the
-// open view of its manifest, and an open view of each task, a template's for each seed; and how
-// many open views of tasks it holds.
-func moduleViews(pkg *modulepackage.Package, entry formatv0.Entry, seeds seedList) (map[string]any, int, error) {
+// open view of its manifest, and an open view of each task but the withdrawn ones, a template's for
+// each seed; and how many open views of tasks it holds.
+func moduleViews(pkg *modulepackage.Package, entry formatv0.Entry, seeds seedList, withdrawn formatv0.WithdrawnTasks) (map[string]any, int, error) {
 	manifest, err := openview.ManifestView(pkg.View.Manifest)
 	if err != nil {
 		return nil, 0, err
 	}
 	tasks := []any{}
 	for _, id := range slices.Sorted(maps.Keys(pkg.View.Tasks)) {
+		if _, ok := withdrawn[id]; ok {
+			continue
+		}
 		task := pkg.View.Tasks[id]
 		if task.Template == nil {
 			view, digest, err := openview.TaskView(task)

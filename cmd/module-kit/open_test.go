@@ -57,6 +57,7 @@ func allPackages(t *testing.T) map[string]string {
 // package that no folder holds.
 type entry struct {
 	folder, digest, format, withdrawn string
+	withdrawnTasks                    map[string]any
 }
 
 // indexText gives the text of a module index of the release v0.1.0 that names each entry under the ID
@@ -76,17 +77,20 @@ func indexText(t *testing.T, entries map[string]map[string]entry) []byte {
 				digest = string(canonical.Digest(inventory))
 			}
 			if format == "" {
-				format = "0.11"
+				format = "0.12"
 			}
 			value := map[string]any{"module_format_version": format, "package_digest": digest, "release": "v0.1.0"}
 			if e.withdrawn != "" {
 				value["withdrawn"] = e.withdrawn
 			}
+			if e.withdrawnTasks != nil {
+				value["withdrawn_tasks"] = e.withdrawnTasks
+			}
 			m[version] = value
 		}
 		modules[id] = m
 	}
-	text, err := canonical.Text(map[string]any{"module_format_version": "0.11", "modules": modules})
+	text, err := canonical.Text(map[string]any{"module_format_version": "0.12", "modules": modules})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,7 +172,7 @@ func TestOpenPackages(t *testing.T) {
 		t.Fatalf("status %d, %s%s", status, stdout, stderr)
 	}
 	views := openViewsOf(t, out)
-	if views["format"] != openViewsFormat || views["version"] != int64(openViewsVersion) || views["module_format_version"] != "0.11" {
+	if views["format"] != openViewsFormat || views["version"] != int64(openViewsVersion) || views["module_format_version"] != "0.12" {
 		t.Errorf("the root is %v, %v, %v", views["format"], views["version"], views["module_format_version"])
 	}
 	modules := views["modules"].([]any)
@@ -189,7 +193,7 @@ func TestOpenPackages(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if module["version"] != string(pkg.Inventory.Version) || module["module_format_version"] != "0.11" ||
+		if module["version"] != string(pkg.Inventory.Version) || module["module_format_version"] != "0.12" ||
 			module["release"] != "v0.1.0" || module["package_digest"] != string(pkg.Digest) {
 			t.Errorf("%s is named %v", id, module)
 		}
@@ -341,7 +345,7 @@ func TestOpenWithdrawn(t *testing.T) {
 		smallest: {
 			smallestVersion: {folder: folders["smallest"]},
 			"9.0.0":         {digest: other},
-			"8.0.0":         {digest: other, format: "0.12"},
+			"8.0.0":         {digest: other, format: "0.13"},
 		},
 		stringsID: {stringsVersion: {folder: folders["strings"]}},
 	}
@@ -349,7 +353,7 @@ func TestOpenWithdrawn(t *testing.T) {
 		smallest: {
 			smallestVersion: {folder: folders["smallest"]},
 			"9.0.0":         {digest: other, withdrawn: "wrong_key"},
-			"8.0.0":         {digest: other, format: "0.12"},
+			"8.0.0":         {digest: other, format: "0.13"},
 		},
 		stringsID:       {stringsVersion: {folder: folders["strings"], withdrawn: "answer_leak"}},
 		"example/later": {"0.1.0": {digest: other}},
@@ -360,7 +364,7 @@ func TestOpenWithdrawn(t *testing.T) {
 	}
 	for _, line := range []string{
 		smallest + " 9.0.0: skipped, withdrawn (wrong_key)\n",
-		smallest + " 8.0.0: skipped, of the format 0.12: module-kit reads the format 0.11\n",
+		smallest + " 8.0.0: skipped, of the format 0.13: module-kit reads the format 0.12\n",
 		smallest + " " + smallestVersion + ": ",
 		stringsID + " " + stringsVersion + ": skipped, withdrawn (answer_leak)\n",
 		stringsID + ": no version to open\n",
@@ -379,6 +383,36 @@ func TestOpenWithdrawn(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(out, modulesFolder, filepath.FromSlash(stringsID))); err == nil {
 		t.Errorf("the files of %s, which is withdrawn, are written", stringsID)
+	}
+}
+
+// open leaves out each task that the newest index names withdrawn at any version of its module, one
+// that this release lacks among them, whatever the release's own index says, and names it on
+// stdout; the module's other tasks stay.
+func TestOpenWithdrawnTasks(t *testing.T) {
+	folders := vectorPackages(t, "with-translations")
+	folder := folders["with-translations"]
+	id, version := inventoryOf(t, folder)
+	other := "sha256:" + strings.Repeat("0", 64)
+	release := map[string]map[string]entry{id: {version: {folder: folder}}}
+	for name, latest := range map[string]map[string]entry{
+		"at the version":     {version: {folder: folder, withdrawnTasks: map[string]any{"ladder": "wrong_key", "none-such": "wrong_key"}}},
+		"at a later version": {version: {folder: folder}, "99.0.0": {digest: other, withdrawnTasks: map[string]any{"ladder": "wrong_key"}}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			status, stdout, stderr, out := runOpen(t, indexText(t, release), indexText(t, map[string]map[string]entry{id: latest}), []string{"7"}, []string{folder})
+			if status != statusAccepted {
+				t.Fatalf("status %d, %s%s", status, stdout, stderr)
+			}
+			at := id + " " + version
+			if want := at + ": the task ladder left out, withdrawn (wrong_key)\n" + at + ": 1 open view of a task\n"; !strings.HasPrefix(stdout, want) {
+				t.Errorf("stdout is\n%s\nand does not begin\n%s", stdout, want)
+			}
+			tasks := openViewsOf(t, out)["modules"].([]any)[0].(map[string]any)["tasks"].([]any)
+			if len(tasks) != 1 || tasks[0].(map[string]any)["task"].(map[string]any)["id"] != "even-or-odd" {
+				t.Errorf("the tasks are %v; want even-or-odd alone", tasks)
+			}
+		})
 	}
 }
 
@@ -479,7 +513,7 @@ func TestModuleViewsFails(t *testing.T) {
 		t.Fatal(err)
 	}
 	seeds := seedList{1}
-	if _, _, err := moduleViews(pkg, formatv0.Entry{}, seeds); err != nil {
+	if _, _, err := moduleViews(pkg, formatv0.Entry{}, seeds, nil); err != nil {
 		t.Fatalf("the package's own views: %v", err)
 	}
 	const id = formatv0.TaskID("missing-factor")
@@ -495,7 +529,7 @@ func TestModuleViewsFails(t *testing.T) {
 	} {
 		changed := *pkg
 		change(&changed)
-		if _, _, err := moduleViews(&changed, formatv0.Entry{}, seeds); err == nil {
+		if _, _, err := moduleViews(&changed, formatv0.Entry{}, seeds, nil); err == nil {
 			t.Errorf("%s: no error", name)
 		}
 	}
@@ -517,7 +551,7 @@ func TestOpenHelpers(t *testing.T) {
 		t.Errorf("String = %q", got)
 	}
 	var skipped strings.Builder
-	writeSkipped(&skipped, "example/x", map[formatv0.ModuleVersion]formatv0.Entry{"x": {ModuleFormatVersion: "0.11"}}, "", false)
+	writeSkipped(&skipped, "example/x", map[formatv0.ModuleVersion]formatv0.Entry{"x": {ModuleFormatVersion: "0.12"}}, "", false)
 	if got := skipped.String(); got != "example/x x: skipped, not a version X.Y.Z\nexample/x: no version to open\n" {
 		t.Errorf("writeSkipped wrote %q", got)
 	}

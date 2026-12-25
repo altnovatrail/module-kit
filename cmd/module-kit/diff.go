@@ -9,7 +9,10 @@ import (
 	"io/fs"
 	"strings"
 
+	"github.com/altnovatrail/spec/types/formatv0"
+
 	"github.com/altnovatrail/module-kit/module"
+	"github.com/altnovatrail/module-kit/moduleindex"
 	"github.com/altnovatrail/module-kit/modulepackage"
 	"github.com/altnovatrail/module-kit/moduleversion"
 )
@@ -19,13 +22,15 @@ import (
 //	module-kit diff [--json] (--index <module-index.json> | --first) [--published <package folder>]... <module>
 //
 // <module> is the folder of a module, which diff checks and builds in memory, or a package as files
-// that build wrote; manifest.yaml or inventory.json at its root tells which. --index is the index of
-// the newest release of modules, which CI has checked by release-verify; the module's versions it
-// names are the published ones, and a module it does not name has none. --first says that there is
-// no index yet. Each --published is a package as files, found by the digest of its inventory.json:
-// the package of every version the index names is needed, and others are skipped. Exit 0 when the
-// new version is accepted or the module has not changed, 1 when a rule refuses it — of the check of
-// the module or of versions —, 2 when it cannot be compared.
+// that build wrote; manifest.yaml or inventory.json at its root tells which. --index is the index
+// of the newest release of modules, which CI has checked by release-verify; the module's versions
+// it names are the published ones, and a module it does not name has none. --first says that there
+// is no index yet. A new version that holds a task the index names withdrawn is refused by
+// module-index.tasks-not-withdrawn, the rule by which the build of the next index would refuse it.
+// Each --published is a package as files, found by the digest of its inventory.json: the package of
+// every version the index names is needed, and others are skipped. Exit 0 when the new version is
+// accepted or the module has not changed, 1 when a rule refuses it — of the check of the module or
+// of versions —, 2 when it cannot be compared.
 func diff(ctx context.Context, args []string, stdout io.Writer) (int, error) {
 	f := newFlags()
 	asJSON := f.Bool("json", false, "")
@@ -52,15 +57,25 @@ func diff(ctx context.Context, args []string, stdout io.Writer) (int, error) {
 		writeReport(stdout, dir, report, nil)
 		return statusRefused, nil
 	}
+	var index formatv0.ModuleIndex
 	var versions []moduleversion.Published
 	if indexFile.set {
-		if versions, err = publishedOf(indexFile.value, next.Inventory.ID, published); err != nil {
+		if index, err = readIndex("the index", indexFile.value); err != nil {
+			return statusFailed, err
+		}
+		if versions, err = publishedOf(index, next.Inventory.ID, published); err != nil {
 			return statusFailed, err
 		}
 	}
 	c, err := moduleversion.Compare(next, versions)
 	if err != nil {
 		return statusFailed, err
+	}
+	// A module as it was published keeps its entry, whatever has been withdrawn of it since.
+	if !c.Unchanged {
+		if b, held := moduleindex.HoldsWithdrawn(index, next); held {
+			c.Breaches = append(c.Breaches, moduleversion.Breach{Rule: b.Rule, Message: b.Message})
+		}
 	}
 	status := statusAccepted
 	if c.Refused() {

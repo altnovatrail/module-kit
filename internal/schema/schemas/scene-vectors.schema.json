@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://altnovatrail.github.io/spec/format/0.11/scene-vectors.schema.json",
+  "$id": "https://altnovatrail.github.io/spec/format/0.12/scene-vectors.schema.json",
   "title": "Scene vectors",
   "description": "The scene vectors of a task on a widget whose answer slot is bound widget, scene-vectors/<id>.yaml in its module's folder, named by the task's local ID: states of the task's scene, each marked whether it meets the scene's goal, which modules' gate writes by the kind solver and module-kit runs the task's predicate on. No field is open: the learner's app never gets them, and the package holds none.",
   "type": "object",

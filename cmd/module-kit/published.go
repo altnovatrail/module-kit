@@ -10,25 +10,15 @@ import (
 	"github.com/altnovatrail/spec/types/formatv0"
 
 	"github.com/altnovatrail/module-kit/internal/canonical"
-	"github.com/altnovatrail/module-kit/moduleindex"
 	"github.com/altnovatrail/module-kit/modulepackage"
 	"github.com/altnovatrail/module-kit/moduleversion"
 )
 
-// publishedOf reads the index file, by the places every version of the format keeps
-// (moduleindex.Read), and gives the published versions of the module id that it names, withdrawn
+// publishedOf gives the published versions of the module id that the index names, withdrawn
 // ones too: each the package among the folders whose inventory.json has the digest of its entry. A
 // version whose package no folder holds cannot be compared, and folders of other packages are
 // skipped. The comparison reads each package by the chain of digests from that digest.
-func publishedOf(indexFile string, id formatv0.ModuleID, folders []string) ([]moduleversion.Published, error) {
-	data, err := os.ReadFile(indexFile)
-	if err != nil {
-		return nil, fmt.Errorf("the index: %w", err)
-	}
-	index, err := moduleindex.Read(data)
-	if err != nil {
-		return nil, fmt.Errorf("the index, %s: %w", indexFile, err)
-	}
+func publishedOf(index formatv0.ModuleIndex, id formatv0.ModuleID, folders []string) ([]moduleversion.Published, error) {
 	byDigest, err := packagesByDigest(folders)
 	if err != nil {
 		return nil, err

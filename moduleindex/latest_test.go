@@ -45,6 +45,7 @@ func TestWithLatest(t *testing.T) {
 	}{
 		{"withdrawal", map[formatv0.ModuleID]formatv0.ModuleVersion{"example/smallest": "", "example/times-tables": "0.2.0"}},
 		{"next-release", map[formatv0.ModuleID]formatv0.ModuleVersion{"example/smallest": "0.1.0", "example/times-tables": "0.1.0"}},
+		{"task-withdrawal", map[formatv0.ModuleID]formatv0.ModuleVersion{"example/times-tables": "0.2.0"}},
 	} {
 		t.Run(c.vector, func(t *testing.T) {
 			previous, built := pair(t, c.vector)
@@ -64,7 +65,11 @@ func TestWithLatest(t *testing.T) {
 					if !reflect.DeepEqual(got.Withdrawn, built.Modules[id][version].Withdrawn) {
 						t.Errorf("%s %s is withdrawn by %v, not by the newest index's %v", id, version, got.Withdrawn, built.Modules[id][version].Withdrawn)
 					}
+					if !reflect.DeepEqual(got.WithdrawnTasks, built.Modules[id][version].WithdrawnTasks) {
+						t.Errorf("%s %s has the withdrawn tasks %v, not the newest index's %v", id, version, got.WithdrawnTasks, built.Modules[id][version].WithdrawnTasks)
+					}
 					got.Withdrawn, entry.Withdrawn = nil, nil
+					got.WithdrawnTasks, entry.WithdrawnTasks = nil, nil
 					if !reflect.DeepEqual(got, entry) {
 						t.Errorf("%s %s is %+v, not the release's %+v", id, version, got, entry)
 					}
@@ -124,6 +129,11 @@ func TestWithLatestRefuses(t *testing.T) {
 	reason := formatv0.WithdrawalReason("answer_leak")
 	entry.Withdrawn = &reason
 	otherReason.Modules["example/times-tables"]["0.1.0"] = entry
+	tasksPrevious, tasksBuilt := pair(t, "task-withdrawal")
+	otherTaskReason := clone(tasksBuilt)
+	entry = otherTaskReason.Modules[times]["0.2.0"]
+	entry.WithdrawnTasks = formatv0.WithdrawnTasks{"missing-factor": "wrong_key", "seven-by-eight": "wrong_key"}
+	otherTaskReason.Modules[times]["0.2.0"] = entry
 	for _, c := range []struct {
 		name            string
 		release, latest formatv0.ModuleIndex
@@ -132,6 +142,8 @@ func TestWithLatestRefuses(t *testing.T) {
 		{"an earlier index, without a withdrawal", withdrawalBuilt, withdrawalPrevious},
 		{"another digest", nextPrevious, otherDigest},
 		{"another reason", withdrawalPrevious, otherReason},
+		{"an earlier index, without a withdrawn task", tasksBuilt, tasksPrevious},
+		{"another reason of a task", tasksPrevious, otherTaskReason},
 		{"no index", nextPrevious, formatv0.ModuleIndex{}},
 	} {
 		if _, err := WithLatest(c.release, c.latest); !errors.Is(err, ErrLatest) {
@@ -155,11 +167,12 @@ func clone(index formatv0.ModuleIndex) formatv0.ModuleIndex {
 }
 
 // On any two indexes that Read gives, WithLatest gives an index with the release's entries, each
-// withdrawn as latest withdraws it, or ErrLatest, without a panic.
+// withdrawn as latest withdraws it, and its tasks too, or ErrLatest, without a panic.
 func FuzzWithLatest(f *testing.F) {
 	previous, built := pair(f, "withdrawal")
+	tasksPrevious, tasksBuilt := pair(f, "task-withdrawal")
 	var texts [][]byte
-	for _, index := range []formatv0.ModuleIndex{previous, built} {
+	for _, index := range []formatv0.ModuleIndex{previous, built, tasksPrevious, tasksBuilt} {
 		text, err := canonical.Text(schema.ValueOf(index))
 		if err != nil {
 			f.Fatal(err)
@@ -190,7 +203,7 @@ func FuzzWithLatest(f *testing.F) {
 		for id, versions := range release.Modules {
 			for version := range versions {
 				got, ok := merged.Modules[id][version]
-				if !ok || !reflect.DeepEqual(got.Withdrawn, latest.Modules[id][version].Withdrawn) {
+				if later := latest.Modules[id][version]; !ok || !reflect.DeepEqual(got.Withdrawn, later.Withdrawn) || !reflect.DeepEqual(got.WithdrawnTasks, later.WithdrawnTasks) {
 					t.Fatalf("%s %s is %+v, %v in the merged index", id, version, got, ok)
 				}
 			}

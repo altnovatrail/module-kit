@@ -43,7 +43,8 @@ const usage = `usage: module-kit check <module>
        module-kit check-course <course>
        module-kit build <module> <folder>
        module-kit index (--previous <module-index.json> | --first) --tag vX.Y.Z
-           (--withdrawals <withdrawals.yaml> | --no-withdrawals) (--courses <folder> | --no-courses)
+           (--withdrawals <withdrawals.yaml> | --no-withdrawals)
+           (--withdrawn-tasks <withdrawn-tasks.yaml> | --no-withdrawn-tasks) (--courses <folder> | --no-courses)
            (--withdrawn-bundles <withdrawn-bundles.json> | --no-withdrawn-bundles) --out <file> <package>...
        module-kit diff [--json] (--index <module-index.json> | --first) [--published <package>]... <module>
        module-kit open --index <module-index.json> --latest <module-index.json>

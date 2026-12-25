@@ -48,10 +48,10 @@ func TestReadPublished(t *testing.T) {
 		{"no server part", Published{Digest: good.Digest, Files: noServer}, modulepackage.ErrChain},
 		{"another server part", Published{Digest: good.Digest, Files: otherServer}, modulepackage.ErrChain},
 		{"no JSON", inventory(`{`), modulepackage.ErrNotCanonical},
-		{"a newer format", inventory(`{"module_format_version":"0.12"}`), modulepackage.ErrFormatVersion},
+		{"a newer format", inventory(`{"module_format_version":"0.13"}`), modulepackage.ErrFormatVersion},
 		{"no format version", inventory(`{"id":"example/versions"}`), modulepackage.ErrFormatVersion},
 		{"a server part named otherwise", inventory(`{"module_format_version":"0.2","server_part":{"digest":"sha256:0","size":1}}`), modulepackage.ErrChain},
-		{"a 0.11 package not of its schema", inventory(`{"module_format_version":"0.11"}`), modulepackage.ErrNotCanonical},
+		{"a 0.12 package not of its schema", inventory(`{"module_format_version":"0.12"}`), modulepackage.ErrNotCanonical},
 	} {
 		if _, err := readPublished(c.p); !errors.Is(err, c.reason) {
 			t.Errorf("%s: readPublished = %v; want %v", c.name, err, c.reason)
