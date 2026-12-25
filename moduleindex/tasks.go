@@ -84,31 +84,43 @@ func withdrawTasks(modules map[formatv0.ModuleID]map[formatv0.ModuleVersion]form
 				breaches = append(breaches, at.breaks(RuleKnownWithdrawals, "the release withdraws tasks of it, and the index names no such version"))
 				continue
 			}
-			built := slices.IndexFunc(packages, func(p releasedPackage) bool {
+			var built *releasedPackage
+			if i := slices.IndexFunc(packages, func(p releasedPackage) bool {
 				return p.id == id && p.version == version && p.entry.PackageDigest == entry.PackageDigest
-			})
+			}); i >= 0 {
+				built = &packages[i]
+			}
 			// A map of its own, so that nothing the caller holds changes.
 			marked := formatv0.WithdrawnTasks{}
 			maps.Copy(marked, entry.WithdrawnTasks)
-			for task, reason := range tasks {
-				if built >= 0 {
-					if _, holds := packages[built].tasks[task]; !holds {
-						breaches = append(breaches, at.breaks(RuleKnownWithdrawals, "the release withdraws its task %s for %s, and it holds no such task", task, reason))
-						continue
-					}
-				}
-				before, withdrawn := marked[task]
-				switch {
-				case !withdrawn:
-					marked[task] = reason
-				case before != reason:
-					breaches = append(breaches, at.breaks(RuleEntriesKept, "its task %s is withdrawn for %s, and the release withdraws it for %s: a withdrawal keeps its reason", task, before, reason))
-				}
-			}
+			breaches = append(breaches, markTasks(marked, at, built, tasks)...)
 			if len(marked) > 0 {
 				entry.WithdrawnTasks = marked
 				modules[id][version] = entry
 			}
+		}
+	}
+	return breaches
+}
+
+// markTasks adds to marked, the withdrawn tasks of the version that at names, those the release
+// withdraws there, and gives the breaches. built is the version's package, nil when the release
+// builds none of it.
+func markTasks(marked formatv0.WithdrawnTasks, at Breach, built *releasedPackage, tasks formatv0.WithdrawnTasks) []Breach {
+	var breaches []Breach
+	for task, reason := range tasks {
+		if built != nil {
+			if _, holds := built.tasks[task]; !holds {
+				breaches = append(breaches, at.breaks(RuleKnownWithdrawals, "the release withdraws its task %s for %s, and it holds no such task", task, reason))
+				continue
+			}
+		}
+		before, withdrawn := marked[task]
+		switch {
+		case !withdrawn:
+			marked[task] = reason
+		case before != reason:
+			breaches = append(breaches, at.breaks(RuleEntriesKept, "its task %s is withdrawn for %s, and the release withdraws it for %s: a withdrawal keeps its reason", task, before, reason))
 		}
 	}
 	return breaches

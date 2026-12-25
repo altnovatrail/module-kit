@@ -57,15 +57,9 @@ func diff(ctx context.Context, args []string, stdout io.Writer) (int, error) {
 		writeReport(stdout, dir, report, nil)
 		return statusRefused, nil
 	}
-	var index formatv0.ModuleIndex
-	var versions []moduleversion.Published
-	if indexFile.set {
-		if index, err = readIndex("the index", indexFile.value); err != nil {
-			return statusFailed, err
-		}
-		if versions, err = publishedOf(index, next.Inventory.ID, published); err != nil {
-			return statusFailed, err
-		}
+	index, versions, err := indexedVersions(indexFile, next.Inventory.ID, published)
+	if err != nil {
+		return statusFailed, err
 	}
 	c, err := moduleversion.Compare(next, versions)
 	if err != nil {
@@ -86,6 +80,20 @@ func diff(ctx context.Context, args []string, stdout io.Writer) (int, error) {
 	}
 	fmt.Fprintln(stdout, c)
 	return status, nil
+}
+
+// indexedVersions reads the index that indexFile names and the published versions of the module id
+// it holds, from the package folders published; with no index there is neither.
+func indexedVersions(indexFile optional, id formatv0.ModuleID, published []string) (formatv0.ModuleIndex, []moduleversion.Published, error) {
+	if !indexFile.set {
+		return formatv0.ModuleIndex{}, nil, nil
+	}
+	index, err := readIndex("the index", indexFile.value)
+	if err != nil {
+		return formatv0.ModuleIndex{}, nil, err
+	}
+	versions, err := publishedOf(index, id, published)
+	return index, versions, err
 }
 
 // newVersion reads the new version of a module from dir: a package as files when inventory.json
